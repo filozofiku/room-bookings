@@ -18,6 +18,7 @@ import { auth, db } from './firebase.js';
 import {formatDate,formatDateTime} from '../public-schedule/dates.js';
 import {inlineCalendar} from '../public-schedule/date-picker.js';
 import {bookingText} from '../public-schedule/booking-model.js';
+import {LESSON_TYPES,COURSE_TYPES,replacementDetails} from '../public-schedule/replacement-details.js';
 import {hasStaffAccess,setStaffNavigation} from '../public-schedule/staff-navigation.js';
 
 const $ = (id) => document.getElementById(id);
@@ -108,6 +109,7 @@ function renderConfirmation(data) {
     [bt('Rezervuar nga'),data.creatorName]
   ];
   if(data.replacementDate)fields.push([bt('Data e mësimit që zëvendësohet'),displayDate(data.replacementDate)]);
+  fields.push(...replacementDetails(data).map(([label,value])=>[bt(label),bt(value)]));
   if(requestOnly)fields.push([bt('Miratimi'),bt(editing?'Kërkesa për ndryshim u dërgua për miratim. Rezervimi ekzistues mbetet në fuqi.':requiresApproval?'Kërkesa shfaqet në orar vetëm pas miratimit nga një përdorues me autorizim.':'Kërkesa nuk rezervon sallën. Rezervimi dhe njoftimet publike bëhen vetëm pas miratimit.')]);
   if(data.location)fields.push([bt('Lokacioni'),data.location]);
   if(data.onlineUrl)fields.push([bt('Linku i ngjarjes online'),data.onlineUrl]);
@@ -210,6 +212,7 @@ function stopEditing() {
   $('booking-form').querySelector('button').textContent=bt('Bëni rezervimin');
   $('title').value='';
   $('replacement-course').value='';$('replacement-date').value='';
+  $('replacement-lesson-type').value='';$('replacement-course-type').value='';
   $('title-en').value='';$('description-en').value='';$('english-fields').open=false;$('description-en').oninput();
   $('booking-message').textContent='';
   updateRequestHint();
@@ -233,6 +236,7 @@ async function startEditing(id,data) {
   $('english-fields').open=Boolean(data.titleEn||data.descriptionEn);$('description-en').oninput();
   $('title').value=data.title;$('event-type').value=data.eventType||EVENT_TYPES[0];
   $('replacement-date').value=data.replacementDate||'';
+  $('replacement-lesson-type').value=data.lessonType||'';$('replacement-course-type').value=data.courseType||'';
   $('from').value=data.periodIds[0];$('through').value=data.periodIds.at(-1);
   $('visibility').value=data.isPublic?'public':'private';$('visibility').onchange();
   $('mode').value=data.mode||'physical';$('mode').onchange();
@@ -278,6 +282,7 @@ function requestDetails(data) {
     bt("Mësimdhënësit: {v0}",{v0:data.teacherIds.map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')}),
     bt("Njoftimi: {v0} · {v1}",{v0:data.isPublic?bt('Publik'):bt('Jo publik'),v1:data.mode==='online'?bt('Online'):bt('Fizik')})];
   if(data.replacementDate)lines.push(bt('Data e mësimit që zëvendësohet')+': '+displayDate(data.replacementDate));
+  lines.push(...replacementDetails(data).map(([label,value])=>bt(label)+': '+bt(value)));
   if(data.studentEmails?.length)lines.push(bt('Studentë për njoftim')+': '+data.studentEmails.join('; '));
   if(data.location)lines.push(bt("Lokacioni: {v0}",{v0:data.location}));
   if(data.onlineUrl)lines.push(data.onlineUrl);
@@ -310,6 +315,7 @@ function decisionCard(decision) {
     [bt('Data e aktivitetit'),displayDate(data.date)],[bt('Ora'),reservationTime(data.periodIds,periods)],
     [bt('Lloji i aktivitetit'),bt(data.eventType)||bt('Nuk është regjistruar')],
     ...(data.replacementDate?[[bt('Data e mësimit që zëvendësohet'),displayDate(data.replacementDate)]]:[]),
+    ...replacementDetails(data).map(([label,value])=>[bt(label),bt(value)]),
     [bt('Mësimdhënësit'),(data.teacherIds||[]).map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')],
     [bt('Grupet e studentëve'),(data.groupIds||[]).map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup të studentëve')],
     [bt('Njoftimi për aktivitetin'),data.isPublic?bt('Publik'):bt('Jo publik')],
@@ -524,9 +530,11 @@ async function createReservation(event) {
     if(!course)missing.push(bt('Zgjidhni lëndën nga lista.'));
     const originalDate=$('replacement-date').value;
     if(!validReplacementDate(originalDate)||originalDate<settings.startDate||originalDate>settings.endDate)missing.push(bt('Zgjidhni datën e mësimit që zëvendësohet brenda semestrit.'));
+    if(!Object.hasOwn(LESSON_TYPES,$('replacement-lesson-type').value))missing.push(bt('Zgjidhni llojin e mësimit: ligjëratë ose ushtrime.'));
+    if(!Object.hasOwn(COURSE_TYPES,$('replacement-course-type').value))missing.push(bt('Zgjidhni statusin e lëndës: obligative ose zgjedhore.'));
     if(missing.length)return bookingMessage(missing.join('\n'),true);
   }
-  if(replacement){data.courseSource=course.source;data.replacementDate=$('replacement-date').value;}
+  if(replacement){data.courseSource=course.source;data.replacementDate=$('replacement-date').value;data.lessonType=$('replacement-lesson-type').value;data.courseType=$('replacement-course-type').value;}
   if(edit && Object.entries(data).every(([key,value])=>JSON.stringify(value)===JSON.stringify(edit.data[key] ?? (Array.isArray(value)?[]:typeof value==='boolean'?false:'')))) {
     return bookingMessage(bt('Nuk keni bërë ndryshime.'));
   }
@@ -573,6 +581,7 @@ async function createReservation(event) {
     $('student-emails').value = '';
     $('title').value = '';
     $('replacement-course').value='';$('replacement-date').value='';
+    $('replacement-lesson-type').value='';$('replacement-course-type').value='';
     $('title-en').value='';$('description-en').value='';$('english-fields').open=false;$('description-en').oninput();
     $('location').value = '';
     $('description').value = '';
@@ -746,8 +755,9 @@ function updateParticipantRequirements() {
   $('visibility-restriction').hidden=!privateOnly;
   $('visibility').onchange();
   $('replacement-fields').hidden=!required;
-  $('replacement-course').required=$('replacement-date').required=required;
-  $('replacement-course').disabled=$('replacement-date').disabled=!required;
+  for(const id of ['replacement-course','replacement-date','replacement-lesson-type','replacement-course-type']){
+    $(id).required=required;$(id).disabled=!required;
+  }
   $('title-field').hidden=$('english-fields').hidden=required;
   $('title').required=!required;$('title').disabled=$('title-en').disabled=required;
   updateCourseOptions();

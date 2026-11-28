@@ -154,6 +154,27 @@ try {
     }
   }
 
+  // Make-up classifications appear on cards and details in both languages.
+  for(const lessonType of ['lecture','exercises'])for(const courseType of ['obligatory','elective']){
+    const makeup={...booking,title:'Make-up course',eventType:'Zëvendësim i mësimit',isPublic:false,lessonType,courseType};
+    await page.evaluate(value=>window.testReport(value),{...result,rows:[makeup]});
+    await page.click('#navSchedules');await page.click('#viewWeek');
+    for(const language of ['sq','en']){
+      await page.selectOption('#languagePicker',language);
+      const lesson=lessonType==='lecture'?(language==='sq'?'Ligjëratë':'Lecture'):(language==='sq'?'Ushtrime':'Exercises');
+      const status=courseType==='obligatory'?(language==='sq'?'Obligative':'Obligatory'):(language==='sq'?'Zgjedhore':'Elective');
+      const event=page.locator('#weekBody .reservation-event');
+      assert.ok((await event.textContent()).includes(lesson));assert.ok((await event.getAttribute('title')).includes(status));
+      await event.click();
+      assert.ok((await page.locator('#modalDetails').textContent()).includes(lesson));
+      assert.ok((await page.locator('#modalDetails').textContent()).includes(status));
+      await page.click('#closeDialog');await page.click('#viewList');
+      const agenda=await page.locator('#agendaView .reservation-event').textContent();
+      assert.ok(agenda.includes(lesson));assert.ok(agenda.includes(status));
+      await page.click('#viewWeek');
+    }
+    await page.selectOption('#languagePicker','sq');
+  }
   const bilingual={...booking,title:'Takimi shqip',titleEn:'English meeting',description:'Përshkrimi shqip',descriptionEn:'English description <script>unsafe</script>'};
   await page.evaluate(value=>window.testReport(value),{...result,rows:[bilingual]});
   await page.click('#navSchedules');await page.click('#viewWeek');

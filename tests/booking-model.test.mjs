@@ -1,8 +1,20 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingText, localDate, bookingRows, overlaps, dayIndex, weekDates, reservationEvents, bookingTimestamp} from '../public-schedule/booking-model.js';
+import {bookingText, localDate, bookingRows, overlaps, dayIndex, weekDates, reservationEvents, bookingTimestamp, replacementDetails} from '../public-schedule/booking-model.js';
 const rooms = [{id:'r1',name:'Salla 1'}];
 const periods = [{id:'p01',start:'08:00',end:'08:15'},{id:'p02',start:'08:15',end:'08:30'}];
+test('make-up classifications survive publication for every combination and resource view',()=>{
+ for(const [lessonType,lesson] of [['lecture','Ligjëratë'],['exercises','Ushtrime']])for(const [courseType,status] of [['obligatory','Obligative'],['elective','Zgjedhore']]){
+  const rows=bookingRows([{title:'Course',eventType:'Zëvendësim i mësimit',lessonType,courseType,date:'2026-10-23',roomId:'r1',periodIds:['p01'],groupIds:['g'],teacherIds:['t']}],rooms,periods,{groups:{g:'Group'},teachers:{t:'Teacher'}});
+  for(const [kind,name] of [['rooms','Salla 1'],['teachers','Teacher'],['subgroups','Group'],['reservations','']]){
+   const [event]=reservationEvents(rows,name,weekDates('2026-10-23'),['E premte'],['08:00','08:15','08:30'],kind);
+   assert.deepEqual(replacementDetails(event),[['Lloji i mësimit',lesson],['Statusi i lëndës',status]]);
+   assert.equal(event.lessonType,lessonType);assert.equal(event.courseType,courseType);
+  }
+ }
+ assert.deepEqual(replacementDetails({eventType:'Zëvendësim i mësimit'}),[]);
+ assert.deepEqual(replacementDetails({eventType:'Panel',lessonType:'lecture',courseType:'elective'}),[]);
+});
 test('resolves room IDs and actual period times, preserving calendar dates', () => {
   const [row] = bookingRows([{roomId:'r1',date:'2026-10-23',periodIds:['p02','p01']}],rooms,periods);
   assert.equal(row.date,'2026-10-23');

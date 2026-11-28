@@ -52,8 +52,8 @@ test('special rooms require private requests and atomic elevated decisions',asyn
    await assertFails(submit('makeup-missing',{...base,eventType:'Zëvendësim i mësimit',...selected}));
   }
   await seed('weeklyRooms/1__course-room',{activities:{p01:{subject:'Course'}}});
-  const makeup={...base,eventType:'Zëvendësim i mësimit',title:'Course',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},groupIds:['g_0'],teacherIds:['t_0']};
-  for(const invalid of [{replacementDate:''},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(submit('makeup-invalid',{...makeup,...invalid}));
+  const makeup={...base,eventType:'Zëvendësim i mësimit',title:'Course',lessonType:'lecture',courseType:'obligatory',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},groupIds:['g_0'],teacherIds:['t_0']};
+  for(const invalid of [{lessonType:''},{lessonType:'seminar'},{lessonType:123},{courseType:''},{courseType:'optional'},{courseType:[]},{replacementDate:''},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(submit('makeup-invalid',{...makeup,...invalid}));
   await assertFails(submit('public-colloquium',{...base,eventType:'Kolokium',isPublic:true,description:Array(100).fill('word').join(' ')}));
   await assertSucceeds(submit('makeup',makeup));
   await assertSucceeds(decide(manager,'makeup','approved'));

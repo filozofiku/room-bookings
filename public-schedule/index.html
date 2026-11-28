@@ -276,7 +276,7 @@
   import {t,locale,getLanguage,initLanguage,roomLabel} from './i18n.js';
   import {englishTimetableLabel} from './timetable-en.js';
   import {calendarActions} from "./calendar-export.js";
-import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents, bookingTimestamp, eventLanes, eventCategory, EVENT_CATEGORY_LABELS} from './booking-model.js';
+import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents, bookingTimestamp, eventLanes, eventCategory, EVENT_CATEGORY_LABELS, replacementDetails} from './booking-model.js';
 (() => {
   "use strict";
   let data;
@@ -513,7 +513,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   function cancellationReasonText(event){return event.cancelled&&event.cancellationReason?`${t('Arsyeja e anulimit')}: ${event.cancellationReason}`:'';}
   function cancellationReasonHtml(event){const reason=cancellationReasonText(event);return reason?`<span class="cancellation-reason">${esc(reason)}</span>`:'';}
   function extraForEvent(event){
-    if(event.booking) return label(event.r);
+    if(event.booking) return [...replacementDetails(event).map(([,value])=>t(value)),label(event.r)].filter(Boolean).join(' · ');
     if(state.type==="subgroups") return [t(event.p),label(event.r)].filter(Boolean).join(" · ");
     if(state.type==="teachers") return [label(event.g),label(event.r)].filter(Boolean).join(" · ");
     return [label(event.g),t(event.p)].filter(Boolean).join(" · ");
@@ -600,6 +600,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $("modalTitle").textContent=eventTitle(e);
     $("modalTag").textContent=tags(e.a) || t("Aktivitet mësimor");
     const pairs=[["Kategoria e aktivitetit",t(EVENT_CATEGORY_LABELS[eventCategory(e)])],["Dita",t(data.days[e.d])],["Ora",hours(e)],["Studentët / Grupi",label(e.g)],["Mësimdhënësi",t(e.p)],["Salla",label(e.r)]];
+    pairs.push(...replacementDetails(e).map(([label,value])=>[label,t(value)]));
     if(e.cancelled)pairs.push(['Statusi',t('Anuluar')],['Data',displayDate(e.date)],['Arsyeja e anulimit',e.cancellationReason]);
     if(e.booking) pairs.push(["Përshkrimi",bookingText(e,getLanguage()).description],["Data",displayDate(e.date)],["Rezervuar nga",t(e.creatorName)],["Rezervimi u krijua më",t(bookingTimestamp(e.createdAt,locale()))],["Mënyra e zhvillimit",e.mode === "online" ? "Online" : e.mode === "physical" ? t("Fizik") : ""]);
     $("modalDetails").innerHTML=pairs.filter(([,v])=>v).map(([k,v])=>`<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join("");

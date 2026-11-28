@@ -115,6 +115,8 @@ service cloud.firestore {
         source.periodId is string && source.periodId in config.periodOrder &&
         get(/databases/$(database)/documents/weeklyRooms/$(source.weeklyRoomId)).data.activities[source.periodId].subject.trim() == d.title &&
         d.get('titleEn','') == '' &&
+        d.get('lessonType','') in ['lecture','exercises'] &&
+        d.get('courseType','') in ['obligatory','elective'] &&
         date is string && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
         date >= config.startDate && date <= config.endDate && exists(dayPath(date));
     }
@@ -124,7 +126,7 @@ service cloud.firestore {
       let description = d.get('description','');
       let words = description.split('\\s+').removeAll(['']).size();
       let location = d.get('location','');
-      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','ownerUid','creatorName','createdAt','groupIds','teacherIds','eventType','isPublic','mode','onlineUrl','location','description','descriptionEn','revision','updatedAt','studentEmails','courseSource','replacementDate']) &&
+      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','ownerUid','creatorName','createdAt','groupIds','teacherIds','eventType','isPublic','mode','onlineUrl','location','description','descriptionEn','revision','updatedAt','studentEmails','courseSource','replacementDate','lessonType','courseType']) &&
         validStudentEmails(d.get('studentEmails',[])) &&
         d.title is string && d.title.size() > 0 && (d.title.size() <= 120 || d.eventType == 'Zëvendësim i mësimit') &&
         d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&

@@ -2,6 +2,10 @@ import {EN,t,getLanguage,locale,roomLabel,initLanguage} from '../public-schedule
 import {englishTimetableLabel} from '../public-schedule/timetable-en.js';
 export {getLanguage,locale,initLanguage};
 export const BOOKING_EN={
+ 'Zgjidhni llojin e mësimit':'Choose the lesson type',
+ 'Zgjidhni statusin e lëndës':'Choose the course status',
+ 'Zgjidhni llojin e mësimit: ligjëratë ose ushtrime.':'Choose the lesson type: Lecture or Exercises.',
+ 'Zgjidhni statusin e lëndës: obligative ose zgjedhore.':'Choose the course status: Obligatory or Elective.',
  "Zgjidhni javën dhe anuloni ose riktheni një orë të mësimit tuaj. Anulimi vlen vetëm për datën e zgjedhur.":"Select a week and cancel or restore one of your classes. Cancellation applies only to the selected date.",
  "Mësimi i anuluar mbetet në orar me vija diagonale. Salla, grupet dhe mësimdhënësi lirohen për atë interval.":"Cancelled classes remain on the timetable with diagonal hatching. The room, groups and teacher become available for that time.",
  "Data brenda javës":"Date within the week",

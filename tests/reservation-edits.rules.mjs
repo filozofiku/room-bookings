@@ -117,9 +117,9 @@ test('reservation edits are atomic, conflict-safe and require owner notification
   await assertSucceeds(edit(manager,{periodIds:['p02']}));
   // Replacement edits validate both the course source and the original date.
   await seed('weeklyRooms/1__course-room',{activities:{p01:{subject:'Course'}}});
-  const replacement={eventType:'Zëvendësim i mësimit',title:'Course',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},teacherIds:[Object.keys(teachers)[0]]};
+  const replacement={eventType:'Zëvendësim i mësimit',title:'Course',lessonType:'lecture',courseType:'obligatory',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},teacherIds:[Object.keys(teachers)[0]]};
   await assertSucceeds(edit(manager,replacement));
-  for(const invalid of [{replacementDate:''},{replacementDate:'2026-02-30'},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(edit(owner,invalid));
+  for(const invalid of [{lessonType:''},{lessonType:'seminar'},{lessonType:123},{courseType:''},{courseType:'optional'},{courseType:[]},{replacementDate:''},{replacementDate:'2026-02-30'},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(edit(owner,invalid));
   await assertSucceeds(edit(owner,{replacementDate:next}));
   assert.equal((await getDoc(doc(owner,'reservations/edit'))).data().replacementDate,next);
   await seed('users/manager',{active:true,role:'admin',canCancelAll:false});await assertFails(edit(manager,{title:'Not delegated'}));
