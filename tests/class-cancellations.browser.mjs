@@ -30,12 +30,24 @@ try{
  assert.equal(await page.locator('[data-my-reservations] + [data-class-cancellations]').count(),1);
  await page.getByRole('button',{name:'Anuloni mësimin',exact:true}).click();assert.match(await page.locator('#class-change-summary').textContent(),/26 nëntor 2026/);await page.locator('#class-change-form button[value="back"]').click();
  assert.equal(await page.evaluate(()=>window.store.get('calendarDays/2026-11-26').cancelledClasses),undefined);
- await page.getByRole('button',{name:'Anuloni mësimin',exact:true}).click();await page.locator('#class-confirm-change').click();await page.waitForSelector('.regular-class-card.cancelled-class');
+ await page.getByRole('button',{name:'Anuloni mësimin',exact:true}).click();
+ const reasonInput=page.locator('#class-cancellation-reason');
+ assert.equal(await reasonInput.isVisible(),true);assert.match(await page.locator('#class-cancellation-reason-help').textContent(),/orarin publik/);
+ await page.locator('#class-confirm-change').click();assert.equal(await page.locator('#class-change-dialog').evaluate(el=>el.open),true);
+ assert.equal(await page.evaluate(()=>window.store.get('calendarDays/2026-11-26').cancelledClasses),undefined);
+ await reasonInput.fill(' \n\t');await page.locator('#class-confirm-change').click();assert.equal(await page.locator('#class-change-dialog').evaluate(el=>el.open),true);
+ assert.match(await reasonInput.evaluate(el=>el.validationMessage),/Jepni arsyen/);
+ await reasonInput.evaluate(el=>{el.value='x'.repeat(501);el.dispatchEvent(new Event('input'));});await page.locator('#class-confirm-change').click();assert.match(await reasonInput.evaluate(el=>el.validationMessage),/500/);
+ // Going back must work even with an invalid reason, and reopening starts fresh.
+ await page.locator('#class-change-form button[value="back"]').click();await page.getByRole('button',{name:'Anuloni mësimin',exact:true}).click();assert.equal(await reasonInput.inputValue(),'');
+ const reason='Mësimdhënësi merr pjesë në konferencë.\nNjoftim: <b>rikthim javën tjetër</b> & pyetje.';
+ await reasonInput.fill('  '+reason+'  ');await page.locator('#class-confirm-change').click();await page.waitForSelector('.regular-class-card.cancelled-class');
  const cancelled=await page.evaluate(()=>window.store.get('calendarDays/2026-11-26'));assert.equal(cancelled.releasedKeys.length,6);
+ assert.equal(cancelled.cancelledClasses['class-1'].reason,reason);assert.match(await page.locator('.class-cancellation-reason').textContent(),/konferencë/);assert.equal(await page.locator('.class-cancellation-reason b').count(),0);
  assert.equal(await page.evaluate(()=>window.store.get('calendarDays/2026-12-03').cancelledClasses),undefined);
  await page.selectOption('#languagePicker','en');assert.equal(await page.locator('#class-heading').textContent(),'Class cancellations');assert.equal(await page.getByRole('button',{name:'Restore class',exact:true}).count(),1);
  await page.evaluate(()=>window.store.set('eventDays/2026-11-26',{bookings:{g1__p01:'new-booking'}}));
- await page.getByRole('button',{name:'Restore class',exact:true}).click();await page.locator('#class-confirm-change').click();await page.waitForFunction(()=>document.getElementById('class-feedback').textContent.includes('cannot be restored'));
+ await page.getByRole('button',{name:'Restore class',exact:true}).click();assert.equal(await reasonInput.isVisible(),false);assert.equal(await reasonInput.isDisabled(),true);await page.locator('#class-confirm-change').click();await page.waitForFunction(()=>document.getElementById('class-feedback').textContent.includes('cannot be restored'));
  assert.equal(await page.locator('.cancelled-class').count(),1);
  await page.evaluate(()=>window.store.delete('eventDays/2026-11-26'));
  await page.getByRole('button',{name:'Restore class',exact:true}).click();await page.locator('#class-confirm-change').click();await page.waitForFunction(()=>!document.querySelector('.regular-class-card.cancelled-class'));
@@ -58,9 +70,19 @@ try{
  await publicPage.route('https://static.cloudflareinsights.com/**',route=>route.abort());await publicPage.goto('https://public.test/');await publicPage.waitForFunction(()=>window.report&&!document.getElementById('mainContent').hidden);
  const state={status:'ready',date:'2026-11-26',day:cancelled,days:{'2026-11-26':cancelled},rooms:[{name:'Room 1'}],rows:[]};await publicPage.evaluate(s=>window.report(s),state);
  await publicPage.selectOption('#category','rooms');assert.equal(await publicPage.locator('.event.cancelled-class').count(),1);
- await publicPage.click('#viewList');assert.equal(await publicPage.locator('.agenda-entry.cancelled-class').count(),1);await publicPage.locator('.agenda-entry.cancelled-class').click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Anuluar/);await publicPage.click('#closeDialog');
+ assert.match(await publicPage.locator('.event.cancelled-class').getAttribute('title'),/konferencë/);
+ await publicPage.click('#viewList');assert.equal(await publicPage.locator('.agenda-entry.cancelled-class').count(),1);assert.equal(await publicPage.locator('.agenda-entry .cancellation-reason').textContent(),'Arsyeja e anulimit: '+reason);
+ await publicPage.locator('.agenda-entry.cancelled-class').click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Anuluar/);assert.equal(await publicPage.locator('#modalDetails dd').last().textContent(),reason);assert.equal(await publicPage.locator('#modalDetails b').count(),0);await publicPage.click('#closeDialog');
+ for(const kind of ['teachers','subgroups']){await publicPage.selectOption('#category',kind);assert.equal(await publicPage.locator('.agenda-entry .cancellation-reason').textContent(),'Arsyeja e anulimit: '+reason);}
+ await publicPage.selectOption('#languagePicker','en');assert.equal(await publicPage.locator('.agenda-entry .cancellation-reason').textContent(),'Cancellation reason: '+reason);await publicPage.selectOption('#languagePicker','sq');
  await publicPage.click('#navFree');await publicPage.selectOption('#freeStart','0');await publicPage.selectOption('#freeEnd','2');assert.equal(await publicPage.locator('#roomResults a').count(),1);
  await publicPage.click('#navToday');await publicPage.evaluate(s=>window.report(s),state);assert.equal(await publicPage.locator('#todayNow .cancelled-class').count(),1);assert.equal(await publicPage.locator('#todayRooms a').count(),1);
+ assert.equal(await publicPage.locator('#todayNow .cancellation-reason').textContent(),'Arsyeja e anulimit: '+reason);assert.equal(await publicPage.locator('.cancellation-reason b').count(),0);
+ // Open details track live cancellation/restoration changes, including the reason.
+ await publicPage.locator('#todayNow .cancelled-class').click();
+ const changed={...cancelled,cancelledClasses:{'class-1':{...cancelled.cancelledClasses['class-1'],reason:'Updated reason.'}}};await publicPage.evaluate(s=>window.report(s),{...state,day:changed,days:{'2026-11-26':changed}});assert.match(await publicPage.locator('#modalDetails').textContent(),/Updated reason/);
  const restored={...cancelled,cancelledClasses:{},releasedKeys:[]};await publicPage.evaluate(s=>window.report(s),{...state,day:restored,days:{'2026-11-26':restored}});assert.equal(await publicPage.locator('#todayNow .cancelled-class').count(),0);assert.equal(await publicPage.locator('#todayRooms a').count(),0);
+ assert.doesNotMatch(await publicPage.locator('#modalDetails').textContent(),/Updated reason|Arsyeja e anulimit/);await publicPage.click('#closeDialog');
+ const legacy={...cancelled,cancelledClasses:{'class-1':{...cancelled.cancelledClasses['class-1']}}};delete legacy.cancelledClasses['class-1'].reason;await publicPage.evaluate(s=>window.report(s),{...state,day:legacy,days:{'2026-11-26':legacy}});assert.equal(await publicPage.locator('#todayNow .cancelled-class').count(),1);assert.equal(await publicPage.locator('#todayNow .cancellation-reason').count(),0);
  assert.deepEqual(errors,[]);console.log('Dated cancellation and restoration, account scoping, conflicts, live updates, public hatching, room availability, translations, and mobile layout passed.');
 }finally{await browser.close();}

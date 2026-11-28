@@ -6,6 +6,15 @@ teaching. Other weeks remain unchanged. The public room, teacher, group, list an
 Today views keep the class visible with diagonal hatching and an explicit
 **Anuluar** label. Public views update through their existing calendar-day listeners.
 
+Each new cancellation requires a nonblank reason of up to 500 characters. The
+confirmation form explains that the reason is public. It is stored as `reason`
+in the dated cancellation entry and appears in the staff class card, public class
+details, list and Today views, and the weekly event tooltip. Longer weekly events
+also show the reason inside the event. Labels support Albanian and English; the
+teacher's reason is displayed as written. Firebase rules enforce the requirement
+even for requests that bypass the form. Existing cancellations without a reason
+remain visible and can still be restored; restoration does not require a reason.
+
 Cancelling releases every room, atomic student subgroup and teacher period for
 that occurrence. Booking creation, edits and approval all use those released keys.
 Restoring checks current reservations first: if any resource has been booked in

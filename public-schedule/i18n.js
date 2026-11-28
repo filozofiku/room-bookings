@@ -3,6 +3,7 @@ export const EN={
  "Anulimi i mësimit":"Class cancellations",
  "Anulimi i mësimit | Universiteti i Prishtinës":"Class cancellations | University of Prishtina",
  "Anuluar":"Cancelled",
+ "Arsyeja e anulimit":"Cancellation reason",
  "Mësim i anuluar për këtë datë.":"Class cancelled for this date.",
  "Mësimi i anuluar shënohet me vija diagonale dhe mbetet në orar.":"Cancelled classes remain on the timetable with diagonal hatching.",
  "PËR STAFIN AKADEMIK":"FOR ACADEMIC STAFF",

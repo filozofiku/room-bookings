@@ -1,5 +1,5 @@
 import {collection,doc,getDocs,query,where,onSnapshot} from 'firebase/firestore';
-import {setClassCancelled} from './class-cancellations.js';
+import {setClassCancelled,classCancellationReasonError} from './class-cancellations.js';
 import {formatDate,localDate} from '../public-schedule/dates.js';
 import {weekDates} from '../public-schedule/booking-model.js';
 import {inlineCalendar} from '../public-schedule/date-picker.js';
@@ -9,6 +9,9 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
  const $=id=>document.getElementById(id);
  let lessons=[],days=new Map(),stops=[],disposed=false,generation=0,busy=false,confirmation=null,weekError='';
  const input=$('class-week'),list=$('class-list'),feedback=$('class-feedback');
+ const reason=$('class-cancellation-reason');
+ const validateReason=()=>reason.setCustomValidity(reason.disabled?'':bt(classCancellationReasonError(reason.value)));
+ reason.oninput=validateReason;
  input.min=settings.startDate;input.max=settings.endDate;
  input.value=[settings.startDate,localDate(),settings.endDate].sort()[1];
  const calendar=inlineCalendar(input,{language:getLanguage});
@@ -38,9 +41,12 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
     const status=document.createElement('strong');status.className='class-status';status.textContent=bt(cancelled?'Anuluar':'Mësim i planifikuar');
     const button=document.createElement('button');button.type='button';button.className=cancelled?'secondary':'danger';button.textContent=bt(cancelled?'Riktheni mësimin':'Anuloni mësimin');button.disabled=busy||!settings.bookingOpen;
     button.onclick=()=>{
-     confirmation={lesson,date,cancelled:!cancelled};renderConfirmation();$('class-change-dialog').showModal();
+     reason.value='';reason.setCustomValidity('');confirmation={lesson,date,cancelled:!cancelled};renderConfirmation();$('class-change-dialog').showModal();
     };
-    card.append(title,details,groups,status,button);section.append(card);
+    card.append(title,details,groups);
+    const cancellationReason=day.cancelledClasses?.[lesson.id]?.reason;
+    if(cancelled&&cancellationReason){const note=document.createElement('p');note.className='class-cancellation-reason';note.textContent=`${bt('Arsyeja e anulimit')}: ${cancellationReason}`;card.append(note);}
+    card.append(status,button);section.append(card);
    }list.append(section);
   }
   if(!count)list.textContent=bt('Këtë javë nuk keni mësim të planifikuar.');
@@ -52,6 +58,9 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
   $('class-change-summary').textContent=`${lesson.publicInfo.subject}\n${formatDate(date,getLanguage())} · ${lesson.publicInfo.start}–${lesson.publicInfo.end}\n${lesson.publicInfo.room||bt('Pa sallë')}`;
   $('class-change-note').textContent=bt(cancelled?'Anulohet vetëm kjo datë. Ora mbetet e dukshme në orar dhe burimet lirohen.':'Mësimi rikthehet vetëm nëse salla, grupet dhe mësimdhënësi janë ende të lirë.');
   $('class-confirm-change').textContent=bt(cancelled?'Anuloni mësimin':'Riktheni mësimin');
+  $('class-cancellation-reason-field').hidden=!cancelled;
+  reason.disabled=!cancelled;reason.required=cancelled;
+  if(reason.validationMessage)validateReason();
  }
  async function selectWeek(){
   const current=++generation;stops.forEach(stop=>stop());stops=[];days.clear();weekError='';render();
@@ -67,9 +76,11 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
  input.onchange=selectWeek;$('class-previous').onclick=()=>move(-1);$('class-next').onclick=()=>move(1);$('class-refresh').onclick=()=>load();
  $('class-change-form').onsubmit=async event=>{
   event.preventDefault();if(event.submitter?.value!=='confirm'){confirmation=null;$('class-change-dialog').close();return;}
+  if(confirmation?.cancelled){validateReason();if(!reason.reportValidity())return;}
+  const cancellationReason=reason.value.trim();
   const action=confirmation;confirmation=null;$('class-change-dialog').close();if(!action||busy)return;
   busy=true;writeMessage('Duke ruajtur…');render();
-  try{await setClassCancelled(db,action.lesson.id,action.date,action.cancelled,user);if(!disposed)writeMessage(action.cancelled?'Mësimi u anulua për datën e zgjedhur.':'Mësimi u rikthye për datën e zgjedhur.');}
+  try{await setClassCancelled(db,action.lesson.id,action.date,action.cancelled,user,cancellationReason);if(!disposed)writeMessage(action.cancelled?'Mësimi u anulua për datën e zgjedhur.':'Mësimi u rikthye për datën e zgjedhur.');}
   catch(error){if(!disposed)writeMessage(errorText(error),true);}
   finally{busy=false;render();}
  };

@@ -247,7 +247,8 @@ service cloud.firestore {
         return !existsAfter(path) || !getAfter(path).data.bookings.keys().hasAny(lesson.keys);
       }
       function validEntry(entry,lesson,actor) {
-        return entry is map && entry.keys().hasOnly(['by','at','class']) &&
+        return entry is map && entry.keys().hasOnly(['by','at','class','reason']) &&
+          entry.reason is string && entry.reason.trim().size() > 0 && entry.reason.size() <= 500 &&
           entry.by == actor && entry.at == request.time && entry.class == lesson.publicInfo;
       }
       function changeClass() {

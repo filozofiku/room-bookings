@@ -15,5 +15,5 @@ export function classCancellation(event, day, times, kind, entityName) {
 }
 export function markClassCancellation(event,day,times,kind,entityName){
   const cancellation=classCancellation(event,day,times,kind,entityName);
-  return {...event,cancelled:Boolean(cancellation),regularClassId:cancellation?.id};
+  return {...event,cancelled:Boolean(cancellation),regularClassId:cancellation?.id,cancellationReason:cancellation?.reason||''};
 }

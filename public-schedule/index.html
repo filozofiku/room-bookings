@@ -133,6 +133,7 @@
     @media print{body{background:#fff}.hero{background:white!important;color:#15293e;padding:0 0 10px}.hero-p,.hero-bottom,.brand-mark,.navigation,.filters,.tools,.footnote,.hint,.load-status{display:none!important}.brand{margin:0 0 10px}.brand-name,.brand-sub,.eyebrow{color:#15293e}.page{padding:0}.calendar-box{border:0;box-shadow:none}.calendar-scroll{display:none!important}.agenda{display:block!important}.agenda-row{break-inside:avoid}.agenda-day{break-inside:avoid}.result-title{font-size:19px}}
     @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
   .cancelled-class{background-image:repeating-linear-gradient(135deg,transparent,transparent 8px,rgba(45,55,65,.22) 8px,rgba(45,55,65,.22) 10px)!important}.cancelled-class .event-title,.cancelled-class strong{font-weight:800}
+  .cancellation-reason{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:4px}
   .reservation-event{border-left-width:4px}
 .hero{position:relative}.hero .brand{padding-right:130px}.language-control{position:absolute;top:24px;right:32px;display:flex;align-items:center;gap:9px}.language-control label{margin:0;font-size:12px}.language-control select{width:100px;height:38px;padding:0 10px;background:white}.language-control{z-index:2}
 @media(max-width:800px){.language-control{top:20px;right:20px;display:block}.language-control label{font-size:10px;margin-bottom:4px}.hero .brand{padding-right:112px}.language-control select{height:36px}}
@@ -509,6 +510,8 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   }
   function hours(e){return `${data.times[e.s]}–${data.times[e.e]}`;}
   function colorClass(event){return "category-"+eventCategory(event)+(event.cancelled?" cancelled-class":"");}
+  function cancellationReasonText(event){return event.cancelled&&event.cancellationReason?`${t('Arsyeja e anulimit')}: ${event.cancellationReason}`:'';}
+  function cancellationReasonHtml(event){const reason=cancellationReasonText(event);return reason?`<span class="cancellation-reason">${esc(reason)}</span>`:'';}
   function extraForEvent(event){
     if(event.booking) return label(event.r);
     if(state.type==="subgroups") return [t(event.p),label(event.r)].filter(Boolean).join(" · ");
@@ -540,7 +543,8 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
         const index = evs.indexOf(event);
         const ht=(event.e-event.s)*15-3;
         const {lane,count}=layouts[dayPosition].get(event);
-        return `<button class="event ${colorClass(event)} ${event.booking?"reservation-event":""} ${ht<=48?"tiny":""}" data-event="${index}" type="button" aria-label="${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(event)]))} – ${esc(t(day))} ${hours(event)}" title="${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(event)]))} · ${hours(event)} · ${esc(extraForEvent(event))}" style="left:calc(${lane/count*100}% + 3px);right:auto;width:calc(${100/count}% - 6px);top:${event.s*15+2}px;height:${ht}px"><span class="event-title">${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))}</span><span class="event-sub">${esc(extraForEvent(event))}</span></button>`;
+        const reason=cancellationReasonText(event),reasonSuffix=reason?' · '+esc(reason):'';
+        return `<button class="event ${colorClass(event)} ${event.booking?"reservation-event":""} ${ht<=48?"tiny":""}" data-event="${index}" type="button" aria-label="${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(event)]))} – ${esc(t(day))} ${hours(event)}${reasonSuffix}" title="${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(event)]))} · ${hours(event)} · ${esc(extraForEvent(event))}${reasonSuffix}" style="left:calc(${lane/count*100}% + 3px);right:auto;width:calc(${100/count}% - 6px);top:${event.s*15+2}px;height:${ht}px"><span class="event-title">${esc(event.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(event))}</span><span class="event-sub">${esc(reason||extraForEvent(event))}</span></button>`;
       }).join("");
       return `<div class="day-column" aria-label="${esc(t(day))}">${cells}</div>`;
     }).join("");
@@ -554,7 +558,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
       return `<section class="agenda-day"><h3>${esc(dayHeading(d))}</h3>${rows.length?
         rows.map((e)=>{
           const index=evs.indexOf(e);
-          return `<div class="agenda-row"><div class="agenda-time">${hours(e)}</div><button class="agenda-entry ${colorClass(e)} ${e.booking?"reservation-event":""}" data-agenda="${index}" type="button" aria-label="${esc(e.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(e))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(e)]))} · ${hours(e)}"><strong>${esc(e.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(e))}</strong><span>${esc(tags(e.a))}${e.a&&extraForEvent(e)?" · ":""}${esc(extraForEvent(e))}</span></button></div>`;
+          return `<div class="agenda-row"><div class="agenda-time">${hours(e)}</div><button class="agenda-entry ${colorClass(e)} ${e.booking?"reservation-event":""}" data-agenda="${index}" type="button" aria-label="${esc(e.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(e))} · ${esc(t(EVENT_CATEGORY_LABELS[eventCategory(e)]))} · ${hours(e)}"><strong>${esc(e.cancelled?t('Anuluar')+': ':'')}${esc(eventTitle(e))}</strong><span>${esc(tags(e.a))}${e.a&&extraForEvent(e)?" · ":""}${esc(extraForEvent(e))}</span>${cancellationReasonHtml(e)}</button></div>`;
         }).join(""):`<p class="no-events">${esc(t("Nuk ka aktivitete të planifikuara."))}</p>`}</section>`;
     }).join("");
     $("agendaView").querySelectorAll("[data-agenda]").forEach(button=>button.addEventListener("click",()=>showEvent(evs[Number(button.dataset.agenda)])));
@@ -596,7 +600,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $("modalTitle").textContent=eventTitle(e);
     $("modalTag").textContent=tags(e.a) || t("Aktivitet mësimor");
     const pairs=[["Kategoria e aktivitetit",t(EVENT_CATEGORY_LABELS[eventCategory(e)])],["Dita",t(data.days[e.d])],["Ora",hours(e)],["Studentët / Grupi",label(e.g)],["Mësimdhënësi",t(e.p)],["Salla",label(e.r)]];
-    if(e.cancelled)pairs.push(['Statusi',t('Anuluar')],['Data',displayDate(e.date)]);
+    if(e.cancelled)pairs.push(['Statusi',t('Anuluar')],['Data',displayDate(e.date)],['Arsyeja e anulimit',e.cancellationReason]);
     if(e.booking) pairs.push(["Përshkrimi",bookingText(e,getLanguage()).description],["Data",displayDate(e.date)],["Rezervuar nga",t(e.creatorName)],["Rezervimi u krijua më",t(bookingTimestamp(e.createdAt,locale()))],["Mënyra e zhvillimit",e.mode === "online" ? "Online" : e.mode === "physical" ? t("Fizik") : ""]);
     $("modalDetails").innerHTML=pairs.filter(([,v])=>v).map(([k,v])=>`<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join("");
     if(e.booking && e.mode === 'online' && /^https?:\/\//i.test(e.onlineUrl || '')) {
@@ -640,7 +644,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
       if(!list.length){box.textContent=ready&&day?t('Nuk ka aktivitete.'):t('Duke pritur të dhënat e sotme…');return;}
       for(const e of list){const button=document.createElement('button');button.type='button';button.className='today-event '+colorClass(e);
         const statusLabel=e.cancelled?t('Anuluar'):active(e)?t('Në zhvillim'):parseMinutes(data.times[e.e])<=minute?t('Përfunduar'):t('Në vijim');
-        button.innerHTML=`<span>${esc(hours(e))} · ${statusLabel}</span><strong>${esc(eventTitle(e))}</strong><small>${esc([label(e.r),label(e.g),t(e.p)].filter(Boolean).join(' · '))}</small>`;
+        button.innerHTML=`<span>${esc(hours(e))} · ${statusLabel}</span><strong>${esc(eventTitle(e))}</strong><small>${esc([label(e.r),label(e.g),t(e.p)].filter(Boolean).join(' · '))}</small>${cancellationReasonHtml(e)}`;
         button.addEventListener('click',()=>showEvent(e));box.append(button);}
     };
     render('todayNow',events.filter(active));

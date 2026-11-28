@@ -14,8 +14,13 @@ test('all three resources become bookable only for released periods',()=>{
 });
 test('the public cancellation marker matches the occurrence and every teacher/group/room view',()=>{
  const info={subject:'Course',start:'09:00',end:'09:30',room:'Room',teachers:['Teacher'],groups:['Group Automatic Subgroup']};
- const day={cancelledClasses:{'class-1':{by:'t',class:info}}};const event={t:'Course',r:'Room',p:'Teacher',s:0,e:2};const times=['09:00','09:15','09:30'];
- for(const [kind,entity] of [['teachers','Teacher'],['subgroups','Group Automatic Subgroup'],['rooms','Room']])assert.equal(markClassCancellation(event,day,times,kind,entity).cancelled,true);
+ const reason='Teacher unavailable.';
+ const day={cancelledClasses:{'class-1':{by:'t',class:info,reason}}};const event={t:'Course',r:'Room',p:'Teacher',s:0,e:2};const times=['09:00','09:15','09:30'];
+ for(const [kind,entity] of [['teachers','Teacher'],['subgroups','Group Automatic Subgroup'],['rooms','Room']]){
+  const marked=markClassCancellation(event,day,times,kind,entity);assert.equal(marked.cancelled,true);assert.equal(marked.cancellationReason,reason);
+  const restored=markClassCancellation(marked,{},times,kind,entity);assert.equal(restored.cancelled,false);assert.equal(restored.cancellationReason,'');
+ }
+ assert.equal(markClassCancellation(event,{cancelledClasses:{'class-1':{by:'t',class:info}}},times).cancelled,true);
  assert.equal(classCancellation({...event,booking:true},day,times),null);assert.equal(classCancellation({...event,p:'Other'},day,times),null);assert.equal(classCancellation(event,{},times),null);assert.equal(classCancellation({...event,e:1},day,times),null);
 });
 test('the authoritative class catalog includes roomless teaching and exact FET group membership',()=>{

@@ -20,7 +20,7 @@ test('only linked teachers cancel dated classes; all resources are released and 
    const current=(await tx.get(doc(context,'regularClasses',id))).data();
    await tx.get(doc(context,'eventDays',target));
    const map={...before.cancelledClasses},keys=new Set(before.releasedKeys||[]);
-   if(cancelled){map[id]={by:'t1',at:serverTimestamp(),class:current.publicInfo};current.keys.forEach(k=>keys.add(k));}
+   if(cancelled){map[id]={by:'t1',at:serverTimestamp(),class:current.publicInfo,reason:'Teaching staff unavailable.'};current.keys.forEach(k=>keys.add(k));}
    else{delete map[id];current.keys.forEach(k=>keys.delete(k));}
    tx.update(ref,{cancelledClasses:map,releasedKeys:[...keys],changedClassId:id,classChangeBy:'t1',classChangeAt:serverTimestamp(),...patch});
   });
@@ -52,10 +52,15 @@ test('only linked teachers cancel dated classes; all resources are released and 
   await assertFails(change(teacher,'class-1',true,holiday));
   await assertFails(change(teacher,'class-1',true,date,{bookingAllowed:false}));
   await assertFails(change(teacher,'class-1',true,date,{releasedKeys:[...lesson.keys,'r1__p03']}));
-  await assertFails(change(teacher,'class-1',true,date,{cancelledClasses:{'class-1':{by:'t1',at:serverTimestamp(),class:{...lesson.publicInfo,subject:'Forged'}}}}));
+  await assertFails(change(teacher,'class-1',true,date,{cancelledClasses:{'class-1':{by:'t1',at:serverTimestamp(),class:{...lesson.publicInfo,subject:'Forged'},reason:'Teaching staff unavailable.'}}}));
+  for(const reason of [undefined,null,42,'',' \n\t','x'.repeat(501)]){
+   const entry={by:'t1',at:serverTimestamp(),class:lesson.publicInfo};if(reason!==undefined)entry.reason=reason;
+   await assertFails(change(teacher,'class-1',true,date,{cancelledClasses:{'class-1':entry}}));
+  }
   await assertFails(reserve('occupied'));
   await assertSucceeds(change(teacher));
   const cancelled=(await getDoc(doc(anon,'calendarDays',date))).data();assert.equal(cancelled.cancelledClasses['class-1'].class.subject,'Course');assert.equal(cancelled.releasedKeys.length,6);
+  assert.equal(cancelled.cancelledClasses['class-1'].reason,'Teaching staff unavailable.');
   assert.equal((await getDoc(doc(anon,'calendarDays',next))).data().cancelledClasses,undefined);
   await assertFails(change(teacher)); // Cannot rewrite an existing cancellation.
   await assertFails(reserve('next-week',{date:next}));
@@ -71,5 +76,11 @@ test('only linked teachers cancel dated classes; all resources are released and 
   const race=await Promise.allSettled([change(teacher,'class-1',false),reserve('race')]);
   assert.equal(race.filter(r=>r.status==='fulfilled').length,1);
   const day=(await getDoc(doc(teacher,'calendarDays',date))).data();const reservation=(await getDoc(doc(teacher,'reservations/race'))).exists();assert(!(reservation&&!day.cancelledClasses['class-1']));
+  // Historical cancellations without a reason can still be restored.
+  await seed('calendarDays/'+next,{weekday:'1',fetActive:true,bookingAllowed:true,cancelledClasses:{'class-1':{by:'t1',at:serverTimestamp(),class:lesson.publicInfo}},releasedKeys:lesson.keys});
+  await assertSucceeds(change(teacher,'class-1',false,next));
+  const reason='x'.repeat(500);
+  await assertSucceeds(change(teacher,'class-1',true,next,{cancelledClasses:{'class-1':{by:'t1',at:serverTimestamp(),class:lesson.publicInfo,reason}}}));
+  assert.equal((await getDoc(doc(anon,'calendarDays',next))).data().cancelledClasses['class-1'].reason,reason);
  }finally{await env.cleanup();}
 });

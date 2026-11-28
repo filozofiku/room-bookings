@@ -1,7 +1,17 @@
 import {doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {BookingError} from './booking-ui.js';
 
-export async function setClassCancelled(db,classId,date,cancelled,user){
+export function classCancellationReasonError(reason){
+  if(typeof reason!=='string'||!reason.trim())return 'Jepni arsyen e anulimit të mësimit.';
+  if(reason.trim().length>500)return 'Arsyeja e anulimit mund të ketë deri në 500 karaktere.';
+  return '';
+}
+
+export async function setClassCancelled(db,classId,date,cancelled,user,reason=''){
+  if(cancelled){
+    const error=classCancellationReasonError(reason);
+    if(error)throw new BookingError(error);
+  }
   return runTransaction(db,async tx=>{
     const dayRef=doc(db,'calendarDays',date);
     const [profile,control,regular,daySnap,occupancy]=await Promise.all([
@@ -17,7 +27,7 @@ export async function setClassCancelled(db,classId,date,cancelled,user){
     if(!cancelled && lesson.keys.some(key=>occupancy.data()?.bookings?.[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
     const released=new Set(day.releasedKeys||[]);
     if(cancelled){
-      cancelledClasses[classId]={by:lesson.teacherIds.find(id=>teacherIds.includes(id)),at:serverTimestamp(),class:lesson.publicInfo};
+      cancelledClasses[classId]={by:lesson.teacherIds.find(id=>teacherIds.includes(id)),at:serverTimestamp(),class:lesson.publicInfo,reason:reason.trim()};
       lesson.keys.forEach(key=>released.add(key));
     }else{
       delete cancelledClasses[classId];lesson.keys.forEach(key=>released.delete(key));
