@@ -728,6 +728,31 @@ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerW
 await page.screenshot({path:'/tmp/fet-staff-signin-mobile.png',fullPage:true});
 await page.setViewportSize({width:1440,height:1000});
 await page.screenshot({path:'/tmp/fet-staff-signin-desktop.png',fullPage:true});
+// Older imports name whole-year courses separately from numbered student groups.
+const politicsCourses=['Hyrje në shkencën politike','Sistemi politik i Kosovës','Makroekonomi','Shkrim akademik dhe mendim kritik','Gjuhë angleze'];
+await page.goto('https://booking.test/');
+await page.waitForSelector('#app:not([hidden])');
+await page.evaluate(async titles=>{
+ const year='Shkenca Politike-1BA',group1=year+'-Grupi 1',group2=year+'-Grupi 2';
+ const catalog=window.testStore.get('resourceCatalog/current');
+ window.testStore.set('resourceCatalog/current',{...catalog,groups:{g_one:group1,g_two:group2},groupNames:{g_one:group1+' Automatic Subgroup',g_two:group2+' Automatic Subgroup'}});
+ const activities=Object.fromEntries(titles.map((subject,i)=>['p0'+(i+1),{subject,studentSets:year}]));
+ activities.p06={subject:titles[0],studentSets:group1};activities.p07={subject:'Vetëm grupi 2',studentSets:group2};
+ window.testStore.set('weeklyRooms/1__r_123456abcdef',{activities});
+ await window.testAuth({uid:'teacher',email:'teacher@uni-pr.edu'});
+},politicsCourses);
+await page.waitForSelector('#app:not([hidden])');
+await page.locator('#booking-section > summary').click();
+await page.selectOption('#event-type','Zëvendësim i mësimit');
+await page.locator('#groups input[value="g_one"]').check();
+assert.deepEqual((await page.locator('#replacement-course option').evaluateAll(options=>options.filter(option=>option.value).map(option=>option.textContent))).sort(),[...politicsCourses].sort());
+await page.selectOption('#replacement-course','Makroekonomi');
+await page.selectOption('#languagePicker','en');
+assert.equal(await page.locator('#replacement-course').inputValue(),'Makroekonomi');
+assert.equal(await page.locator('#replacement-course option').count(),6);
+await page.locator('#groups input[value="g_two"]').check();
+assert.equal(await page.locator('#replacement-course option').count(),7);
+assert.equal(await page.locator('#replacement-course').inputValue(),'Makroekonomi');
 assert.deepEqual(errors,[]);
 console.log('Booking checks passed: staff navigation, denied accounts, access recovery, sign-out races, Albanian/English tabs, saved language, draft preservation, approvals, email status, unchanged stored values, validation, booking/cancellation, and mobile layout.');
 }finally{await browser.close();}

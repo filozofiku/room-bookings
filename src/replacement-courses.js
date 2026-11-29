@@ -17,9 +17,12 @@ export function timetableCourses(roomDays, catalog) {
         const sets = (activity.studentSets || '').split('+').map(s=>s.trim()).filter(Boolean);
         for (const [groupId, name] of Object.entries(catalog.groups || {})) {
           const raw = catalog.groupNames?.[groupId] || name;
-          // Legacy faculty subgroups use e.g. Psikologji-2.1BA under
-          // Psikologji-2BA. New imports supply the actual FET membership.
-          const year = name.replace(/(-\d+)\.\d+(BA|MA)$/u,'$1$2');
+          // Legacy subgroups use either Psikologji-2.1BA or
+          // Shkenca Politike-1BA-Grupi 1 beneath their whole-year set.
+          // Numbered elective groups (e.g. Histori-2BA-Zgjedhore 1) do too.
+          // Strip only those subgroup suffixes; keep the year and degree.
+          // New imports supply the actual FET membership above.
+          const year = name.replace(/-(?:Grupi|Zgjedhore)\s+\d+$/iu,'').replace(/(-\d+)\.\d+(BA|MA)$/u,'$1$2');
           const named = sets.some(set => name === set || raw === set || raw.startsWith(set + ' ') || year === set);
           if (named) course.groupIds.add(groupId);
         }
