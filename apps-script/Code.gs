@@ -519,20 +519,20 @@ ${recipient}`).digest("hex");
     const week = publicEventWeek(now);
     if (now < week.dueAt) return null;
     const ref = db.doc("publicEventWeeks/" + week.start), existing = (await ref.get()).data();
-    if (existing) return { ...week, ...existing };
+    if (existing) return existing.bookingIds.length ? { ...week, ...existing } : null;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
     if (today !== week.start) return null;
     const events = (await db.upcoming(week.start)).filter((e) => inPublicWeek(e.data(), week));
     for (const e of events) selectedPeriods(e.data(), periods);
     const snapshot = { weekStart: week.start, bookingIds: events.map((e) => e.id), createdAt: timestamp(now) };
-    if (!create) return { ...week, ...snapshot };
+    if (!create) return snapshot.bookingIds.length ? { ...week, ...snapshot } : null;
     const saved = await db.runTransaction(async (tx) => {
       const data = (await tx.get(ref)).data();
       if (data) return data;
       tx.update(ref, snapshot);
       return snapshot;
     });
-    return { ...week, ...saved };
+    return saved.bookingIds.length ? { ...week, ...saved } : null;
   }
   function publicEventDetails(booking, periods, rooms, catalog) {
     const selected = selectedPeriods(booking, periods);
@@ -554,6 +554,7 @@ ${recipient}`).digest("hex");
     ].join("\n").trim() };
   }
   function publicWeekEmail(events, week, periods, rooms, catalog, unsubscribeUrl) {
+    if (!events.length) throw Error("empty-public-week");
     const sections = events.map((event) => {
       const mail = publicEventDetails(event, periods, rooms, catalog), links = calendarLinks(event.id);
       const details = mail.text;
@@ -569,7 +570,7 @@ ${recipient}`).digest("hex");
         "",
         `Aktivitetet publike p\xEBr jav\xEBn ${emailDate(week.start)} \u2013 ${emailDate(sunday.toISOString().slice(0, 10))}:`,
         "",
-        sections.length ? sections.map((s) => s.text).join("\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n") : "Nuk ka aktivitete publike t\xEB planifikuara p\xEBr k\xEBt\xEB jav\xEB.",
+        sections.map((s) => s.text).join("\n\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n\n"),
         "",
         "Abonimet n\xEB kalendar pasqyrojn\xEB ndryshimet dhe anulimet; rifreskimi varet nga sh\xEBrbimi i kalendarit.",
         "Orari: https://filozofiku.github.io/#orari/reservations/te-gjitha",
@@ -585,7 +586,7 @@ ${recipient}`).digest("hex");
     };
   }
   async function deliverPublicWeek(week, recipient, { db, periods, rooms, catalog, send, now = Date.now, token }) {
-    if (now() < week.dueAt || now() >= week.expiresAt) return "skipped";
+    if (!week.bookingIds.length || now() < week.dueAt || now() >= week.expiresAt) return "skipped";
     const subscriptionRef = db.doc("publicEventRecipients/" + recipientId(recipient));
     const subscription = await db.runTransaction(async (tx) => {
       const data = (await tx.get(subscriptionRef)).data();
@@ -612,6 +613,10 @@ ${recipient}`).digest("hex");
     try {
       const current = await Promise.all(week.bookingIds.map(async (id2) => ({ id: id2, ...(await db.doc("publicBookings/" + id2).get()).data() })));
       const events = current.filter((event) => inPublicWeek(event, week)).sort((a, b) => a.date.localeCompare(b.date) || selectedPeriods(a, periods)[0].start.localeCompare(selectedPeriods(b, periods)[0].start) || a.id.localeCompare(b.id));
+      if (!events.length) {
+        await finish({ status: "skipped", bookingIds: [] });
+        return "skipped";
+      }
       const settings = (await db.doc("mailSettings/publicEvents").get()).data();
       if (!settings?.enabled || !settings.recipients.includes(recipient) || (await subscriptionRef.get()).data()?.unsubscribed || now() >= week.expiresAt) {
         await finish({ status: "skipped" });

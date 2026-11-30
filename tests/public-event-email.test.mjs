@@ -53,7 +53,7 @@ test('per-recipient retries, parallel leases, stable message IDs and a new week'
  f.setFail(true);await assert.rejects(deliverPublicWeek(week,'b@example.test',f.deps));f.setFail(false);
  await deliverPublicWeek(week,'b@example.test',f.deps);assert.deepEqual(f.sent.map(m=>m.to),['a@example.test','b@example.test']);
  assert.equal(f.store.get('publicEventDeliveries/'+deliveryId(week.start,'b@example.test')).attempts,2);
- f.setClock(Date.parse('2026-11-02T07:00Z'));const next=await f.prepare();await deliverPublicWeek(next,'a@example.test',f.deps);assert.equal(f.sent.length,3);assert.notEqual(f.sent[0].messageId,f.sent[2].messageId);
+ f.setClock(Date.parse('2026-11-02T07:00Z'));f.store.set('publicBookings/next',{...booking,date:'2026-11-02'});const next=await f.prepare();await deliverPublicWeek(next,'a@example.test',f.deps);assert.equal(f.sent.length,3);assert.notEqual(f.sent[0].messageId,f.sent[2].messageId);
  assert.equal(f.store.get('publicEventRecipients/'+recipientId('a@example.test')).unsubscribeToken,f.deps.token);
 });
 test('cancellation, edits, privacy and opt-out are rechecked immediately before sending',async()=>{
@@ -67,12 +67,40 @@ test('cancellation, edits, privacy and opt-out are rechecked immediately before 
 test('opt-outs persist across weeks, suppress retries and do not expose addresses in URLs',async()=>{
  const f=fixture(),week=await f.prepare();await deliverPublicWeek(week,'a@example.test',f.deps);
  const profile=f.store.get('publicEventRecipients/'+recipientId('a@example.test'));profile.unsubscribed=true;
- f.setClock(Date.parse('2026-11-02T07:00Z'));await deliverPublicWeek(await f.prepare(),'a@example.test',f.deps);assert.equal(f.sent.length,1);
+ f.setClock(Date.parse('2026-11-02T07:00Z'));f.store.set('publicBookings/next',{...booking,date:'2026-11-02'});await deliverPublicWeek(await f.prepare(),'a@example.test',f.deps);assert.equal(f.sent.length,1);
  assert(!f.sent[0].text.includes('a@example.test'));
 });
-test('empty weeks send an explicit summary and retries stop at the next week',async()=>{
- const f=fixture();f.store.delete('publicBookings/event');const week=await f.prepare();await deliverPublicWeek(week,'a@example.test',f.deps);assert.match(f.sent[0].text,/Nuk ka aktivitete publike/);
- f.setClock(week.expiresAt);assert.equal(await deliverPublicWeek(week,'b@example.test',f.deps),'skipped');assert.equal(f.sent.length,1);
+test('empty Monday rosters send nothing and remain frozen when events are added later',async()=>{
+ const f=fixture();f.store.delete('publicBookings/event');
+ assert.equal(await preparePublicWeek(f.deps.db,monday,periods,{create:false}),null);
+ assert(!f.store.has('publicEventWeeks/2026-10-26'));
+ assert.equal(await f.prepare(),null);
+ assert.deepEqual(f.store.get('publicEventWeeks/2026-10-26').bookingIds,[]);
+ const empty={...weekForDate('2026-10-26'),...f.store.get('publicEventWeeks/2026-10-26')};
+ assert.equal(await deliverPublicWeek(empty,'a@example.test',f.deps),'skipped');
+ assert(![...f.store.keys()].some(key=>key.startsWith('publicEventDeliveries/')||key.startsWith('publicEventRecipients/')));
+ f.store.set('publicBookings/late',{...booking,title:'Added after snapshot'});
+ assert.equal(await f.prepare(),null);assert.equal(f.sent.length,0);
+ f.setClock(Date.parse('2026-11-02T07:00Z'));f.store.set('publicBookings/next',{...booking,date:'2026-11-02'});
+ const next=await f.prepare();assert.deepEqual(next.bookingIds,['next']);
+ await deliverPublicWeek(next,'a@example.test',f.deps);assert.equal(f.sent.length,1);
+});
+test('digests emptied by cancellations, privacy changes or rescheduling are skipped before sending',async()=>{
+ for(const change of [store=>store.delete('publicBookings/event'),store=>store.set('publicBookings/event',{...booking,isPublic:false}),store=>store.set('publicBookings/event',{...booking,date:'2026-11-02'})]){
+  const f=fixture(),week=await f.prepare();f.setAfterClaim(()=>change(f.store));
+  assert.equal(await deliverPublicWeek(week,'a@example.test',f.deps),'skipped');
+  assert.equal(f.sent.length,0);
+  const receipt=f.store.get('publicEventDeliveries/'+deliveryId(week.start,'a@example.test'));
+  assert.equal(receipt.status,'skipped');assert.deepEqual(receipt.bookingIds,[]);
+ }
+});
+test('an empty retry sends nothing, and expired nonempty weeks also stop sending',async()=>{
+ const f=fixture(),week=await f.prepare();f.setFail(true);
+ await assert.rejects(deliverPublicWeek(week,'a@example.test',f.deps));
+ f.setFail(false);f.store.delete('publicBookings/event');
+ assert.equal(await deliverPublicWeek(week,'a@example.test',f.deps),'skipped');assert.equal(f.sent.length,0);
+ const g=fixture(),expired=await g.prepare();g.setClock(expired.expiresAt);
+ assert.equal(await deliverPublicWeek(expired,'b@example.test',g.deps),'skipped');assert.equal(g.sent.length,0);
 });
 test('five failures require administrator retry and fail before sending incomplete event data',async()=>{
  const f=fixture(),week=await f.prepare();f.setFail(true);for(let i=0;i<5;i++)await assert.rejects(deliverPublicWeek(week,'a@example.test',f.deps));

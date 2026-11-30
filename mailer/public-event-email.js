@@ -49,23 +49,24 @@ export function calendarLinks(id){
 }
 // Freeze the Monday roster once. Later additions do not generate follow-up
 // emails; cancellations and edits are checked again before every send.
+// Save empty rosters too, but return no work so an empty week sends no email.
 export async function preparePublicWeek(db,now,periods,{create=true}={}){
  const week=publicEventWeek(now);
  if(now<week.dueAt)return null;
  const ref=db.doc('publicEventWeeks/'+week.start),existing=(await ref.get()).data();
- if(existing)return {...week,...existing};
+ if(existing)return existing.bookingIds.length?{...week,...existing}:null;
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(now));
  if(today!==week.start)return null;
  const events=(await db.upcoming(week.start)).filter(e=>inPublicWeek(e.data(),week));
  // Validate before freezing; malformed event data must not produce a partial digest.
  for(const e of events)selectedPeriods(e.data(),periods);
  const snapshot={weekStart:week.start,bookingIds:events.map(e=>e.id),createdAt:timestamp(now)};
- if(!create)return {...week,...snapshot};
+ if(!create)return snapshot.bookingIds.length?{...week,...snapshot}:null;
  const saved=await db.runTransaction(async tx=>{
   const data=(await tx.get(ref)).data();if(data)return data;
   tx.update(ref,snapshot);return snapshot;
  });
- return {...week,...saved};
+ return saved.bookingIds.length?{...week,...saved}:null;
 }
 function publicEventDetails(booking,periods,rooms,catalog){
  const selected=selectedPeriods(booking,periods);
@@ -91,6 +92,7 @@ export function publicEventEmail(booking,periods,rooms,catalog){
  ].join('\n')};
 }
 export function publicWeekEmail(events,week,periods,rooms,catalog,unsubscribeUrl){
+ if(!events.length)throw Error('empty-public-week');
  const sections=events.map(event=>{
   const mail=publicEventDetails(event,periods,rooms,catalog),links=calendarLinks(event.id);
   const details=mail.text;
@@ -100,7 +102,7 @@ export function publicWeekEmail(events,week,periods,rooms,catalog,unsubscribeUrl
  return {subject:`Aktivitetet publike të javës · ${emailDate(week.start)} – ${emailDate(sunday.toISOString().slice(0,10))}`,
   descriptionSections:sections.flatMap(s=>s.descriptions),text:[
   'Përshëndetje,','',`Aktivitetet publike për javën ${emailDate(week.start)} – ${emailDate(sunday.toISOString().slice(0,10))}:`,'',
-  sections.length?sections.map(s=>s.text).join('\n\n────────────────────\n\n'):'Nuk ka aktivitete publike të planifikuara për këtë javë.','',
+  sections.map(s=>s.text).join('\n\n────────────────────\n\n'),'',
   'Abonimet në kalendar pasqyrojnë ndryshimet dhe anulimet; rifreskimi varet nga shërbimi i kalendarit.',
   'Orari: https://filozofiku.github.io/#orari/reservations/te-gjitha','',
   'Për të mos marrë më njoftime javore për aktivitetet publike, çregjistrohuni këtu:',unsubscribeUrl,'',
@@ -109,7 +111,7 @@ export function publicWeekEmail(events,week,periods,rooms,catalog,unsubscribeUrl
  ].join('\n')};
 }
 export async function deliverPublicWeek(week,recipient,{db,periods,rooms,catalog,send,now=Date.now,token}){
- if(now()<week.dueAt||now()>=week.expiresAt)return 'skipped';
+ if(!week.bookingIds.length||now()<week.dueAt||now()>=week.expiresAt)return 'skipped';
  const subscriptionRef=db.doc('publicEventRecipients/'+recipientId(recipient));
  const subscription=await db.runTransaction(async tx=>{
   const data=(await tx.get(subscriptionRef)).data();if(data)return data;
@@ -132,6 +134,7 @@ export async function deliverPublicWeek(week,recipient,{db,periods,rooms,catalog
  try{
   const current=await Promise.all(week.bookingIds.map(async id=>({id,...(await db.doc('publicBookings/'+id).get()).data()})));
   const events=current.filter(event=>inPublicWeek(event,week)).sort((a,b)=>a.date.localeCompare(b.date)||selectedPeriods(a,periods)[0].start.localeCompare(selectedPeriods(b,periods)[0].start)||a.id.localeCompare(b.id));
+  if(!events.length){await finish({status:'skipped',bookingIds:[]});return 'skipped';}
   const settings=(await db.doc('mailSettings/publicEvents').get()).data();
   if(!settings?.enabled || !settings.recipients.includes(recipient) || (await subscriptionRef.get()).data()?.unsubscribed || now()>=week.expiresAt){
    await finish({status:'skipped'});return 'skipped';

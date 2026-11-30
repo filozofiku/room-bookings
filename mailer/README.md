@@ -71,13 +71,14 @@ për aktivitetet publike të javës e hënë–e diel (përfshirë të hënën n
 Nuk ka më njoftime individuale 48 orë para aktivitetit. Ndryshimet sezonale të
 orës respektohen. Worker-i i minutës fillon dërgimin në ekzekutimin e parë pas
 08:00; Google/GitHub dhe kuotat mund ta vonojnë. Nëse e hëna humbet plotësisht,
-nuk krijohet përmbledhje e re në mes të javës. Një javë pa aktivitete merr email
-që e thotë qartë këtë.
+nuk krijohet përmbledhje e re në mes të javës. Për një javë pa aktivitete publike
+nuk dërgohet email. Lista bosh ruhet për të mos krijuar dërgime nga shtesat e mëvonshme.
 
 `publicEventWeeks/{YYYY-MM-DD}` ruan listën e aktiviteteve një herë. Aktivitetet e
 shtuara pas përgatitjes nuk krijojnë email shtesë. Para çdo dërgimi lexohen sërish
 hollësitë: aktivitetet e anuluara, të bëra jo publike ose të zhvendosura jashtë
-javës përjashtohen. `publicEventDeliveries` ruan një rezultat për çdo çift
+javës përjashtohen. Nëse nuk mbetet asnjë aktivitet publik, dërgimi anashkalohet.
+`publicEventDeliveries` ruan një rezultat për çdo çift
 javë–marrës, me `weekStart` dhe `bookingIds`. Marrësit `sent` nuk ridërgohen;
 dështimet riprovohen deri në pesë herë dhe vetëm deri në fund të javës.
 Marrësit marrin email veçmas. SMTP/MailApp nuk garantojnë saktësisht një dërgim

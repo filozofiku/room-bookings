@@ -124,7 +124,9 @@ trigger. No new web-app deployment, OAuth scope, or trigger is required.
 
 The week runs Monday–Sunday. The roster is saved once on the first Monday run at or
 after 08:00, including events earlier that Monday. Additions after that snapshot do
-not generate extra emails. An empty week sends an explicit no-events message.
+not generate extra emails. Empty weeks send no email; the empty roster is still
+saved so later additions do not trigger a digest. If all listed events are cancelled,
+made private or moved out of the week before handoff, the digest is skipped too.
 Cancellations, public visibility, updated details, mailing-list membership and
 unsubscribe preferences are checked before each handoff. Only unfinished deliveries
 retry during that same week; sent recipients keep their receipt. Opt-outs persist

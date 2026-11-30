@@ -54,6 +54,25 @@ test('completed digests do not reread reference collections and recipient receip
  assert.equal(f.sent.length,3);assert(f.props.has('PUBLIC_DONE_WEEK'));
 });
 
+test('empty weeks skip the public batch while personal notifications continue',async()=>{
+ const f=fixture();f.records.delete('publicBookings/event');
+ const report=await f.context.runEmailWorker();
+ assert.equal(f.sent.length,2);assert(f.sent.every(mail=>!mail.subject.includes('Aktivitetet publike')));
+ assert.equal(report.publicEventsDue,0);assert.equal(report.publicWeek,null);
+ assert.deepEqual(f.records.get('publicEventWeeks/2026-11-16').bookingIds,[]);
+ assert.equal(f.props.get('PUBLIC_DONE_WEEK'),'2026-11-16');
+ assert(![...f.records.keys()].some(key=>key.startsWith('publicEventDeliveries/')));
+ f.records.set('publicBookings/late',{...f.booking,title:'Added after snapshot'});
+ f.setNow('2026-11-16T08:00:00Z');await f.context.runEmailWorker();assert.equal(f.sent.length,2);
+});
+
+test('a public batch whose events are cancelled before handoff sends no digest',async()=>{
+ const f=fixture(),send=f.context.MailApp.sendEmail;
+ f.context.MailApp.sendEmail=mail=>{send(mail);f.records.delete('publicBookings/event');};
+ await f.context.runEmailWorker();assert.equal(f.sent.length,2);
+ assert.equal(f.records.get('publicEventDeliveries/'+deliveryId('2026-11-16','staff@example.test')).status,'skipped');
+});
+
 test('24 hours of idle worker ticks stay below the daily allowance and do not resend completed mail',async()=>{
  const f=fixture({now:'2026-11-16T08:00Z'}),start=Date.parse('2026-11-16T08:00Z');
  for(let minute=0;minute<1440;minute++){f.setNow(new Date(start+minute*60000).toISOString());await f.context.runEmailWorker();}
