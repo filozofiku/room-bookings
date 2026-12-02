@@ -31,5 +31,7 @@ export function publicDescriptionError(title, description) {
 
 export const SPECIAL_ROOMS=['r_9c3ca97a27ce','r_a8ae63f60a13'];
 export const isSpecialRoom=id=>SPECIAL_ROOMS.includes(id);
+export const MAKEUP_ROOM_NOTICE='Në sallat 102 dhe 127 nuk mund të rezervoni “Zëvendësim i mësimit”. Për aktivitetet e tjera mund të dërgoni kërkesë për miratim.';
+export const restrictedMakeupRoom=(booking,elevated=false)=>!elevated && isSpecialRoom(booking.roomId) && booking.eventType==='Zëvendësim i mësimit';
 export const scheduleChanged=(before,after)=>before.date!==after.date || before.roomId!==after.roomId || JSON.stringify(before.periodIds)!==JSON.stringify(after.periodIds);
 export const needsReapproval=(before,after,requiresApproval=false)=> requiresApproval || (isSpecialRoom(before.roomId)||isSpecialRoom(after.roomId)) && scheduleChanged(before,after);

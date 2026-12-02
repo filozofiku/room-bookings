@@ -380,9 +380,26 @@ assert.equal(await page.evaluate(()=>window.testStore.get('cancellationNotificat
 // Special-room requests remain private until an elevated user approves them.
 await page.evaluate(async()=>{
  window.testStore.set('rooms/r_a8ae63f60a13',{name:'Salla 127'});
+ window.testStore.set('rooms/r_9c3ca97a27ce',{name:'Salla 102'});
  window.testStore.set('users/teacher',{active:true,role:'teacher'});
  await window.testAuth({uid:'teacher',displayName:'Mësimdhënës',email:'test@example.test'});
 });
+for(const room of ['r_9c3ca97a27ce','r_a8ae63f60a13']){
+ await page.selectOption('#room',room);await page.selectOption('#event-type','Zëvendësim i mësimit');
+ assert.equal(await page.locator('#makeup-room-notice').isVisible(),true);
+ assert.match(await page.locator('#makeup-room-notice').textContent(),/102 dhe 127/);
+ assert.equal(await page.locator('#booking-form button').isDisabled(),true);
+ await page.locator('#booking-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ assert.match(await page.locator('#booking-message').textContent(),/nuk mund të rezervoni/);
+ assert.equal(await page.locator('#reservation-dialog').isVisible(),false);
+ assert.equal(await page.evaluate(()=>window.testStore.has('reservationRequests/new')),false);
+ await page.selectOption('#languagePicker','en');
+ assert.match(await page.locator('#makeup-room-notice').textContent(),/cannot book make-up classes in rooms 102 and 127/);
+ await page.selectOption('#languagePicker','sq');
+ await page.selectOption('#event-type','Panel');assert.equal(await page.locator('#booking-form button').isEnabled(),true);
+}
+await page.selectOption('#room','r_123456abcdef');await page.selectOption('#event-type','Zëvendësim i mësimit');
+assert.equal(await page.locator('#makeup-room-notice').isVisible(),false);assert.equal(await page.locator('#booking-form button').isEnabled(),true);
 await page.selectOption('#room','r_a8ae63f60a13');
 await page.selectOption('#event-type','Panel');
 await page.fill('#title','Kërkesa për sallën 127');
@@ -753,6 +770,18 @@ assert.equal(await page.locator('#replacement-course option').count(),6);
 await page.locator('#groups input[value="g_two"]').check();
 assert.equal(await page.locator('#replacement-course option').count(),7);
 assert.equal(await page.locator('#replacement-course').inputValue(),'Makroekonomi');
+// Elevated management keeps access to make-up classes in both special rooms.
+await page.evaluate(async()=>{
+ window.testStore.set('rooms/r_9c3ca97a27ce',{name:'Salla 102'});
+ window.testStore.set('rooms/r_a8ae63f60a13',{name:'Salla 127'});
+ window.testStore.set('users/manager',{active:true,role:'admin',canCancelAll:true});
+ await window.testAuth({uid:'manager',displayName:'Administrator',email:'admin@example.test'});
+});
+for(const room of ['r_9c3ca97a27ce','r_a8ae63f60a13']){
+ await page.selectOption('#room',room);await page.selectOption('#event-type','Zëvendësim i mësimit');
+ assert.equal(await page.locator('#makeup-room-notice').isVisible(),false);
+ assert.equal(await page.locator('#booking-form button').isEnabled(),true);
+}
 assert.deepEqual(errors,[]);
 console.log('Booking checks passed: staff navigation, denied accounts, access recovery, sign-out races, Albanian/English tabs, saved language, draft preservation, approvals, email status, unchanged stored values, validation, booking/cancellation, and mobile layout.');
 }finally{await browser.close();}

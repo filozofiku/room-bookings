@@ -156,7 +156,7 @@ service cloud.firestore {
       let description = d.get('descriptionEn','');
       return title is string && title.size() <= 120 && description is string &&
         (description == '' || (d.isPublic && validEnglishDescription(description,title == '' ? d.title : title))) &&
-        (d.eventType != 'Zëvendësim i mësimit' || validReplacement(d,controls()));
+        (d.eventType != 'Zëvendësim i mësimit' || ((!specialRoom(d.roomId) || elevated()) && validReplacement(d,controls())));
     }
     function validEnglishDescription(description,title) {
       let words = description.split('\\s+').removeAll(['']).size();

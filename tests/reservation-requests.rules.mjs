@@ -55,8 +55,19 @@ test('special rooms require private requests and atomic elevated decisions',asyn
   const makeup={...base,eventType:'Zëvendësim i mësimit',title:'Course',lessonType:'lecture',courseType:'obligatory',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},groupIds:['g_0'],teacherIds:['t_0']};
   for(const invalid of [{lessonType:''},{lessonType:'seminar'},{lessonType:123},{courseType:''},{courseType:'optional'},{courseType:[]},{replacementDate:''},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(submit('makeup-invalid',{...makeup,...invalid}));
   await assertFails(submit('public-colloquium',{...base,eventType:'Kolokium',isPublic:true,description:Array(100).fill('word').join(' ')}));
-  await assertSucceeds(submit('makeup',makeup));
+  for(const roomId of rooms){
+   await assertFails(submit('makeup-blocked',{...makeup,roomId}));
+   await assertFails(create(owner,'makeup-bypass',{...makeup,roomId}));
+   await assertSucceeds(create(manager,'manager-makeup',{...makeup,roomId,ownerUid:'manager',creatorName:'Manager'}));
+   await env.withSecurityRulesDisabled(async ctx=>{
+    await deleteDoc(doc(ctx.firestore(),'reservations/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'publicBookings/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'eventDays',date));
+   });
+  }
+  await seed('users/owner',{active:true,role:'admin',canCancelAll:false,requiresApproval:true});
+  for(const roomId of rooms)await assertFails(submit('makeup-request-only',{...makeup,roomId}));
+  await assertSucceeds(submit('makeup',{...makeup,roomId:'normal'}));
   await assertSucceeds(decide(manager,'makeup','approved'));
+  await seed('users/owner',{active:true,role:'teacher'});
   assert.equal((await getDoc(doc(manager,'reservations/makeup'))).data().replacementDate,date);
   assert.equal((await getDoc(doc(manager,'publicBookings/makeup'))).data().courseSource.weeklyRoomId,'1__course-room');
   await env.withSecurityRulesDisabled(async ctx=>{

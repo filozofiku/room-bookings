@@ -11,7 +11,7 @@ import {calendarActions,calendarInstant} from './calendar-export.js';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { BookingError, selectPeriods, reservationTime, errorText, MAX_PERIODS } from './booking-ui.js';
-import { EVENT_TYPES, slotKeys, conflictMessage, wordCount, publicDescriptionError } from './booking-resources.js';
+import { EVENT_TYPES, slotKeys, conflictMessage, wordCount, publicDescriptionError, restrictedMakeupRoom, MAKEUP_ROOM_NOTICE } from './booking-resources.js';
 import {updateReservation} from './update-reservation.js';
 import {isSpecialRoom,submitReservationRequest,decideReservationRequest,submitReservationEditRequest,decideReservationEditRequest,needsReapproval} from './reservation-requests.js';
 import { auth, db } from './firebase.js';
@@ -259,13 +259,18 @@ async function startEditing(id,data) {
 }
 function updateRequestHint() {
   const special=requiresApproval||!canCancelAll&&(isSpecialRoom($('room').value)||isSpecialRoom(editing?.data.roomId));
-  $('request-hint').hidden=!special;
+  const blocked=restrictedMakeupRoom({roomId:$('room').value,eventType:$('event-type').value},canCancelAll);
+  $('makeup-room-notice').hidden=canCancelAll||!isSpecialRoom($('room').value);
+  $('makeup-room-notice').textContent=bt(MAKEUP_ROOM_NOTICE);
+  $('request-hint').hidden=!special||blocked;
   $('request-hint').textContent=requiresApproval
     ? bt('Çdo rezervim dhe ndryshim nga kjo llogari kërkon miratim. Kërkesat, me ose pa sallë, shfaqen në orar vetëm pas miratimit. Deri atëherë, rezervimi ekzistues mbetet në fuqi.')
     : editing
     ? bt('Vetëm ndryshimi i sallës, datës ose orës kërkon miratim. Të dhënat e tjera mund të ruhen menjëherë. Deri në miratim, rezervimi ekzistues mbetet në fuqi.')
     : bt('Kjo sallë kërkon miratim. Kërkesa nuk e zë sallën dhe nuk shfaqet në orarin publik deri në miratim.');
   $('booking-form').querySelector('button').textContent=editing?bt('Ruani ndryshimet'):special?bt('Dërgoni kërkesën për rezervim'):bt('Bëni rezervimin');
+  const submit=$('booking-form').querySelector('button');
+  submit.disabled=blocked||submit.dataset.saving==='true';
 }
 function statusBadge(kind){
  const badge=document.createElement('strong');badge.className='reservation-status status-'+kind;
@@ -489,7 +494,9 @@ async function createReservation(event) {
   $('booking-receipt').hidden=true;
   event.preventDefault();
   $('booking-message').textContent = '';
-  if (!currentUser || $('reservation-dialog').open || $('booking-form').querySelector('button').disabled) return;
+  if (!currentUser || $('reservation-dialog').open) return;
+  if(restrictedMakeupRoom({roomId:$('room').value,eventType:$('event-type').value},canCancelAll))return bookingMessage(bt(MAKEUP_ROOM_NOTICE),true);
+  if($('booking-form').querySelector('button').disabled)return;
   const edit=editing;
   let studentEmails;
   try { studentEmails=parseStudentEmails($('student-emails').value); } catch(e) { return bookingMessage(e.message,true); }
@@ -544,6 +551,7 @@ async function createReservation(event) {
   const publicRef = doc(db,'publicBookings',reservationRef.id);
   const occupancyRef = doc(db,'eventDays',date);
   try {
+    $('booking-form').querySelector('button').dataset.saving='true';
     $('booking-form').querySelector('button').disabled = true;
     if(!await confirmReservation({...data,studentEmails}))return;
     if(currentUser?.uid!==ownerUid)throw new BookingError(bt('Llogaria ndryshoi. Provoni përsëri.'));
@@ -592,7 +600,7 @@ async function createReservation(event) {
     renderReceipt();$('booking-receipt').focus();
     await Promise.all([readAvailability(),readMyBookings(),readRequests()]);
   } catch (e) { bookingMessage(errText(e),true); }
-  finally { $('booking-form').querySelector('button').disabled = false; }
+  finally { delete $('booking-form').querySelector('button').dataset.saving;updateRequestHint(); }
 }
 async function cancelReservation(id, reason = '') {
   const reservationRef = doc(db,'reservations',id);
@@ -763,6 +771,7 @@ function updateParticipantRequirements() {
   updateCourseOptions();
   $('groups-hint').textContent=bt(required?'Për zëvendësim të mësimit, zgjidhni të paktën një grup të studentëve.':'Mund të zgjidhni një ose më shumë grupe. Pa përzgjedhje: pa grup të studentëve.');
   $('teachers-hint').textContent=bt(required?'Për zëvendësim të mësimit, zgjidhni të paktën një mësimdhënës.':'Mund të zgjidhni një ose më shumë mësimdhënës. Pa përzgjedhje: pa mësimdhënës.');
+  updateRequestHint();
 }
 function filterChoices(kind) {
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('sq').trim();

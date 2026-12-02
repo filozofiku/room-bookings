@@ -120,8 +120,12 @@ test('reservation edits are atomic, conflict-safe and require owner notification
   const replacement={eventType:'Zëvendësim i mësimit',title:'Course',lessonType:'lecture',courseType:'obligatory',replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p01'},teacherIds:[Object.keys(teachers)[0]]};
   await assertSucceeds(edit(manager,replacement));
   for(const invalid of [{lessonType:''},{lessonType:'seminar'},{lessonType:123},{courseType:''},{courseType:'optional'},{courseType:[]},{replacementDate:''},{replacementDate:'2026-02-30'},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(edit(owner,invalid));
-  await assertSucceeds(edit(owner,{replacementDate:next}));
+  await assertFails(edit(owner,{replacementDate:next}));
+  await assertSucceeds(edit(manager,{replacementDate:next}));
   assert.equal((await getDoc(doc(owner,'reservations/edit'))).data().replacementDate,next);
+  await assertSucceeds(edit(manager,{roomId}));
+  await assertSucceeds(edit(owner,{replacementDate:date}));
+  assert.equal((await getDoc(doc(owner,'reservations/edit'))).data().replacementDate,date);
   await seed('users/manager',{active:true,role:'admin',canCancelAll:false});await assertFails(edit(manager,{title:'Not delegated'}));
   await seed('settings/control',{bookingOpen:false,slotStorage:'resources-v2'});await assertFails(edit(owner,{title:'Paused'}));
  }finally{await env.cleanup();}

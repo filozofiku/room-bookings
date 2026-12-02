@@ -2,6 +2,7 @@ import {EN,t,getLanguage,locale,roomLabel,initLanguage} from '../public-schedule
 import {englishTimetableLabel} from '../public-schedule/timetable-en.js';
 export {getLanguage,locale,initLanguage};
 export const BOOKING_EN={
+ 'Në sallat 102 dhe 127 nuk mund të rezervoni “Zëvendësim i mësimit”. Për aktivitetet e tjera mund të dërgoni kërkesë për miratim.':'You cannot book make-up classes in rooms 102 and 127. For other activity types, you can submit a request for approval.',
  'Zgjidhni llojin e mësimit':'Choose the lesson type',
  'Zgjidhni statusin e lëndës':'Choose the course status',
  'Zgjidhni llojin e mësimit: ligjëratë ose ushtrime.':'Choose the lesson type: Lecture or Exercises.',

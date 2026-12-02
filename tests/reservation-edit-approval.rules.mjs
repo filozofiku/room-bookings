@@ -97,11 +97,22 @@ test('special-room metadata and student edits publish immediately; schedule prop
   // and private student recipients all the way through approval.
   await seed('weeklyRooms/1__course-room',{activities:{p1:{subject:'Replacement course'}}});
   const replacement={eventType:'Zëvendësim i mësimit',title:'Replacement course',lessonType:'lecture',courseType:'obligatory',titleEn:'',description:'',descriptionEn:'',isPublic:false,groupIds:['g'],teacherIds:['t'],studentEmails:['new@student.uni-pr.edu'],replacementDate:date,courseSource:{weeklyRoomId:'1__course-room',periodId:'p1'}};
+  for(const roomId of rooms.slice(0,2))await assertFails(submit('blocked-makeup-edit',{...replacement,roomId}));
   for(const invalid of [{lessonType:''},{lessonType:'seminar'},{lessonType:123},{courseType:''},{courseType:'optional'},{courseType:[]},{replacementDate:''},{courseSource:{}},{title:'Invented course'},{isPublic:true,description:Array(100).fill('word').join(' ')}])await assertFails(submit('invalid-replacement',{...replacement,...invalid}));
   await assertSucceeds(submit('replacement-edit',replacement));
   await assertSucceeds(decide('replacement-edit'));
   assert.equal((await current()).replacementDate,date);
   assert.equal((await current()).title,'Replacement course');
   assert.equal((await getDoc(doc(anon,'publicBookings/event'))).data().courseSource.periodId,'p1');
+  // Management may book make-up classes; a regular owner cannot turn an
+  // existing special-room reservation into one through a metadata edit.
+  await seed('users/owner',{active:true,role:'teacher',canCancelAll:false});
+  for(const roomId of rooms.slice(0,2)){
+   await assertSucceeds(edit({roomId},manager));
+   await assertFails(edit({lessonType:'exercises'}));
+   await assertSucceeds(edit({eventType:'Panel'}));
+   await assertFails(edit({eventType:'Zëvendësim i mësimit'}));
+   await assertSucceeds(edit({eventType:'Zëvendësim i mësimit'},manager));
+  }
  }finally{await env.cleanup();}
 });

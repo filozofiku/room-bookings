@@ -70,6 +70,7 @@ button:hover:not(:disabled){background:#a51f25}button.secondary:hover:not(:disab
 <details id="room-availability" class="app-panel"><summary>Disponueshmëria e sallës</summary><div id="slots"></div></details>
 <details id="booking-section" class="app-panel"><summary id="booking-heading">Rezervoni një aktivitet</summary><div id="edit-banner" hidden><p id="edit-notice"></p><button id="stop-editing" type="button" class="secondary">Hiqni dorë nga redaktimi</button></div><form id="booking-form" novalidate>
 <label for="event-type">Lloji i aktivitetit</label><select id="event-type"></select>
+<p id="makeup-room-notice" class="error" role="note" hidden></p>
 <fieldset aria-describedby="groups-hint"><legend>Grupet e studentëve</legend><p><small id="groups-hint">Për zëvendësim të mësimit, zgjidhni të paktën një grup të studentëve.</small></p><label for="groups-search">Kërko grupin e studentëve</label><input id="groups-search" type="search" placeholder="Shkruani emrin e grupit" aria-controls="groups"><p id="groups-results" role="status"></p><div id="groups" class="choices"></div></fieldset>
 <fieldset aria-describedby="teachers-hint"><legend>Mësimdhënësit</legend><p><small id="teachers-hint">Për zëvendësim të mësimit, zgjidhni të paktën një mësimdhënës.</small></p><label for="teachers-search">Kërko mësimdhënësin</label><input id="teachers-search" type="search" placeholder="Shkruani emrin e mësimdhënësit" aria-controls="teachers"><p id="teachers-results" role="status"></p><div id="teachers" class="choices"></div></fieldset>
 <div id="student-emails-field"><label for="student-emails">Emailat e studentëve (opsionale, deri në 100)</label><textarea id="student-emails" rows="4" maxlength="26000" style="width:90%" aria-describedby="student-emails-help"></textarea><p id="student-emails-help"><small>Ndani adresat me dy pika (:), pikëpresje (;), presje, hapësira ose rreshta të rinj. Shembull: ana@student.uni-pr.edu:ben@student.uni-pr.edu. Pranohen vetëm adresa që përfundojnë me @student.uni-pr.edu. Studentët njoftohen pas krijimit të rezervimit (pas miratimit, nëse kërkohet), në ekzekutimin e radhës të shërbimit të emailit; mund të ketë vonesa. Mund t’i ndryshoni gjatë redaktimit; lista e ruajtur përdoret për njoftimet e ardhshme. Adresat nuk publikohen.</small></p></div>
@@ -94,7 +95,7 @@ button:hover:not(:disabled){background:#a51f25}button.secondary:hover:not(:disab
 <div class="row"><div><label for="from">Ora e fillimit</label><select id="from"></select></div><div><label for="through">Ora e përfundimit</label><select id="through"></select></div></div>
 <p id="request-hint" role="status" hidden></p>
 <p id="selection-hint" role="status"></p>
-<div class="booking-actions"><button type="submit" aria-describedby="booking-message">Bëni rezervimin</button><p id="booking-message" role="status" aria-live="polite" aria-atomic="true"></p></div>
+<div class="booking-actions"><button type="submit" aria-describedby="booking-message makeup-room-notice">Bëni rezervimin</button><p id="booking-message" role="status" aria-live="polite" aria-atomic="true"></p></div>
 </form>
 <div id="booking-receipt" class="decision-card" tabindex="-1" role="status" hidden></div>
 </details>
