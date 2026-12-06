@@ -32,7 +32,7 @@ try{
  await page.route('https://static.cloudflareinsights.com/**',route=>route.abort());
  await page.goto('https://edit.test/?section=my-reservations');await page.waitForSelector('#app:not([hidden])');
  const begin=async()=>{if(await page.locator('#reservations-section').getAttribute('open')===null)await page.locator('#reservations-section > summary').click();await page.locator('#my-reservations').getByRole('button',{name:'Redaktoni',exact:true}).click();await page.waitForFunction(()=>document.getElementById('booking-heading').textContent==='Redaktoni rezervimin');};
- const submit=async()=>{await page.locator('#booking-form button').click();await page.waitForSelector('#reservation-dialog[open]');await page.locator('#reservation-dialog button[value="confirm"]').click();await page.waitForFunction(()=>!document.querySelector('#booking-form button').disabled);};
+ const submit=async()=>{await page.locator('#booking-submit').click();await page.waitForSelector('#reservation-dialog[open]');await page.locator('#reservation-dialog button[value="confirm"]').click();await page.waitForFunction(()=>!document.querySelector('#booking-submit').disabled);};
  await begin();assert.equal(await page.locator('#student-emails-field').isVisible(),true);assert.equal(await page.locator('#student-emails').inputValue(),'old@student.uni-pr.edu');
  assert.equal(await page.locator('#english-fields').getAttribute('open'),null);
  await page.locator('#english-fields > summary').click();
@@ -41,7 +41,7 @@ try{
  await page.selectOption('#visibility','public');
  await page.fill('#description',Array(100).fill('shqip').join(' '));
  await page.fill('#description-en','Too short');
- await page.locator('#booking-form button').click();
+ await page.locator('#booking-submit').click();
  assert.equal(await page.locator('#reservation-dialog').isVisible(),false);
  assert.match(await page.locator('#booking-message').textContent(),/Përshkrimi në anglisht/);
  await page.fill('#description-en',Array(100).fill('English').join(' '));
@@ -89,10 +89,10 @@ try{
   await page.evaluate(()=>{document.getElementById('reservation-entry').hidden=false;document.getElementById('booking-section').hidden=false;document.getElementById('booking-section').open=true;});
   await page.selectOption('#visibility','private');await page.selectOption('#event-type','Panel');await page.selectOption('#room',roomId);await page.selectOption('#from','p1');await page.selectOption('#through','p1');await page.fill('#title','Council '+(roomId||'roomless'));
   assert.match(await page.locator('#request-hint').textContent(),/Çdo rezervim/);
-  await page.locator('#booking-form button').click();await page.waitForSelector('#reservation-dialog[open]');
+  await page.locator('#booking-submit').click();await page.waitForSelector('#reservation-dialog[open]');
   assert.equal(await page.locator('#reservation-heading').textContent(),'Konfirmoni kërkesën për rezervim');
   assert.match(await page.locator('#reservation-summary').textContent(),/Këshilli Studentor/);
-  await page.locator('#reservation-dialog button[value="confirm"]').click();await page.waitForFunction(()=>!document.querySelector('#booking-form button').disabled);
+  await page.locator('#reservation-dialog button[value="confirm"]').click();await page.waitForFunction(()=>!document.querySelector('#booking-submit').disabled);
   const pending=await page.evaluate(()=>[...window.testStore.keys()].find(k=>k.startsWith('reservationRequests/')));assert(pending);
   const id=pending.split('/')[1];
   const locksBefore=await page.evaluate(()=>JSON.stringify(window.testStore.get('eventDays/2026-11-16')));

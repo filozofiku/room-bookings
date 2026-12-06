@@ -76,8 +76,8 @@ export const EVENT_CATEGORY_LABELS = {
   lecture:'Ligjërata obligative',
   exercise:'Ushtrime obligative',
   elective:'Lëndë zgjedhore',
-  'public-reservation':'Rezervime publike',
-  'private-reservation':'Rezervime jo publike'
+  'public-reservation':'Rezervime në emailin javor',
+  'private-reservation':'Rezervime pa email javor'
 };
 export function eventCategory(event) {
   if(event.booking)return event.isPublic===true?'public-reservation':'private-reservation';

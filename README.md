@@ -1,3 +1,30 @@
+## Booking usability
+
+The booking form starts with activity type, date, time and resources, followed by
+activity details and confirmation. A sticky summary follows the selection;
+student email recipients and English translations are optional expandable fields.
+“Include in weekly email” (Yes/No) controls the weekly digest only. Every confirmed
+reservation remains visible in the public timetable. Stored visibility values,
+notification rules and the approval process retain their existing behavior.
+
+Availability checks identify busy rooms, groups and teachers with their conflicting
+times before confirmation. Suggested rooms keep the selected time and participants;
+suggested later times keep the resources and duration on the selected date.
+Special-room restrictions and approval requirements apply to suggestions. Editing
+excludes only that reservation’s own locks on its original date. Unknown, cached,
+unconfigured or closed dates never produce available alternatives.
+
+Selections reuse the date snapshot for up to 30 seconds; “Recheck availability”
+refreshes it explicitly. The form refreshes availability before confirmation, and
+the final transaction still checks conflicts when saving. Publishing these changes
+requires rebuilding the booking app and publishing the updated public timetable
+labels, dictionary and booking model together. No data migration or rules change
+is required for this interface update.
+
+Checks: `node --test tests/booking-availability.test.mjs`,
+`node tests/booking-usability.browser.mjs`, `node tests/booking-app.browser.mjs`,
+and `node tests/reservation-edit.browser.mjs` (browser checks require Playwright).
+
 ## Anulimi i mësimit
 
 Shihni [konfigurimin dhe modelin e anulimeve](docs/class-cancellations.md).

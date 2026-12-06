@@ -1,5 +1,6 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+ 'Rezervime në emailin javor':'Bookings included in weekly email','Rezervime pa email javor':'Bookings without weekly email',
  "Anulimi i mësimit":"Class cancellations",
  "Anulimi i mësimit | Universiteti i Prishtinës":"Class cancellations | University of Prishtina",
  "Anuluar":"Cancelled",

@@ -12,6 +12,7 @@ import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from
 import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { BookingError, selectPeriods, reservationTime, errorText, MAX_PERIODS } from './booking-ui.js';
 import { EVENT_TYPES, slotKeys, conflictMessage, wordCount, publicDescriptionError, restrictedMakeupRoom, MAKEUP_ROOM_NOTICE } from './booking-resources.js';
+import {availabilityModel,bookingConflicts,bookingAlternatives} from './booking-availability.js';
 import {updateReservation} from './update-reservation.js';
 import {isSpecialRoom,submitReservationRequest,decideReservationRequest,submitReservationEditRequest,decideReservationEditRequest,needsReapproval} from './reservation-requests.js';
 import { auth, db } from './firebase.js';
@@ -40,6 +41,10 @@ let settings = null;
 let catalog = null;
 let courses = [];
 let occupied = new Map();
+let availabilityState = null;
+let availabilityGeneration = 0;
+let availabilityErrorMessage = '';
+let lastConflictMessage = '';
 let editing = null;
 let confirmationData=null,decisionPreviewData=null,cancellationPreviewData=null,lastReceipt=null;
 const errText = error=>bt(errorText(error));
@@ -88,6 +93,7 @@ function prepareReservation(period) {
   $('through').value = through.id;
   $('selection-hint').textContent = minutes(through.end) === target ? '' :
     bt("Ora e përfundimit u vendos në {v0}, sipas periudhave të orarit. Mund ta ndryshoni para rezervimit.",{v0:through.end});
+  renderAvailability();
   $('booking-form').scrollIntoView({behavior:'smooth', block:'start'});
   $(isReplacement($('event-type').value)?'replacement-course':'title').focus({preventScroll:true});
 }
@@ -104,7 +110,7 @@ function renderConfirmation(data) {
     [bt('Salla'),displayRoom(rooms.find(room=>room.id===data.roomId)?.name || bt('Pa sallë'))],
     [bt('Grupet e studentëve'),data.groupIds.map(id=>displayGroup(catalog.groups[id] || id)).join(', ') || bt('Pa grup të studentëve')],
     [bt('Mësimdhënësit'),data.teacherIds.map(id=>catalog.teachers[id] || id).join(', ') || bt('Pa mësimdhënës')],
-    [bt('Njoftimi për aktivitetin'),data.isPublic ? bt('Publik — përmbledhje javore çdo të hënë në 08:00') : bt('Jo publik')],
+    [bt('Përfshijeni në emailin javor'),data.isPublic ? bt('Po — çdo të hënë në 08:00') : bt('Jo')],
     [bt('Mënyra e zhvillimit'),data.mode==='online' ? bt('Online') : bt('Fizik')],
     [bt('Rezervuar nga'),data.creatorName]
   ];
@@ -157,50 +163,128 @@ function fillOptions(element, values, getValue, getLabel) {
     element.appendChild(option);
   }
 }
-async function readAvailability() {
-  dateCalendar.render();
-  if (!currentUser || !rooms.length) return;
-  updateRequestHint();
-  updateLocationField();
-  const date = $('date').value;
-  const roomId = $('room').value;
-  if (!date) return;
-  if (!roomId) { $('slots').textContent = bt('Pa sallë të përzgjedhur.'); return; }
-  const daySnap = await getDoc(doc(db,'calendarDays',date));
-  if (!daySnap.exists()) throw new BookingError(bt('Data nuk është konfiguruar. Kontaktoni administratorin për importimin e semestrit.'));
-  const day = daySnap.data();
-  const booked = await getDoc(doc(db,'eventDays',date));
-  const locks = booked.exists() ? booked.data().bookings : {};
-  const weeklySnap = day.fetActive ? await getDoc(doc(db,'weeklyResources',String(day.weekday))) : null;
-  const weeklyData = weeklySnap?.exists() ? weeklySnap.data() : null;
-  occupied = new Map(periods.map((p,i) => [p.id,
-    !day.bookingAllowed ? {source:'closed'} :
-    locks[`${roomId}__${p.id}`] ? {source:'booking'} :
-    day.fetActive && weeklyData?.busyKeys?.includes(`${roomId}__${p.id}`) && !(day.releasedKeys||[]).includes(`${roomId}__${p.id}`) ?
-      {source:'fet', ...(weeklyData.activities?.[p.id] || {})} : null
-  ]));
-  $('slots').replaceChildren();
-  periods.forEach(p => {
-    const item = document.createElement('div');
-    item.className = 'slot';
-    const time = document.createElement('time');
-    time.textContent = p.label;
-    const busy = occupied.get(p.id);
-    const state = document.createElement('span');
-    state.className = busy ? 'busy' : 'free';
-    state.textContent = busy ? (busy.source === 'closed' ? bt('Data është e mbyllur') : busy.source === 'fet' ? bt('Mësim sipas orarit') : bt('E rezervuar')) : bt('Salla e lirë');
-    item.append(time, state);
-    if (!busy) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'reserve-from';
-      button.textContent = bt('Rezervo nga kjo orë');
-      button.setAttribute('aria-label', bt("Rezervo nga kjo orë: {v0}",{v0:p.start}));
-      button.onclick = () => prepareReservation(p);
-      item.appendChild(button);
+function selectedBooking() {
+  return {date:$('date').value, roomId:$('room').value, periodIds:selectedPeriodIds(),
+    eventType:$('event-type').value,
+    groupIds:[...$('groups').querySelectorAll('input:checked')].map(input=>input.value),
+    teacherIds:[...$('teachers').querySelectorAll('input:checked')].map(input=>input.value)};
+}
+function renderBookingSummary() {
+  const title=isReplacement($('event-type').value)?$('replacement-course').value:localizedText({title:$('title').value.trim(),titleEn:$('title-en').value.trim()}).title;
+  $('booking-summary-title').textContent=title||bt($('event-type').value)||bt('Rezervoni një aktivitet');
+  let time='';try{time=reservationTime(selectedPeriodIds(),periods);}catch{}
+  $('booking-summary-selection').textContent=[displayDate($('date').value),time,
+    displayRoom(rooms.find(r=>r.id===$('room').value)?.name||bt('Pa sallë'))].filter(Boolean).join(' · ');
+  const names=[];
+  for(const [kind,format] of [['groups',displayGroup],['teachers',value=>value]])
+    for(const input of $(kind).querySelectorAll('input:checked'))names.push(format(catalog?.[kind]?.[input.value]||input.value));
+  $('booking-summary-resources').textContent=names.join(' · ');
+}
+function renderAvailability() {
+  renderBookingSummary();
+  const state=availabilityState, status=$('availability-status'), list=$('availability-conflicts'), options=$('availability-alternatives');
+  list.replaceChildren();options.replaceChildren();status.className='';
+  $('booking-availability').setAttribute('aria-busy',String(state?.status==='loading'));
+  if(!state || state.date!==$('date').value || state.status==='loading'){
+    status.textContent=bt('Duke kontrolluar disponueshmërinë…');return;
+  }
+  if(state.status==='error'){
+    status.className='error';status.textContent=bt('Disponueshmëria nuk mund të verifikohet. Rikontrolloni para rezervimit.');return;
+  }
+  if(!state.day?.bookingAllowed){
+    status.className='error';status.textContent=bt('Rezervimet janë të mbyllura për këtë datë.');return;
+  }
+  let booking;try{booking=selectedBooking();}catch(e){status.className='error';status.textContent=errText(e);return;}
+  const model=availabilityModel({...state,editing});
+  const conflicts=bookingConflicts(booking,model);
+  const blocked=restrictedMakeupRoom(booking,canCancelAll);
+  status.textContent=bt(blocked?MAKEUP_ROOM_NOTICE:conflicts.length?'Ka përplasje në intervalin e zgjedhur.':'Burimet e zgjedhura janë të lira sipas kontrollit të fundit.');
+  status.className=blocked||conflicts.length?'error':'ok';
+  for(const conflict of conflicts){
+    const li=document.createElement('li');
+    const id=conflict.resourceId;
+    const name=catalog?.groups?.[id]?displayGroup(catalog.groups[id]):catalog?.teachers?.[id]||displayRoom(rooms.find(r=>r.id===id)?.name||id);
+    li.textContent=bt('{name}: i zënë në {time}',{name,time:conflict.periodIds.map(id=>reservationTime([id],periods)).join(', ')});
+    list.append(li);
+  }
+  if(!conflicts.length&&!blocked){
+    if(lastConflictMessage){
+      if($('booking-message').textContent===bt(lastConflictMessage))$('booking-message').textContent='';
+      if($('message').textContent===bt(lastConflictMessage))message('');
+      lastConflictMessage='';
     }
-    $('slots').appendChild(item);
+    return;
+  }
+  const alternatives=bookingAlternatives(booking,model,periods,rooms,canCancelAll);
+  const appendOptions=(heading,items,label,apply)=>{
+    if(!items.length)return;
+    const title=document.createElement('strong');title.textContent=bt(heading);options.append(title);
+    const row=document.createElement('div');row.className='availability-options';
+    for(const item of items){
+      const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=label(item);
+      button.onclick=()=>{apply(item);$('selection-hint').textContent=bt('Alternativa u përzgjodh. Kontrolloni përmbledhjen para konfirmimit.');
+        updateRequestHint();updateLocationField();renderAvailability();renderRoomSlots();
+        $(heading==='E njëjta orë, sallë tjetër'?'room':'from').focus();};
+      row.append(button);
+    }
+    options.append(row);
+  };
+  appendOptions('E njëjta orë, sallë tjetër',alternatives.rooms,room=>displayRoom(room.name)+
+    ((requiresApproval||!canCancelAll&&isSpecialRoom(room.id))?' · '+bt('Kërkon miratim'):''),room=>{$('room').value=room.id;});
+  appendOptions('Orari i ardhshëm me të njëjtat burime',alternatives.times,ids=>reservationTime(ids,periods),ids=>{
+    $('from').value=ids[0];$('through').value=ids.at(-1);
   });
+  if(!alternatives.rooms.length&&!alternatives.times.length){const note=document.createElement('p');note.textContent=bt('Nuk ka alternativa me këto burime dhe kohëzgjatje sot. Provoni një datë tjetër ose ndryshoni burimet.');options.append(note);}
+}
+function refreshSelectedAvailability() {
+  renderAvailability();
+  if(currentUser&&periods.length&&availabilityState?.status!=='loading'&&
+    (!availabilityState||availabilityState.date!==$('date').value||availabilityState.status!=='ready'||Date.now()-availabilityState.checkedAt>=30000))
+    readAvailability().catch(e=>message(errText(e),true));
+}
+function renderRoomSlots() {
+  const state=availabilityState,roomId=$('room').value;
+  $('slots').replaceChildren();
+  if(!state||state.date!==$('date').value||state.status!=='ready')return;
+  if(!roomId){$('slots').textContent=bt('Pa sallë të përzgjedhur.');return;}
+  const model=availabilityModel({...state,editing});
+  occupied=new Map(periods.map(p=>[p.id,!state.day.bookingAllowed?'closed':model.busy.has(`${roomId}__${p.id}`)?
+    (state.locks[`${roomId}__${p.id}`]&&!(editing?.data.date===state.date&&state.locks[`${roomId}__${p.id}`]===editing.id)?'booking':'fet'):null]));
+  for(const p of periods){
+    const item=document.createElement('div');item.className='slot';
+    const time=document.createElement('time');time.textContent=p.label;
+    const busy=occupied.get(p.id),label=document.createElement('span');label.className=busy?'busy':'free';
+    label.textContent=bt(busy==='closed'?'Data është e mbyllur':busy==='booking'?'E rezervuar':busy?'Mësim sipas orarit':'Salla e lirë');item.append(time,label);
+    if(!busy){const button=document.createElement('button');button.type='button';button.className='reserve-from';button.textContent=bt('Rezervo nga kjo orë');
+      button.setAttribute('aria-label',bt('Rezervo nga kjo orë: {v0}',{v0:p.start}));button.onclick=()=>prepareReservation(p);item.append(button);}
+    $('slots').append(item);
+  }
+}
+async function readAvailability({force=false}={}) {
+  dateCalendar.render();renderBookingSummary();updateRequestHint();updateLocationField();
+  if(!currentUser||!periods.length)return null;
+  const date=$('date').value,user=currentUser.uid,generation=++availabilityGeneration;
+  if(!force&&availabilityState?.date===date&&availabilityState.status==='ready'&&Date.now()-availabilityState.checkedAt<30000){renderAvailability();renderRoomSlots();return availabilityState;}
+  availabilityState={date,status:'loading'};renderAvailability();renderRoomSlots();
+  try{
+    const [daySnap,booked]=await Promise.all([getDoc(doc(db,'calendarDays',date)),getDoc(doc(db,'eventDays',date))]);
+    if(!daySnap.exists())throw new BookingError('Data nuk është konfiguruar. Kontaktoni administratorin për importimin e semestrit.');
+    const day=daySnap.data();
+    const weekly=day.fetActive?await getDoc(doc(db,'weeklyResources',String(day.weekday))):null;
+    if([daySnap,booked,weekly].some(snap=>snap?.metadata?.fromCache)||day.fetActive&&!weekly?.exists())throw new BookingError('Disponueshmëria nuk mund të verifikohet. Rikontrolloni para rezervimit.');
+    if(generation!==availabilityGeneration||user!==currentUser?.uid||date!==$('date').value)return null;
+    if(availabilityErrorMessage){
+      if($('message').textContent===bt(availabilityErrorMessage))message('');
+      if($('booking-message').textContent===bt(availabilityErrorMessage))$('booking-message').textContent='';
+      availabilityErrorMessage='';
+    }
+    availabilityState={date,day,locks:booked.data()?.bookings||{},busyKeys:weekly?.data()?.busyKeys||[],status:'ready',checkedAt:Date.now()};
+    renderAvailability();renderRoomSlots();return availabilityState;
+  }catch(error){
+    if(generation!==availabilityGeneration||user!==currentUser?.uid)return null;
+    availabilityErrorMessage=errText(error);
+    availabilityState={date,status:'error'};renderAvailability();renderRoomSlots();throw error;
+  }
 }
 function stopEditing() {
   $('reservation-entry').hidden=managementView;
@@ -209,13 +293,14 @@ function stopEditing() {
   $('student-emails').value='';
   $('edit-banner').hidden=true;
   $('booking-heading').textContent=bt('Rezervoni një aktivitet');
-  $('booking-form').querySelector('button').textContent=bt('Bëni rezervimin');
+  $('booking-submit').textContent=bt('Bëni rezervimin');
   $('title').value='';
   $('replacement-course').value='';$('replacement-date').value='';
   $('replacement-lesson-type').value='';$('replacement-course-type').value='';
   $('title-en').value='';$('description-en').value='';$('english-fields').open=false;$('description-en').oninput();
   $('booking-message').textContent='';
   updateRequestHint();
+  if(availabilityState?.status==='ready'){renderAvailability();renderRoomSlots();}
 }
 async function startEditing(id,data) {
   const user=currentUser;
@@ -231,6 +316,7 @@ async function startEditing(id,data) {
   editing={id,data,revision:data.revision||0};
   $('student-emails-field').hidden=false;
   $('student-emails').value=studentEmails.join('\n');
+  $('notification-options').open=studentEmails.length>0;
   $('date').value=data.date;$('room').value=data.roomId;
   $('title-en').value=data.titleEn||'';$('description-en').value=data.descriptionEn||'';
   $('english-fields').open=Boolean(data.titleEn||data.descriptionEn);$('description-en').oninput();
@@ -250,7 +336,7 @@ async function startEditing(id,data) {
   updateParticipantRequirements();
   $('replacement-course').value=coursesForGroups(courses,selectedGroups()).some(course=>course.title===data.title)?data.title:'';
   $('booking-heading').textContent=bt('Redaktoni rezervimin');
-  $('booking-form').querySelector('button').textContent=bt('Ruani ndryshimet');
+  $('booking-submit').textContent=bt('Ruani ndryshimet');
   $('edit-banner').hidden=false;
   $('edit-notice').textContent=data.ownerUid===currentUser.uid?bt('Po redaktoni rezervimin tuaj.'):bt('Po redaktoni rezervimin e një përdoruesi tjetër. Krijuesi do të njoftohet me email për ndryshimet.');
   $('booking-message').textContent='';$('selection-hint').textContent='';
@@ -268,8 +354,8 @@ function updateRequestHint() {
     : editing
     ? bt('Vetëm ndryshimi i sallës, datës ose orës kërkon miratim. Të dhënat e tjera mund të ruhen menjëherë. Deri në miratim, rezervimi ekzistues mbetet në fuqi.')
     : bt('Kjo sallë kërkon miratim. Kërkesa nuk e zë sallën dhe nuk shfaqet në orarin publik deri në miratim.');
-  $('booking-form').querySelector('button').textContent=editing?bt('Ruani ndryshimet'):special?bt('Dërgoni kërkesën për rezervim'):bt('Bëni rezervimin');
-  const submit=$('booking-form').querySelector('button');
+  $('booking-submit').textContent=editing?bt('Ruani ndryshimet'):special?bt('Dërgoni kërkesën për rezervim'):bt('Bëni rezervimin');
+  const submit=$('booking-submit');
   submit.disabled=blocked||submit.dataset.saving==='true';
 }
 function statusBadge(kind){
@@ -285,7 +371,7 @@ function requestDetails(data) {
     bt("Kërkuesi: {v0}",{v0:data.creatorName}),bt("Lloji: {v0}",{v0:bt(data.eventType)}),
     bt("Grupet: {v0}",{v0:data.groupIds.map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup')}),
     bt("Mësimdhënësit: {v0}",{v0:data.teacherIds.map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')}),
-    bt("Njoftimi: {v0} · {v1}",{v0:data.isPublic?bt('Publik'):bt('Jo publik'),v1:data.mode==='online'?bt('Online'):bt('Fizik')})];
+    bt("Emaili javor: {v0} · {v1}",{v0:data.isPublic?bt('Po'):bt('Jo'),v1:data.mode==='online'?bt('Online'):bt('Fizik')})];
   if(data.replacementDate)lines.push(bt('Data e mësimit që zëvendësohet')+': '+displayDate(data.replacementDate));
   lines.push(...replacementDetails(data).map(([label,value])=>bt(label)+': '+bt(value)));
   if(data.studentEmails?.length)lines.push(bt('Studentë për njoftim')+': '+data.studentEmails.join('; '));
@@ -323,7 +409,7 @@ function decisionCard(decision) {
     ...replacementDetails(data).map(([label,value])=>[bt(label),bt(value)]),
     [bt('Mësimdhënësit'),(data.teacherIds||[]).map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')],
     [bt('Grupet e studentëve'),(data.groupIds||[]).map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup të studentëve')],
-    [bt('Njoftimi për aktivitetin'),data.isPublic?bt('Publik'):bt('Jo publik')],
+    [bt('Përfshijeni në emailin javor'),data.isPublic?bt('Po'):bt('Jo')],
     [bt('Mënyra e zhvillimit'),data.mode==='online'?bt('Online'):bt('Fizik')],
     ...(data.location?[[bt('Lokacioni'),data.location]]:[]),
     ...(data.onlineUrl?[[bt('Linku i ngjarjes online'),data.onlineUrl]]:[]),
@@ -362,7 +448,7 @@ async function readRequests() {
         card.querySelectorAll('button').forEach(b=>b.disabled=true);
         try{
           await (item.edit?decideReservationEditRequest:decideReservationRequest)(db,item.id,outcome,reason,currentUser);
-          await Promise.all([readRequests(),readMyBookings(),readAvailability()]);
+          await Promise.all([readRequests(),readMyBookings(),readAvailability({force:true})]);
           message(outcome==='approved'?bt('Kërkesa u miratua dhe rezervimi u publikua. Njoftimi me email është në pritje të dërgimit.'):bt('Kërkesa u refuzua dhe u fshi. Njoftimi me email është në pritje të dërgimit.'));
         }catch(e){feedback.textContent=errText(e);feedback.className='error';card.querySelectorAll('button').forEach(b=>b.disabled=false);}
       };card.append(button,document.createTextNode(' '));
@@ -412,7 +498,7 @@ async function readMyBookings() {
       try {
         await cancelReservation(item.id, confirmation.reason);
         $('booking-receipt').hidden=true;
-        await Promise.all([readMyBookings(), readAvailability()]);
+        await Promise.all([readMyBookings(), readAvailability({force:true})]);
         message(data.ownerUid === currentUser.uid ? bt('Rezervimi u anulua.') : bt('Rezervimi u anulua. Njoftimi me email është në pritje të dërgimit.'));
       } catch(e) { message(errText(e), true); button.disabled = false; }
     };
@@ -496,7 +582,7 @@ async function createReservation(event) {
   $('booking-message').textContent = '';
   if (!currentUser || $('reservation-dialog').open) return;
   if(restrictedMakeupRoom({roomId:$('room').value,eventType:$('event-type').value},canCancelAll))return bookingMessage(bt(MAKEUP_ROOM_NOTICE),true);
-  if($('booking-form').querySelector('button').disabled)return;
+  if($('booking-submit').disabled)return;
   const edit=editing;
   let studentEmails;
   try { studentEmails=parseStudentEmails($('student-emails').value); } catch(e) { return bookingMessage(e.message,true); }
@@ -510,7 +596,7 @@ async function createReservation(event) {
   let periodIds;
   try { periodIds = selectedPeriodIds(); } catch(e) { return bookingMessage(errText(e),true); }
   if (!replacement && !title) return bookingMessage(bt('Shkruani titullin e aktivitetit.'), true);
-  if(requiresPrivateVisibility($('event-type').value) && $('visibility').value==='public')return bookingMessage(bt('Zëvendësimi i mësimit dhe kolokiumi nuk përfshihen në njoftimet publike.'),true);
+  if(requiresPrivateVisibility($('event-type').value) && $('visibility').value==='public')return bookingMessage(bt('Zëvendësimi i mësimit dhe kolokiumi nuk përfshihen në emailin javor.'),true);
   if (date < settings.startDate || date > settings.endDate) return bookingMessage(bt('Data është jashtë semestrit të konfiguruar.'),true);
   if (!settings.bookingOpen) return bookingMessage(bt('Rezervimet janë pezulluar gjatë përditësimit të orarit.'),true);
   const onlineUrl = $('mode').value === 'online' ? $('online-url').value.trim() : '';
@@ -550,10 +636,18 @@ async function createReservation(event) {
   const reservationRef = doc(collection(db,'reservations'));
   const publicRef = doc(db,'publicBookings',reservationRef.id);
   const occupancyRef = doc(db,'eventDays',date);
+  let confirmed=false;
   try {
-    $('booking-form').querySelector('button').dataset.saving='true';
-    $('booking-form').querySelector('button').disabled = true;
+    $('booking-submit').dataset.saving='true';
+    $('booking-submit').disabled = true;
+    const checked=await readAvailability({force:true});
+    if(!checked||data.date!==$('date').value)throw new BookingError('Përzgjedhja ndryshoi. Kontrolloni të dhënat dhe provoni përsëri.');
+    if(!checked.day.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
+    const model=availabilityModel({...checked,editing:edit});
+    const advisoryConflict=conflictMessage(data,Object.fromEntries([...model.busy].map(key=>[key,'busy'])),[]);
+    if(advisoryConflict)throw new BookingError(advisoryConflict);
     if(!await confirmReservation({...data,studentEmails}))return;
+    confirmed=true;
     if(currentUser?.uid!==ownerUid)throw new BookingError(bt('Llogaria ndryshoi. Provoni përsëri.'));
     if(edit&&requestOnly){
       await submitReservationEditRequest(db,edit.id,edit.revision,data,currentUser);
@@ -598,9 +692,15 @@ async function createReservation(event) {
     bookingMessage(edit&&requestOnly?bt('Kërkesa për ndryshim u dërgua për miratim. Rezervimi ekzistues mbetet në fuqi.'):edit ? (edit.data.ownerUid===ownerUid?bt('Rezervimi u ndryshua me sukses.'):bt('Rezervimi u ndryshua. Njoftimi me email është në pritje të dërgimit.')) : requestOnly?bt('Kërkesa u dërgua për miratim. Salla ende nuk është rezervuar.'):bt('Rezervimi u krijua me sukses.'));
     lastReceipt={id:edit?.id||reservationRef.id,data:{...data,creatorName:currentUser.displayName||''},requestOnly,editRequest:Boolean(edit&&requestOnly)};
     renderReceipt();$('booking-receipt').focus();
-    await Promise.all([readAvailability(),readMyBookings(),readRequests()]);
-  } catch (e) { bookingMessage(errText(e),true); }
-  finally { delete $('booking-form').querySelector('button').dataset.saving;updateRequestHint(); }
+    await Promise.all([readAvailability({force:true}),readMyBookings(),readRequests()]);
+  } catch (e) {
+    bookingMessage(errText(e),true);
+    if(e.code==='aborted'||e instanceof BookingError&&e.message.includes('nuk është i lirë')){
+      lastConflictMessage=errText(e);
+      if(confirmed)try{await readAvailability({force:true});}catch{}
+    }
+  }
+  finally { delete $('booking-submit').dataset.saving;updateRequestHint(); }
 }
 async function cancelReservation(id, reason = '') {
   const reservationRef = doc(db,'reservations',id);
@@ -743,7 +843,7 @@ async function loadApp() {
   message(managementView?bt('Keni hyrë me sukses. Këtu mund të menaxhoni rezervimet dhe njoftimet tuaja.'):requiresApproval?bt('Çdo rezervim dhe ndryshim nga kjo llogari kërkon miratim.'):settings.bookingOpen ? bt('Keni hyrë me sukses. Mund të rezervoni një sallë.') : bt('Rezervimet janë pezulluar përkohësisht gjatë përditësimit të orarit.'));
   openLinkedSection();
   applyBookingLink();
-  await Promise.all([readAvailability(), readMyBookings(), readRequests()]);
+  await Promise.all([readAvailability({force:true}), readMyBookings(), readRequests()]);
 }
 const selectedGroups=()=>[...$('groups').querySelectorAll('input:checked')].map(input=>input.value);
 function updateCourseOptions(){
@@ -784,7 +884,7 @@ function filterChoices(kind) {
 }
 for (const kind of ['groups','teachers']) {
   $(`${kind}-search`).addEventListener('input',()=>filterChoices(kind));
-  $(kind).addEventListener('change',()=>{filterChoices(kind);if(kind==='groups')updateCourseOptions();});
+  $(kind).addEventListener('change',()=>{filterChoices(kind);if(kind==='groups')updateCourseOptions();refreshSelectedAvailability();});
 }
 $('login').onclick = async () => { $('login').disabled=true;try { await signInWithPopup(auth, provider); } catch(e) {message(errText(e),true);} finally {$('login').disabled=staffAccessState==='checking';} };
 $('logout').onclick = async () => { try { await signOut(auth); } catch(e) {message(errText(e),true);} };
@@ -798,7 +898,9 @@ $('retry-access').onclick=async()=>{
 $('date').onchange = () => readAvailability().catch(e => message(errText(e),true));
 $('room').onchange = () => { updateLocationField();readAvailability().catch(e => message(errText(e),true)); };
 $('booking-form').onsubmit = createReservation;
-$('event-type').onchange = updateParticipantRequirements;
+$('refresh-availability').onclick=()=>readAvailability({force:true}).catch(e=>message(errText(e),true));
+for(const id of ['title','title-en','replacement-course'])$(id).addEventListener('input',renderBookingSummary);
+$('event-type').onchange = ()=>{updateParticipantRequirements();refreshSelectedAvailability();};
 $('stop-editing').onclick = stopEditing;
 $('email-delivery-section').addEventListener('toggle',()=>{if($('email-delivery-section').open)readEmailDelivery();});
 $('refresh-email-delivery').onclick=readEmailDelivery;
@@ -841,7 +943,7 @@ $('description-en').oninput = () => {
 function updateLocationField(){ $('location-field').hidden=$('mode').value!=='physical'||$('room').value!==''; }
 $('mode').onchange = () => { $('online-field').hidden = $('mode').value !== 'online';updateLocationField(); };
 updateLocationField();
-for (const id of ['from','through']) $(id).addEventListener('change', () => { $('selection-hint').textContent = ''; });
+for (const id of ['from','through']) $(id).addEventListener('change', () => { $('selection-hint').textContent = '';refreshSelectedAvailability(); });
 for(const id of ['requests-section','email-delivery-section','reservations-section'])$(id).hidden=!managementView;
 if(managementView){
  $('reservation-entry').hidden=true;
@@ -894,6 +996,7 @@ function refreshLanguage(){
 initLanguage(refreshLanguage);
 onAuthStateChanged(auth,async user => {
   authenticationGeneration++;
+  availabilityGeneration++;availabilityState=null;availabilityErrorMessage='';lastConflictMessage='';
   reportsController?.dispose();reportsController=null;
   classesController?.dispose();classesController=null;$('class-cancellations').hidden=true;
   $('reports').hidden=true;$('reports-content').replaceChildren();$('reports-link').hidden=true;

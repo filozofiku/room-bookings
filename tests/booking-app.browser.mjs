@@ -57,27 +57,27 @@ else if(path==='/auth.js')body=authModule;
 else if(path==='/firestore.js')body=firestoreModule;
 else if(path==='/src/firebase.js')body='export const auth={};export const db={};';
 else if(['/src/main.js','/src/activity-events.js','/src/update-reservation.js','/src/reservation-requests.js','/src/email-delivery.js'].includes(path))body=readFileSync(path.slice(1),'utf8').replaceAll("'firebase/auth'","'/auth.js'").replaceAll("'firebase/firestore'","'/firestore.js'");
-else if(['/src/replacement-courses.js','/src/public-event-week.js','/src/booking-ui.js','/src/booking-resources.js','/src/calendar-export.js','/src/student-emails.js','/src/booking-i18n.js','/public-schedule/date-picker.js','/public-schedule/dates.js','/public-schedule/booking-model.js','/public-schedule/replacement-details.js','/public-schedule/i18n.js','/public-schedule/timetable-en.js','/public-schedule/staff-navigation.js'].includes(path))body=readFileSync(path.slice(1),'utf8');
+else if(['/src/replacement-courses.js','/src/public-event-week.js','/src/booking-ui.js','/src/booking-resources.js','/src/booking-availability.js','/src/calendar-export.js','/src/student-emails.js','/src/booking-i18n.js','/public-schedule/date-picker.js','/public-schedule/dates.js','/public-schedule/booking-model.js','/public-schedule/replacement-details.js','/public-schedule/i18n.js','/public-schedule/timetable-en.js','/public-schedule/staff-navigation.js'].includes(path))body=readFileSync(path.slice(1),'utf8');
 else return route.abort();
 return route.fulfill({contentType,body});
 });
 await page.route('https://filozofiku.github.io/calendar-config.json',route=>route.fulfill({contentType:'application/json',body:JSON.stringify({endpoint:'https://script.google.com/macros/s/TEST/exec'})}));
 async function submitBooking(){
- await page.locator('#booking-form button').click();
+ await page.locator('#booking-submit').click();
  if(await page.locator('#reservation-dialog').isVisible())await page.locator('#reservation-dialog button[value="confirm"]').click();
- await page.waitForFunction(()=>!document.querySelector('#booking-form button').disabled);
+ await page.waitForFunction(()=>!document.querySelector('#booking-submit').disabled);
 }
 await page.goto('https://booking.test/');
 await page.waitForSelector('#app:not([hidden])');
 assert.equal(await page.locator('#date-calendar').isVisible(),true);
 assert.equal(await page.locator('#date-calendar .calendar-selection').textContent(),'E premte · 23 tetor 2026');
 await page.locator('#date-calendar button[data-date="2026-10-23"]').click();
-assert.equal(await page.locator('.app-panel[open]').count(),0);
+assert.equal(await page.locator('.app-panel[open]').count(),1);
 // Verify booking-only navigation, then expose shared controls in this mock
 // fixture to exercise the existing combined booking/management workflows.
 for(const id of ['requests-section','email-delivery-section','reservations-section'])assert.equal(await page.locator('#'+id).isVisible(),false);
 await page.evaluate(()=>{for(const id of ['requests-section','email-delivery-section','reservations-section'])document.getElementById(id).hidden=false;});
-for(const id of ['booking-section','requests-section','reservations-section'])await page.locator('#'+id+' > summary').click();
+for(const id of ['booking-section','requests-section','reservations-section'])if(await page.locator('#'+id).getAttribute('open')===null)await page.locator('#'+id+' > summary').click();
 await page.waitForFunction(()=>document.getElementById('slots').children.length===18);
 assert.equal(await page.locator('html').getAttribute('lang'),'sq');
 for (const kind of ['groups','teachers']) {
@@ -182,7 +182,7 @@ assert.equal(await page.evaluate(()=>window.testStore.has('reservations/new')),f
 await page.locator('#reservation-dialog button[value="back"]').click();
 assert.equal(await page.locator('#replacement-course').inputValue(),'Seminar');
 assert.equal(await page.evaluate(()=>window.testStore.has('reservations/new')),false);
-await page.locator('#booking-form button').click();await page.keyboard.press('Escape');
+await page.locator('#booking-submit').click();await page.keyboard.press('Escape');
 assert.equal(await page.evaluate(()=>window.testStore.has('reservations/new')),false);
 await submitBooking();
 await page.waitForFunction(()=>document.getElementById('message').textContent.includes('u krijua me sukses'));
@@ -236,7 +236,7 @@ assert.equal(await page.locator('#booking-message').textContent(),'The public ev
 assert.match(await page.locator('label[for="description"]').textContent(),/100–500 words/);
 await page.fill('#description',Array(100).fill('fjalë').join(' '));
 assert.equal(await page.locator('#description-count').textContent(),'100 / 100–500 words');
-await page.locator('#booking-form button').click();
+await page.locator('#booking-submit').click();
 assert.equal(await page.locator('#reservation-dialog').isVisible(),true);
 await page.locator('#reservation-dialog button[value="back"]').click();
 await page.selectOption('#languagePicker','sq');
@@ -388,7 +388,7 @@ for(const room of ['r_9c3ca97a27ce','r_a8ae63f60a13']){
  await page.selectOption('#room',room);await page.selectOption('#event-type','Zëvendësim i mësimit');
  assert.equal(await page.locator('#makeup-room-notice').isVisible(),true);
  assert.match(await page.locator('#makeup-room-notice').textContent(),/102 dhe 127/);
- assert.equal(await page.locator('#booking-form button').isDisabled(),true);
+ assert.equal(await page.locator('#booking-submit').isDisabled(),true);
  await page.locator('#booking-form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
  assert.match(await page.locator('#booking-message').textContent(),/nuk mund të rezervoni/);
  assert.equal(await page.locator('#reservation-dialog').isVisible(),false);
@@ -396,17 +396,17 @@ for(const room of ['r_9c3ca97a27ce','r_a8ae63f60a13']){
  await page.selectOption('#languagePicker','en');
  assert.match(await page.locator('#makeup-room-notice').textContent(),/cannot book make-up classes in rooms 102 and 127/);
  await page.selectOption('#languagePicker','sq');
- await page.selectOption('#event-type','Panel');assert.equal(await page.locator('#booking-form button').isEnabled(),true);
+ await page.selectOption('#event-type','Panel');assert.equal(await page.locator('#booking-submit').isEnabled(),true);
 }
 await page.selectOption('#room','r_123456abcdef');await page.selectOption('#event-type','Zëvendësim i mësimit');
-assert.equal(await page.locator('#makeup-room-notice').isVisible(),false);assert.equal(await page.locator('#booking-form button').isEnabled(),true);
+assert.equal(await page.locator('#makeup-room-notice').isVisible(),false);assert.equal(await page.locator('#booking-submit').isEnabled(),true);
 await page.selectOption('#room','r_a8ae63f60a13');
 await page.selectOption('#event-type','Panel');
 await page.fill('#title','Kërkesa për sallën 127');
 await page.selectOption('#from','p01');await page.selectOption('#through','p02');
 for(const kind of ['groups','teachers'])for(const input of await page.locator(`#${kind} input`).all())await input.uncheck();
 await page.selectOption('#visibility','private');
-assert.match(await page.locator('#booking-form button').textContent(),/Dërgoni kërkesën/);
+assert.match(await page.locator('#booking-submit').textContent(),/Dërgoni kërkesën/);
 const beforePublic=await page.evaluate(()=>JSON.stringify([...window.testStore].filter(([k])=>k.startsWith('publicBookings/'))));
 await submitBooking();
 assert.equal(await page.evaluate(()=>window.testStore.has('reservationRequests/new')),true);
@@ -456,7 +456,7 @@ await page.waitForFunction(()=>document.querySelector('#request-decisions').text
 assert.equal(await page.locator('#request-decisions .decision-card').count(),2);
 for(const card of await page.locator('#request-decisions .decision-card').all()){
  const text=await card.textContent();
- for(const value of ['Mësimdhënës','Salla 127','08:00–08:30','Grupi 1, Grupi 2','Mësimdhënësi 1, Mësimdhënësi 2','Publik','Online','Administrator','Kërkesa u dërgua më','Vendimi u mor më','Arsyeja e vendimit','Paragrafi i parë'])assert.ok(text.includes(value),value);
+ for(const value of ['Mësimdhënës','Salla 127','08:00–08:30','Grupi 1, Grupi 2','Mësimdhënësi 1, Mësimdhënësi 2','Përfshijeni në emailin javor','Online','Administrator','Kërkesa u dërgua më','Vendimi u mor më','Arsyeja e vendimit','Paragrafi i parë'])assert.ok(text.includes(value),value);
  assert.equal(await card.locator('a').getAttribute('href'),'https://example.test/event');
  assert.equal(await card.locator('img').count(),0);
  assert.equal(await card.locator('dd').filter({hasText:'Paragrafi i parë'}).textContent(),'Paragrafi i parë\n\n<img src=x onerror=alert(1)>');
@@ -472,7 +472,7 @@ await page.fill('#request-decision-reason','Miratim');
 await page.locator('#request-decision-dialog button[value="confirm"]').click();
 await page.waitForFunction(()=>document.querySelector('#reservation-requests').textContent.includes('Salla nuk është e lirë'));
 assert.equal(await page.evaluate(()=>window.testStore.has('reservationRequests/conflict')),true);
-await page.evaluate(()=>{window.testFail=true});await page.locator('#room').dispatchEvent('change');
+await page.evaluate(()=>{window.testFail=true});await page.click('#refresh-availability');
 await page.waitForFunction(()=>document.getElementById('message').textContent.includes('Shërbimi nuk është'));
 assert.doesNotMatch(await page.locator('#message').textContent(),/English SDK/);
 // Deep links survive sign-in and map the finishing time to the inclusive last period.
@@ -498,12 +498,12 @@ assert.equal(await page.locator('#through').inputValue(),'p18');
 await page.clock.setFixedTime(new Date('2026-10-22T22:30:00Z'));
 await page.goto('https://booking.test/');
 await page.waitForSelector('#app:not([hidden])');
-assert.equal(await page.locator('.app-panel[open]').count(),0);
+assert.equal(await page.locator('.app-panel[open]').count(),1);
 // Verify booking-only navigation, then expose shared controls in this mock
 // fixture to exercise the existing combined booking/management workflows.
 for(const id of ['requests-section','email-delivery-section','reservations-section'])assert.equal(await page.locator('#'+id).isVisible(),false);
 await page.evaluate(()=>{for(const id of ['requests-section','email-delivery-section','reservations-section'])document.getElementById(id).hidden=false;});
-for(const id of ['booking-section','requests-section','reservations-section'])await page.locator('#'+id+' > summary').click();
+for(const id of ['booking-section','requests-section','reservations-section'])if(await page.locator('#'+id).getAttribute('open')===null)await page.locator('#'+id+' > summary').click();
 await page.waitForFunction(()=>document.getElementById('slots').children.length===18);
 await page.evaluate(async()=>{
  const sample=window.testStore.get('reservations/existing');
@@ -605,7 +605,7 @@ assert.match(await page.locator('#staff-access-status').textContent(),/Sign in w
 await page.evaluate(()=>window.testAuth({uid:'teacher',displayName:'Mësimdhënës',email:'test@example.test'}));
 await page.waitForSelector('#app:not([hidden])');
 assert.equal(await page.locator('#requests-section').isVisible(),false);
-assert.equal(await page.locator('#booking-form button').textContent(),'Create reservation');
+assert.equal(await page.locator('#booking-submit').textContent(),'Create reservation');
 assert.equal(await page.locator('#room option:checked').textContent(),'Room 014');
 if(process.env.FET_BOOKING_LANGUAGE_SCREENSHOTS)await page.screenshot({path:'/tmp/fet-booking-language-desktop.png'});
 assert.match(await page.locator('#groups').textContent(),/Group 1/);
@@ -615,6 +615,7 @@ assert.equal(await page.locator('#event-type option:checked').textContent(),'Mee
 await page.selectOption('#visibility','public');
 const originalDescription='Përshkrimi origjinal '+Array(98).fill('hollësi').join(' ');
 await page.locator('#description').fill(originalDescription);
+await page.locator('#notification-options').evaluate(el=>el.open=true);
 await page.locator('#student-emails').fill('a@student.uni-pr.edu');
 await page.locator('#groups input').first().check();
 await page.selectOption('#through','p02');
@@ -623,7 +624,7 @@ assert.equal(await page.locator('#title').inputValue(),'Mbledhje');
 assert.equal(await page.locator('#description').inputValue(),originalDescription);
 assert.equal(await page.locator('#groups input').first().isChecked(),true);
 await page.selectOption('#languagePicker','en');
-await page.locator('#booking-form button').click();
+await page.locator('#booking-submit').click();
 assert.equal(await page.locator('#reservation-heading').textContent(),'Confirm reservation');
 assert.match(await page.locator('#reservation-summary').textContent(),/Meeting/);
 assert.match(await page.locator('#reservation-summary').textContent(),/Mbledhje/);
@@ -632,7 +633,7 @@ await page.evaluate(()=>{const picker=document.getElementById('languagePicker');
 assert.equal(await page.locator('#reservation-heading').textContent(),'Konfirmoni rezervimin');
 await page.evaluate(()=>{const picker=document.getElementById('languagePicker');picker.value='en';picker.dispatchEvent(new Event('change'));});
 await page.locator('#reservation-dialog button[value=confirm]').click();
-await page.waitForFunction(()=>!document.querySelector('#booking-form button').disabled);
+await page.waitForFunction(()=>!document.querySelector('#booking-submit').disabled);
 assert.match(await page.locator('#booking-message').textContent(),/Reservation created successfully/);
 const savedBooking=await page.evaluate(()=>window.testStore.get('reservations/new'));
 assert.equal(savedBooking.eventType,'Mbledhje');assert.equal(savedBooking.title,'Mbledhje');
@@ -759,7 +760,7 @@ await page.evaluate(async titles=>{
  await window.testAuth({uid:'teacher',email:'teacher@uni-pr.edu'});
 },politicsCourses);
 await page.waitForSelector('#app:not([hidden])');
-await page.locator('#booking-section > summary').click();
+if(await page.locator('#booking-section').getAttribute('open')===null)await page.locator('#booking-section > summary').click();
 await page.selectOption('#event-type','Zëvendësim i mësimit');
 await page.locator('#groups input[value="g_one"]').check();
 assert.deepEqual((await page.locator('#replacement-course option').evaluateAll(options=>options.filter(option=>option.value).map(option=>option.textContent))).sort(),[...politicsCourses].sort());
@@ -780,7 +781,7 @@ await page.evaluate(async()=>{
 for(const room of ['r_9c3ca97a27ce','r_a8ae63f60a13']){
  await page.selectOption('#room',room);await page.selectOption('#event-type','Zëvendësim i mësimit');
  assert.equal(await page.locator('#makeup-room-notice').isVisible(),false);
- assert.equal(await page.locator('#booking-form button').isEnabled(),true);
+ assert.equal(await page.locator('#booking-submit').isEnabled(),true);
 }
 assert.deepEqual(errors,[]);
 console.log('Booking checks passed: staff navigation, denied accounts, access recovery, sign-out races, Albanian/English tabs, saved language, draft preservation, approvals, email status, unchanged stored values, validation, booking/cancellation, and mobile layout.');
