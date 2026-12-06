@@ -118,7 +118,7 @@ export async function withdrawReservationRequest(db,id,editing,user){
   const noticeRef=doc(db,'requestNotifications',id),notice=await tx.get(noticeRef);
   const studentsRef=doc(db,'studentNotifications',id),students=editing?null:await tx.get(studentsRef);
   tx.update(ref,{withdrawnAt:serverTimestamp()});
-  if(notice.exists())tx.update(noticeRef,{withdrawnAt:serverTimestamp(),...(['pending','retrying','failed'].includes(notice.data().status)?{status:'cancelled'}:{})});
+  if(notice.exists())tx.update(noticeRef,{withdrawnAt:serverTimestamp(),...(notice.data().status==='sent'?{}:{status:'cancelled'})});
   if(students?.exists()&&students.data().status==='awaiting-approval')tx.update(studentsRef,{status:'cancelled'});
  });
 }

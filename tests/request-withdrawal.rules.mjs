@@ -21,16 +21,19 @@ test('owners may withdraw proposals, preserve the original booking and cancel on
    await assertFails(updateDoc(doc(owner,collection,id),{withdrawnAt:new Date('2000-01-01')}));
    await assertFails(updateDoc(doc(owner,'requestNotifications',id),{withdrawnAt:serverTimestamp(),status:'cancelled'}));
    const batch=writeBatch(owner);batch.update(doc(owner,collection,id),{withdrawnAt:serverTimestamp()});
-   batch.update(doc(owner,'requestNotifications',id),{withdrawnAt:serverTimestamp(),...(!edit?{status:'cancelled'}:{})});
+   batch.update(doc(owner,'requestNotifications',id),{withdrawnAt:serverTimestamp(),status:'cancelled'});
    if(!edit)batch.update(doc(owner,'studentNotifications',id),{status:'cancelled'});
    await assertSucceeds(batch.commit());assert((await getDoc(doc(owner,collection,id))).data().withdrawnAt);
-   assert.equal((await getDoc(doc(owner,'requestNotifications',id))).data().status,edit?'sending':'cancelled');
+   assert.equal((await getDoc(doc(owner,'requestNotifications',id))).data().status,'cancelled');
    assert.equal((await getDoc(doc(owner,'reservations','original'))).data().title,'Panel');
    await assertFails(updateDoc(doc(owner,collection,id),{withdrawnAt:serverTimestamp()}));await assertFails(deleteDoc(doc(owner,collection,id)));
    const reject=writeBatch(admin);reject.delete(doc(admin,collection,id));reject.set(doc(admin,'requestDecisions',id),{booking:edit?request.booking:booking,...(edit?{reservationId:'original'}:{}),outcome:'rejected',reason:'Too late',decidedBy:'admin',deciderName:'Admin',createdAt:serverTimestamp(),status:'pending'});
    await assertFails(reject.commit());
   }
   const worker=env.authenticatedContext('cancellation-mail-worker',{cancellationMailWorker:true}).firestore();
+  await assertFails(updateDoc(doc(worker,'requestNotifications','edit'),{status:'sending',attempts:2}));
+  await assertFails(updateDoc(doc(worker,'requestNotifications','edit'),{status:'retrying'}));
+  await assertFails(updateDoc(doc(worker,'requestNotifications','edit'),{status:'failed'}));
   await assertSucceeds(updateDoc(doc(worker,'requestNotifications','edit'),{status:'skipped'}));
   await assertFails(updateDoc(doc(other,'requestNotifications','edit'),{status:'pending'}));
  }finally{await env.cleanup();}

@@ -233,10 +233,10 @@ var UniversityMailer = (() => {
     const selected = booking.periodIds.map((id) => periods.find((p) => p.id === id));
     if (!selected.length || selected.some((p) => !p)) throw Error("missing-periods");
     selected.sort((a, b) => a.start.localeCompare(b.start));
-    return { descriptionSections: [{ label: "P\xEBrshkrimi:", text: booking.description || "" }], subject: "K\xEBrkes\xEB e re p\xEBr rezervimin e sall\xEBs", text: [
+    return { descriptionSections: [{ label: "P\xEBrshkrimi:", text: booking.description || "" }], subject: "K\xEBrkes\xEB e re p\xEBr rezervim", text: [
       "P\xEBrsh\xEBndetje,",
       "",
-      "\xCBsht\xEB paraqitur nj\xEB k\xEBrkes\xEB e re p\xEBr rezervimin e nj\xEB salle q\xEB k\xEBrkon miratim.",
+      "\xCBsht\xEB paraqitur nj\xEB k\xEBrkes\xEB e re p\xEBr rezervim q\xEB k\xEBrkon miratim.",
       "",
       `Aktiviteti: ${booking.title}`,
       `Lloji: ${booking.eventType}`,
@@ -384,6 +384,10 @@ var UniversityMailer = (() => {
       if (!snap.exists) return null;
       const data = snap.data();
       if (!["pending", "retrying", "sending"].includes(data.status)) return null;
+      if (data.kind === "request-submitted" && data.withdrawnAt) {
+        tx.update(ref, { status: "skipped" });
+        return null;
+      }
       if (data.status === "sending" && data.leaseUntil.toMillis() > now()) throw Error("delivery-in-progress");
       const attempts = (data.attempts || 0) + 1;
       tx.update(ref, { status: "sending", attempts, leaseToken: token, leaseUntil: timestamp2(now() + 3e5) });
@@ -451,6 +455,10 @@ var UniversityMailer = (() => {
         const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
         content = modificationEmail(work, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
       } else content = cancellationEmail(work.booking, work.reason, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+      if (work.kind === "request-submitted" && (await ref.get()).data()?.withdrawnAt) {
+        await finish({ status: "skipped" });
+        return;
+      }
       await send({ to: owner.email, ...content, messageId: `<${work.kind === "request-submitted" ? "request-submitted" : work.outcome ? "request-decision" : work.before ? "modification" : "cancellation"}-${createHash("sha256").update(ref.id).digest("hex")}@filozofiku.github.io>` });
       await finish({ status: "sent", sentAt: timestamp2(now()) });
     } catch (error) {

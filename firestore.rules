@@ -365,11 +365,12 @@ service cloud.firestore {
       allow update: if approved() && resource.data.booking.ownerUid == request.auth.uid && withdrawsRequest(id) &&
         !('withdrawnAt' in resource.data) && request.resource.data.withdrawnAt == request.time &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawnAt','status']) &&
-        request.resource.data.status == (resource.data.status in ['pending','retrying','failed'] ? 'cancelled' : resource.data.status);
-      allow update: if adminEmailRetry();
+        request.resource.data.status == (resource.data.status == 'sent' ? 'sent' : 'cancelled');
+      allow update: if adminEmailRetry() && resource.data.get('withdrawnAt',null) == null;
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt'
-      ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
+      ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'] &&
+        (resource.data.get('withdrawnAt',null) == null || request.resource.data.status in ['sent','skipped']);
       allow delete: if false;
     }
     match /requestDecisions/{id} {

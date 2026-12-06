@@ -17,8 +17,9 @@ statuses together.
 Owners can withdraw their own pending creation or edit proposals. Withdrawal adds
 an immutable `withdrawnAt` to the private proposal, preserving its history; the
 confirmed booking and resource locks stay unchanged. Unsent reviewer/student jobs
-are cancelled, and the email worker skips withdrawn work it has already claimed.
-An email already accepted by SMTP cannot be recalled. Withdrawn requests cannot
+are cancelled. Cancelled reviewer jobs cannot be reclaimed or automatically retried,
+including by the existing Apps Script worker. A notice already being sent may still
+arrive. The rebuilt worker also checks withdrawal before handing off email. Withdrawn requests cannot
 be reviewed afterward and no longer count as pending in reports.
 
 Cancelled regular classes link to a make-up form that validates the staff/class
@@ -39,9 +40,11 @@ identity, require a new date, clear recipients and turn off weekly email inclusi
 until selected again. Neither recovery nor duplication writes a booking or sends
 notifications until the user confirms.
 
-Deployment requires the updated Firestore rules **before** the booking frontend,
-the updated mailer, and `public-schedule/schedule-preferences.js` with the public
-HTML/dictionary. No timetable data migration is needed.
+Deployment requires the updated Firestore rules **before** the booking frontend
+and `public-schedule/schedule-preferences.js` with the public HTML/dictionary.
+Cancelled queue states and rule guards remain compatible with the existing Apps
+Script worker; the rebuilt bundle adds an extra check before email handoff. Preserve
+the existing worker schedule and email settings. No timetable data migration is needed.
 
 Checks: `tests/personal-workflows.test.mjs`, `tests/personal-workflows.browser.mjs`,
 `tests/saved-schedules.browser.mjs`, and emulator test
