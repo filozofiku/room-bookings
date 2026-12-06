@@ -41,6 +41,18 @@ service cloud.firestore {
         request.resource.data.status == 'pending' && request.resource.data.attempts == 0 &&
         request.resource.data.retryRequestedAt == request.time && request.resource.data.retryRequestedBy == request.auth.uid;
     }
+    function withdrawsRequest(id) {
+      let requestPath=/databases/$(database)/documents/reservationRequests/$(id);
+      let editPath=/databases/$(database)/documents/reservationEditRequests/$(id);
+      return (exists(requestPath) && get(requestPath).data.ownerUid == request.auth.uid &&
+        get(requestPath).data.get('withdrawnAt',null) == null && getAfter(requestPath).data.withdrawnAt == request.time) ||
+        (exists(editPath) && get(editPath).data.ownerUid == request.auth.uid &&
+        get(editPath).data.get('withdrawnAt',null) == null && getAfter(editPath).data.withdrawnAt == request.time);
+    }
+    function ownerWithdrawal() {
+      return approved() && resource.data.ownerUid == request.auth.uid && resource.data.get('withdrawnAt',null) == null &&
+        request.resource.data.diff(resource.data).affectedKeys() == ['withdrawnAt'].toSet() && request.resource.data.withdrawnAt == request.time;
+    }
     function validStudentEmails(list) {
       return list is list && list.size() <= 100 && list.toSet().size() == list.size() &&
         (list.size() == 0 || list.join(';').matches("^[a-z0-9!#$%&'*+/=?^_`{|}~-]+([.][a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@student[.]uni-pr[.]edu(;[a-z0-9!#$%&'*+/=?^_`{|}~-]+([.][a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@student[.]uni-pr[.]edu)*$"));
@@ -55,7 +67,7 @@ service cloud.firestore {
       let path = /databases/$(database)/documents/reservationRequests/$(id);
       let decision = /databases/$(database)/documents/requestDecisions/$(id);
       return elevated() && getAfter(decision).data.outcome == 'approved' &&
-        !existsAfter(path) && booking.diff(get(path).data).affectedKeys().hasOnly(['createdAt']);
+        get(path).data.get('withdrawnAt',null) == null && !existsAfter(path) && booking.diff(get(path).data).affectedKeys().hasOnly(['createdAt']);
     }
     function mayCreate(id, booking) {
       return (booking.ownerUid == request.auth.uid && !requiresApproval() && booking.creatorName == bookingName() &&
@@ -318,7 +330,7 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time && !request.resource.data.keys().hasAny(['revision','updatedAt']) &&
         !exists(/databases/$(database)/documents/requestNotifications/$(id)) &&
         existsAfter(/databases/$(database)/documents/requestNotifications/$(id));
-      allow update: if false;
+      allow update: if ownerWithdrawal();
       allow delete: if approved() && elevated() && existsAfter(/databases/$(database)/documents/requestDecisions/$(id)) &&
         activityRecorded(id,getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.outcome == 'approved' ? '__approved' : '__declined');
     }
@@ -336,7 +348,7 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/requestNotifications/$(id)).data.booking == d.booking;
       }
       allow create: if approved() && !elevated() && canBook(request.resource.data.booking.date) && validEditRequest() && activityRecorded(id,'__requested');
-      allow update: if false;
+      allow update: if ownerWithdrawal();
       allow delete: if approved() && elevated() && getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.reservationId == resource.data.reservationId &&
         activityRecorded(id,getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.outcome == 'approved' ? '__approved' : '__declined');
     }
@@ -350,10 +362,14 @@ service cloud.firestore {
          (!exists(/databases/$(database)/documents/reservationEditRequests/$(id)) && request.resource.data.booking == getAfter(/databases/$(database)/documents/reservationEditRequests/$(id)).data.booking)) &&
         request.resource.data.booking.ownerUid == request.auth.uid;
       allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
+      allow update: if approved() && resource.data.booking.ownerUid == request.auth.uid && withdrawsRequest(id) &&
+        !('withdrawnAt' in resource.data) && request.resource.data.withdrawnAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['withdrawnAt','status']) &&
+        request.resource.data.status == (resource.data.status in ['pending','retrying','failed'] ? 'cancelled' : resource.data.status);
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt'
-      ]) && request.resource.data.status in ['sending','sent','retrying','failed'];
+      ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
       allow delete: if false;
     }
     match /requestDecisions/{id} {
@@ -363,7 +379,7 @@ service cloud.firestore {
         let path = editing ? /databases/$(database)/documents/reservationEditRequests/$(id) : /databases/$(database)/documents/reservationRequests/$(id);
         let reservation = editing ? /databases/$(database)/documents/reservations/$(d.reservationId) : /databases/$(database)/documents/reservations/$(id);
         return d.keys().hasOnly(['booking','outcome','reason','decidedBy','deciderName','createdAt','status','reservationId']) &&
-          d.booking == (editing ? get(path).data.booking : get(path).data) && !existsAfter(path) && d.status == 'pending' &&
+          get(path).data.get('withdrawnAt',null) == null && d.booking == (editing ? get(path).data.booking : get(path).data) && !existsAfter(path) && d.status == 'pending' &&
           d.decidedBy == request.auth.uid && d.deciderName == request.auth.token.get('name','Mësimdhënës') && d.createdAt == request.time &&
           d.reason is string && d.reason.size() <= 2000 && d.reason.matches('(?s).*\\S.*') &&
           (editing ?
@@ -444,6 +460,9 @@ service cloud.firestore {
       allow update: if approved() && elevated() && resource.data.status == 'awaiting-approval' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
         request.resource.data.status == (getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.outcome == 'approved' ? 'pending' : 'cancelled');
+      allow update: if approved() && resource.data.booking.ownerUid == request.auth.uid &&
+        resource.data.status == 'awaiting-approval' && withdrawsRequest(id) && request.resource.data.status == 'cancelled' &&
+        request.resource.data.diff(resource.data).affectedKeys() == ['status'].toSet();
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'status','attempts','leaseToken','leaseUntil','sentAt','sentRecipients','recipientSentAt','lastErrorCode','lastAttemptAt'

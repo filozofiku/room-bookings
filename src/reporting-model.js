@@ -73,7 +73,8 @@ export function summarizeReport(data,{start,end}) {
   const responses=events.filter(e=>['approved','declined'].includes(e.kind)).map(e=>milliseconds(e.occurredAt)-milliseconds(e.requestedAt)).filter(n=>Number.isFinite(n)&&n>=0);
   const decisions=new Map(history.filter(e=>['approved','declined'].includes(e.kind)).map(e=>[e.entityId,e]));
   // Pending is the state at the selected end date, including older open requests.
-  const pendingRequests=history.filter(e=>e.kind==='requested'&&reportDate(e.occurredAt)<=end&&
+  const withdrawals=new Map([...(data.reservationRequests||[]),...(data.requestNotifications||[])].filter(r=>r.withdrawnAt).map(r=>[r.id,r.withdrawnAt]));
+  const pendingRequests=history.filter(e=>(!withdrawals.has(e.entityId)||reportDate(withdrawals.get(e.entityId))>end)&&e.kind==='requested'&&reportDate(e.occurredAt)<=end&&
     (!decisions.has(e.entityId)||reportDate(decisions.get(e.entityId).occurredAt)>end)).length;
   const notices=[...(data.studentNotifications||[]).map(n=>({...n,notificationKind:'initial',queue:'studentNotifications'})),
     ...(data.studentChangeNotifications||[]).map(n=>({...n,notificationKind:n.eventAction==='cancelled'?'cancellation':'change',queue:'studentChangeNotifications'}))];

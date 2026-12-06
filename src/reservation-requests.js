@@ -32,6 +32,7 @@ export async function decideReservationRequest(db,id,outcome,reason,user){
   if(!profile.data()?.active||!profile.data()?.canCancelAll)throw new BookingError('Nuk keni leje për të shqyrtuar kërkesat.');
   if(!snap.exists())throw new BookingError('Kërkesa është shqyrtuar tashmë. Rifreskoni listën.');
   const data=snap.data();
+  if(data.withdrawnAt)throw new BookingError('Kërkesa është tërhequr nga kërkuesi.');
   const students=await tx.get(doc(db,'studentNotifications',id));
   if(outcome==='approved'){
    const control=await tx.get(doc(db,'settings','control'));
@@ -94,6 +95,7 @@ export async function decideReservationEditRequest(db,id,outcome,reason,user){
   if(!profile.data()?.active||!profile.data()?.canCancelAll)throw new BookingError('Nuk keni leje për të shqyrtuar kërkesat.');
   if(!request.exists())throw new BookingError('Kërkesa është shqyrtuar tashmë. Rifreskoni listën.');
   const proposal=request.data();
+  if(proposal.withdrawnAt)throw new BookingError('Kërkesa është tërhequr nga kërkuesi.');
   if(outcome==='approved'){
    const current=await tx.get(doc(db,'reservations',proposal.reservationId));
    const students=await tx.get(doc(db,'studentNotifications',proposal.reservationId));
@@ -104,5 +106,19 @@ export async function decideReservationEditRequest(db,id,outcome,reason,user){
   tx.set(doc(db,'requestDecisions',id),{booking:proposal.booking,reservationId:proposal.reservationId,outcome,reason,status:'pending',decidedBy:user.uid,deciderName:user.displayName||'Mësimdhënës',createdAt:serverTimestamp()});
   recordActivity(tx,db,outcome==='approved'?'approved':'declined',id,proposal.booking,user,{requestedAt:proposal.createdAt});
   tx.delete(ref);
+ });
+}
+
+// Keep the original proposal as immutable history. No confirmed booking or locks change.
+export async function withdrawReservationRequest(db,id,editing,user){
+ return runTransaction(db,async tx=>{
+  const ref=doc(db,editing?'reservationEditRequests':'reservationRequests',id),request=await tx.get(ref);
+  if(!request.exists()||request.data().withdrawnAt)throw new BookingError('Kërkesa është shqyrtuar ose tërhequr tashmë. Rifreskoni listën.');
+  if(request.data().ownerUid!==user.uid)throw new BookingError('Mund të tërhiqni vetëm kërkesat tuaja.');
+  const noticeRef=doc(db,'requestNotifications',id),notice=await tx.get(noticeRef);
+  const studentsRef=doc(db,'studentNotifications',id),students=editing?null:await tx.get(studentsRef);
+  tx.update(ref,{withdrawnAt:serverTimestamp()});
+  if(notice.exists())tx.update(noticeRef,{withdrawnAt:serverTimestamp(),...(['pending','retrying','failed'].includes(notice.data().status)?{status:'cancelled'}:{})});
+  if(students?.exists()&&students.data().status==='awaiting-approval')tx.update(studentsRef,{status:'cancelled'});
  });
 }

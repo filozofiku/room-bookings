@@ -46,7 +46,10 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
     card.append(title,details,groups);
     const cancellationReason=day.cancelledClasses?.[lesson.id]?.reason;
     if(cancelled&&cancellationReason){const note=document.createElement('p');note.className='class-cancellation-reason';note.textContent=`${bt('Arsyeja e anulimit')}: ${cancellationReason}`;card.append(note);}
-    card.append(status,button);section.append(card);
+    card.append(status,button);
+    if(cancelled){const makeup=document.createElement('a');makeup.className='makeup-link';makeup.textContent=bt('Planifikoni zëvendësimin e mësimit');
+      makeup.href=location.pathname+'?'+new URLSearchParams({makeup:lesson.id,'original-date':date,section:'booking'});card.append(makeup);}
+    section.append(card);
    }list.append(section);
   }
   if(!count)list.textContent=bt('Këtë javë nuk keni mësim të planifikuar.');

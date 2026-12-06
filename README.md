@@ -1,3 +1,52 @@
+## Personal schedules and booking workflows
+
+Visitors can save groups, teachers and rooms under “My schedule”, choose a default,
+and filter Today to their saved groups and teachers. Shared whole-year classes are
+matched through the subgroup’s own timetable. Saved choices and the week/list view
+preference stay on the device; explicit links take precedence over the default.
+Phones start in list view without a saved preference. “This week” returns the
+weekly timetable to the current local week.
+
+The management page combines confirmed bookings, pending requests, proposed edits
+and decision history. It offers date/status filters, search, notification status,
+and an explicit Mine/Everyone switch for elevated users. Pending changes are shown
+with the active booking. Notification details and administrator retry controls
+remain available. The refresh action updates bookings, requests and notification
+statuses together.
+
+Owners can withdraw their own pending creation or edit proposals. Withdrawal adds
+an immutable `withdrawnAt` to the private proposal, preserving its history; the
+confirmed booking and resource locks stay unchanged. Unsent reviewer/student jobs
+are cancelled, and the email worker skips withdrawn work it has already claimed.
+An email already accepted by SMTP cannot be recalled. Withdrawn requests cannot
+be reviewed afterward and no longer count as pending in reports.
+
+Cancelled regular classes link to a make-up form that validates the staff/class
+binding and dated cancellation, then prefills the course, resources, original date
+and recognized classification. The new date must be selected and availability
+checked before the usual confirmation and approval process.
+
+Room-search cards show known capacity, equipment and special-room approval badges.
+Empty results suggest later intervals of the same duration on the chosen date, or
+let the visitor explicitly remove capacity/equipment filters. Suggested later times
+keep those filters. Unverified or closed dates do not produce alternatives.
+
+Booking drafts are stored per account on the device for seven days, and cleared
+on explicit sign-out or successful submission. Edit recovery checks the original
+revision. Student addresses are excluded from draft storage; edit recovery loads
+the existing private recipients again for review. Duplicate bookings have a fresh
+identity, require a new date, clear recipients and turn off weekly email inclusion
+until selected again. Neither recovery nor duplication writes a booking or sends
+notifications until the user confirms.
+
+Deployment requires the updated Firestore rules **before** the booking frontend,
+the updated mailer, and `public-schedule/schedule-preferences.js` with the public
+HTML/dictionary. No timetable data migration is needed.
+
+Checks: `tests/personal-workflows.test.mjs`, `tests/personal-workflows.browser.mjs`,
+`tests/saved-schedules.browser.mjs`, and emulator test
+`tests/request-withdrawal.rules.mjs`, plus existing booking/approval regressions.
+
 ## Booking usability
 
 The booking form starts with activity type, date, time and resources, followed by

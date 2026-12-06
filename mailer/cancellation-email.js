@@ -33,6 +33,7 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     if(!snap.exists) return null;
     const data=snap.data();
     if(!['pending','retrying','sending'].includes(data.status)) return null;
+    if(data.kind==='request-submitted'&&data.withdrawnAt){tx.update(ref,{status:'skipped'});return null;}
     if(data.status==='sending' && data.leaseUntil.toMillis()>now()) throw Error('delivery-in-progress');
     const attempts=(data.attempts||0)+1;
     tx.update(ref,{status:'sending',attempts,leaseToken:token,leaseUntil:timestamp(now()+300000)});
@@ -94,6 +95,7 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
       const [rooms,catalog]=await Promise.all([db.collection('rooms').get(),db.doc('resourceCatalog/current').get()]);
       content=modificationEmail(work,periods.docs.map(p=>({id:p.id,...p.data()})),rooms.docs.map(r=>({id:r.id,...r.data()})),catalog.data()||{});
     }else content=cancellationEmail(work.booking,work.reason,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
+    if(work.kind==='request-submitted'&&(await ref.get()).data()?.withdrawnAt){await finish({status:'skipped'});return;}
     await send({to:owner.email,...content,messageId:`<${work.kind==='request-submitted'?'request-submitted':work.outcome?'request-decision':work.before?'modification':'cancellation'}-${createHash('sha256').update(ref.id).digest('hex')}@filozofiku.github.io>`});
     await finish({status:'sent',sentAt:timestamp(now())});
   } catch(error) {

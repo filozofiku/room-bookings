@@ -57,7 +57,7 @@ else if(path==='/auth.js')body=authModule;
 else if(path==='/firestore.js')body=firestoreModule;
 else if(path==='/src/firebase.js')body='export const auth={};export const db={};';
 else if(['/src/main.js','/src/activity-events.js','/src/update-reservation.js','/src/reservation-requests.js','/src/email-delivery.js'].includes(path))body=readFileSync(path.slice(1),'utf8').replaceAll("'firebase/auth'","'/auth.js'").replaceAll("'firebase/firestore'","'/firestore.js'");
-else if(['/src/replacement-courses.js','/src/public-event-week.js','/src/booking-ui.js','/src/booking-resources.js','/src/booking-availability.js','/src/calendar-export.js','/src/student-emails.js','/src/booking-i18n.js','/public-schedule/date-picker.js','/public-schedule/dates.js','/public-schedule/booking-model.js','/public-schedule/replacement-details.js','/public-schedule/i18n.js','/public-schedule/timetable-en.js','/public-schedule/staff-navigation.js'].includes(path))body=readFileSync(path.slice(1),'utf8');
+else if(['/src/replacement-courses.js','/src/public-event-week.js','/src/booking-ui.js','/src/booking-resources.js','/src/booking-availability.js','/src/booking-drafts.js','/src/calendar-export.js','/src/student-emails.js','/src/booking-i18n.js','/public-schedule/date-picker.js','/public-schedule/dates.js','/public-schedule/booking-model.js','/public-schedule/replacement-details.js','/public-schedule/i18n.js','/public-schedule/timetable-en.js','/public-schedule/staff-navigation.js'].includes(path))body=readFileSync(path.slice(1),'utf8');
 else return route.abort();
 return route.fulfill({contentType,body});
 });
@@ -416,7 +416,8 @@ assert.equal(await page.evaluate(()=>window.testStore.get('requestNotifications/
 assert.equal(await page.evaluate(()=>window.testStore.get('requestNotifications/new').booking.title),'Kërkesa për sallën 127');
 assert.equal(await page.evaluate(()=>JSON.stringify([...window.testStore].filter(([k])=>k.startsWith('publicBookings/')))),beforePublic);
 assert.match(await page.locator('#reservation-requests').textContent(),/Në pritje/);
-assert.equal(await page.locator('#reservation-requests button').count(),0);
+assert.equal(await page.locator('#reservation-requests').getByRole('button',{name:'Tërhiqni kërkesën',exact:true}).count(),1);
+assert.equal(await page.locator('#reservation-requests').getByRole('button',{name:'Miratoni',exact:true}).count(),0);
 await page.evaluate(async()=>{
  window.testStore.set('users/admin',{active:true,role:'admin',canCancelAll:true});
  window.testStore.delete('reservations/new');window.testStore.delete('publicBookings/new');
@@ -559,8 +560,8 @@ assert.equal(await page.evaluate(()=>window.testStore.get('cancellationNotificat
 await page.goto('https://booking.test/?section=requests&signedout=1');
 await page.waitForFunction(()=>window.testAuth);
 await page.evaluate(async()=>{window.testStore.set('users/admin',{active:true,role:'admin',canCancelAll:true});await window.testAuth({uid:'admin',displayName:'Bardhok Bashota',email:'bardhok.bashota@uni-pr.edu'});});
-assert.equal(await page.locator('#requests-section').getAttribute('open'),'');
-assert.equal(await page.locator('details[open]').count(),1);
+assert.equal(await page.locator('#management-panel').isVisible(),true);
+assert.equal(await page.locator('#management-status').inputValue(),'pending');
 assert.equal(await page.locator('#requests-heading').textContent(),'Kërkesat për miratim');
 // The dedicated management route keeps authentication and role scoping.
 await page.clock.setFixedTime(new Date('2026-10-23T10:00:00Z'));
@@ -573,17 +574,14 @@ assert.match(await page.locator('#staff-access-status').textContent(),/Hyni me l
 await page.evaluate(()=>window.testAuth({uid:'teacher',displayName:'Mësimdhënës',email:'test@example.test'}));
 await page.waitForSelector('#app:not([hidden])');
 assert.equal(await page.locator('#reservation-entry').isVisible(),false);
-for(const id of ['requests-section','email-delivery-section','reservations-section']){
- assert.equal(await page.locator('#'+id).isVisible(),true);
- assert.equal(await page.locator('#'+id).getAttribute('open'),null);
- await page.locator('#'+id+' > summary').click();
- assert.equal(await page.locator('#'+id).getAttribute('open'),'');
-}
-assert.equal(await page.locator('#requests-heading').textContent(),'Kërkesat për miratim');
-assert.equal(await page.locator('#reservations-heading').textContent(),'Të gjitha rezervimet');
+assert.equal(await page.locator('#management-panel').isVisible(),true);
+assert.equal(await page.locator('#requests-section').isVisible(),false);
+assert.equal(await page.locator('#reservations-section').isVisible(),false);
+assert.equal(await page.locator('#requests-heading').textContent(),'Kërkesat e mia');
+assert.equal(await page.locator('#reservations-heading').textContent(),'Rezervimet e mia');
 assert.match(await page.locator('#management-scope').textContent(),/vetëm.*tuaja/);
 assert.equal(await page.locator('#booking-help').isVisible(),false);
-await page.locator('#my-reservations').getByRole('button',{name:'Redaktoni',exact:true}).first().click();
+await page.locator('#management-results').getByRole('button',{name:'Redaktoni',exact:true}).first().click();
 assert.equal(await page.locator('#reservation-entry').isVisible(),true);
 await page.locator('#stop-editing').click();
 assert.equal(await page.locator('#reservation-entry').isVisible(),false);
@@ -592,6 +590,8 @@ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerW
 await page.setViewportSize({width:1280,height:720});
 
 await page.evaluate(async()=>{window.testStore.set('users/admin',{active:true,role:'admin',canCancelAll:true});await window.testAuth({uid:'admin',displayName:'Administrator',email:'admin@example.test'});});
+assert.match(await page.locator('#management-scope').textContent(),/vetëm.*tuaja/);
+await page.selectOption('#management-owner','everyone');
 assert.match(await page.locator('#management-scope').textContent(),/të gjithë përdoruesve/);
 // The booking tabs share the public site's saved preference, without translating stored data.
 await page.clock.setFixedTime(new Date('2026-10-23T10:00:00Z'));
@@ -650,16 +650,13 @@ await page.goto('https://booking.test/?section=my-reservations');
 await page.waitForSelector('#app:not([hidden])');
 assert.equal(await page.locator('#languagePicker').inputValue(),'en');
 assert.equal(await page.locator('header h1').textContent(),'My reservations');
-assert.equal(await page.locator('#requests-heading').textContent(),'Requests for approval');
-assert.equal(await page.locator('#reservations-heading').textContent(),'All reservations');
+assert.equal(await page.locator('#requests-heading').textContent(),'My requests');
+assert.equal(await page.locator('#reservations-heading').textContent(),'My reservations');
 assert.match(await page.locator('#email-delivery-section summary').textContent(),/Email notification status/);
 assert.match(await page.locator('#management-scope').textContent(),/Only your/);
-for(const id of ['requests-section','email-delivery-section','reservations-section']){
- assert.equal(await page.locator('#'+id).getAttribute('open'),null);
- await page.locator('#'+id+' > summary').click();
-}
+assert.equal(await page.locator('#management-panel').isVisible(),true);
 if(process.env.FET_BOOKING_LANGUAGE_SCREENSHOTS)await page.screenshot({path:'/tmp/fet-management-language-desktop.png'});
-await page.locator('#my-reservations').getByRole('button',{name:'Edit',exact:true}).first().click();
+await page.locator('#management-results').getByRole('button',{name:'Edit',exact:true}).first().click();
 await page.selectOption('#event-type','Panel');
 await page.locator('#title').fill('Tekst i ruajtur gjatë ndërrimit');
 await page.selectOption('#languagePicker','sq');
@@ -679,12 +676,13 @@ await page.evaluate(async()=>{
  window.testStore.set('users/admin',{active:true,role:'admin',canCancelAll:true});
  await window.testAuth({uid:'admin',displayName:'Administrator',email:'admin@example.test'});
 });
-for(const id of ['requests-section','email-delivery-section'])if(await page.locator('#'+id).getAttribute('open')===null)await page.locator('#'+id+' > summary').click();
+await page.selectOption('#management-owner','everyone');
+if(await page.locator('#email-delivery-section').getAttribute('open')===null)await page.locator('#email-delivery-section > summary').click();
 await page.getByRole('button',{name:'Refresh status',exact:true}).click();
 await page.waitForFunction(()=>document.getElementById('email-delivery-list').textContent.includes('Student notification'));
 assert.match(await page.locator('#email-delivery-list').textContent(),/Status: Pending/);
 assert.match(await page.locator('#email-delivery-list').textContent(),/Titull origjinal/);
-await page.locator('#reservation-requests').getByRole('button',{name:'Reject',exact:true}).click();
+await page.locator('#management-results').getByRole('button',{name:'Reject',exact:true}).click();
 assert.equal(await page.locator('#request-decision-heading').textContent(),'Reject request');
 await page.locator('#request-decision-reason').fill('Arsyeja origjinale');
 await page.locator('#request-decision-dialog').getByRole('button',{name:'Confirm decision',exact:true}).click();

@@ -31,7 +31,7 @@ try{
  });
  await page.route('https://static.cloudflareinsights.com/**',route=>route.abort());
  await page.goto('https://edit.test/?section=my-reservations');await page.waitForSelector('#app:not([hidden])');
- const begin=async()=>{if(await page.locator('#reservations-section').getAttribute('open')===null)await page.locator('#reservations-section > summary').click();await page.locator('#my-reservations').getByRole('button',{name:'Redaktoni',exact:true}).click();await page.waitForFunction(()=>document.getElementById('booking-heading').textContent==='Redaktoni rezervimin');};
+ const begin=async()=>{await page.locator('#management-results [data-reservation-id=event]').getByRole('button',{name:'Redaktoni',exact:true}).click();await page.waitForFunction(()=>document.getElementById('booking-heading').textContent==='Redaktoni rezervimin');};
  const submit=async()=>{await page.locator('#booking-submit').click();await page.waitForSelector('#reservation-dialog[open]');await page.locator('#reservation-dialog button[value="confirm"]').click();await page.waitForFunction(()=>!document.querySelector('#booking-submit').disabled);};
  await begin();assert.equal(await page.locator('#student-emails-field').isVisible(),true);assert.equal(await page.locator('#student-emails').inputValue(),'old@student.uni-pr.edu');
  assert.equal(await page.locator('#english-fields').getAttribute('open'),null);
@@ -54,7 +54,7 @@ try{
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').titleEn),'English meeting');
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').descriptionEn),Array(100).fill('English').join(' '));
  await page.selectOption('#languagePicker','en');
- await page.waitForFunction(()=>document.getElementById('my-reservations').textContent.includes('English meeting'));
+ await page.waitForFunction(()=>document.getElementById('management-results').textContent.includes('English meeting'));
  await page.selectOption('#languagePicker','sq');
  assert.deepEqual(await page.evaluate(()=>window.testStore.get('reservations/event').studentEmails),['new@student.uni-pr.edu']);assert.equal(await page.evaluate(()=>('studentEmails' in window.testStore.get('publicBookings/event'))),false);
  assert.equal(await page.evaluate(()=>[...window.testStore.keys()].filter(k=>k.startsWith('reservationEditRequests/')).length),0);
@@ -63,25 +63,25 @@ try{
  await page.fill('#title-en','Pending English meeting');await page.selectOption('#room','normal');await page.selectOption('#from','p3');await page.selectOption('#through','p4');await page.fill('#title','Pending schedule');await submit();
  const pending=await page.evaluate(()=>[...window.testStore.keys()].find(k=>k.startsWith('reservationEditRequests/')));assert(pending);
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').title),'Metadata changed');assert.deepEqual(await page.evaluate(()=>window.testStore.get('publicBookings/event').periodIds),['p1','p2']);assert.equal(await page.locator('#booking-receipt .status-pending').count(),1);
- await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.waitForFunction(()=>document.getElementById('reservation-requests').textContent.includes('Pending schedule'));
- await page.locator('#requests-section > summary').click();
- await page.locator('#reservation-requests').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),pending);
+ await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.selectOption('#management-owner','everyone');await page.waitForFunction(()=>document.getElementById('management-results').textContent.includes('Pending schedule'));
+ 
+ await page.locator('#management-results').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),pending);
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').titleEn),'Pending English meeting');
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').title),'Pending schedule');assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').roomId),'normal');assert.deepEqual(await page.evaluate(()=>window.testStore.get('publicBookings/event').periodIds),['p3','p4']);assert.equal(await page.evaluate(()=>window.testStore.get('reservations/event').createdAt.seconds),100);
  await page.evaluate(()=>window.testAuth({uid:'owner',displayName:'Owner'}));await begin();await page.selectOption('#room','r_a8ae63f60a13');await page.fill('#title','Rejected schedule');await submit();
- const reject=await page.evaluate(()=>[...window.testStore.keys()].find(k=>k.startsWith('reservationEditRequests/')));await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.waitForFunction(()=>document.getElementById('reservation-requests').textContent.includes('Rejected schedule'));
- await page.locator('#requests-section > summary').click();
- await page.locator('#reservation-requests').getByRole('button',{name:'Refuzoni',exact:true}).click();await page.fill('#request-decision-reason','Rejected');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),reject);
+ const reject=await page.evaluate(()=>[...window.testStore.keys()].find(k=>k.startsWith('reservationEditRequests/')));await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.selectOption('#management-owner','everyone');await page.waitForFunction(()=>document.getElementById('management-results').textContent.includes('Rejected schedule'));
+ 
+ await page.locator('#management-results').getByRole('button',{name:'Refuzoni',exact:true}).click();await page.fill('#request-decision-reason','Rejected');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),reject);
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').roomId),'normal');assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').title),'Pending schedule');assert.deepEqual(errors,[]);
  // Restricted accounts also propose metadata edits instead of publishing them.
  await page.evaluate(()=>{window.testStore.set('users/owner',{active:true,role:'teacher',requiresApproval:true,bookingName:'Këshilli Studentor'});return window.testAuth({uid:'owner',displayName:'Google name'});});
  await begin();await page.fill('#title','Council metadata');await submit();
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').title),'Pending schedule');
  const restrictedEdit=await page.evaluate(()=>[...window.testStore.keys()].find(k=>k.startsWith('reservationEditRequests/')));assert(restrictedEdit);
- await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));
- await page.waitForFunction(()=>document.getElementById('reservation-requests').textContent.includes('Council metadata'));
- await page.locator('#requests-section > summary').click();
- await page.locator('#reservation-requests').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),restrictedEdit);
+ await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.selectOption('#management-owner','everyone');
+ await page.waitForFunction(()=>document.getElementById('management-results').textContent.includes('Council metadata'));
+ 
+ await page.locator('#management-results').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),restrictedEdit);
  assert.equal(await page.evaluate(()=>window.testStore.get('publicBookings/event').title),'Council metadata');
  for(const roomId of ['normal','']){
   await page.evaluate(()=>window.testAuth({uid:'owner',displayName:'Google name'}));
@@ -99,9 +99,9 @@ try{
   assert.equal(await page.evaluate(id=>window.testStore.has('publicBookings/'+id),id),false);
   assert.equal(await page.evaluate(id=>window.testStore.has('reservations/'+id),id),false);
   assert.equal(await page.locator('#booking-receipt .status-pending').count(),1);
-  await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.waitForFunction(()=>document.getElementById('reservation-requests').textContent.includes('Council '));
-  if(await page.locator('#requests-section').getAttribute('open')===null)await page.locator('#requests-section > summary').click();
-  await page.locator('#reservation-requests').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),pending);
+  await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin'}));await page.selectOption('#management-owner','everyone');await page.waitForFunction(()=>document.getElementById('management-results').textContent.includes('Council '));
+  
+  await page.locator('#management-results').getByRole('button',{name:'Miratoni',exact:true}).click();await page.fill('#request-decision-reason','Approved');await page.locator('#request-decision-dialog button[value="confirm"]').click();await page.waitForFunction(key=>!window.testStore.has(key),pending);
   assert.equal(await page.evaluate(id=>window.testStore.get('publicBookings/'+id).creatorName,id),'Këshilli Studentor');
   assert.equal(await page.evaluate(id=>window.testStore.get('publicBookings/'+id).roomId,id),roomId);
   if(!roomId)assert.equal(await page.evaluate(()=>JSON.stringify(window.testStore.get('eventDays/2026-11-16'))),locksBefore);

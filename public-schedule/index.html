@@ -139,6 +139,8 @@
 @media(max-width:800px){.language-control{top:20px;right:20px;display:block}.language-control label{font-size:10px;margin-bottom:4px}.hero .brand{padding-right:112px}.language-control select{height:36px}}
 @media(max-width:480px){.language-control{right:16px}.brand-name{overflow-wrap:normal}}
 @media print{.language-control{display:none!important}}
+
+.saved-schedules{display:grid;gap:10px}.saved-next{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}.saved-schedule{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.saved-schedule>button:first-child{flex:1;text-align:left;min-width:150px}#weekNavigation{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.room-choice{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.room-choice small{font-weight:400;line-height:1.6}.approval-badge{display:inline-block;padding:3px 8px;background:#fff1cf;color:#61430b;border-radius:6px;font-size:12px}.room-alternatives{grid-column:1/-1;padding:20px}.room-alternatives button{margin:5px}.room-list .room-choice .arrow{align-self:flex-end}
 </style>
 <link rel="stylesheet" href="./university-shell.css"><script defer src="./university-shell.js"></script></head>
 <body class="schedule-portal">
@@ -174,6 +176,7 @@
   <p id="bookingStatus" role="status" aria-live="polite">Duke ngarkuar rezervimet…</p>
 
   <section id="schedulesPanel" aria-labelledby="scheduleHeading">
+    <section class="card filters" aria-labelledby="savedHeading"><h2 id="savedHeading" class="section-heading">Orari im</h2><p class="subheading">Ruani grupin, mësimdhënësin ose sallën që përdorni shpesh. Zgjedhjet ruhen në këtë pajisje.</p><div id="savedSchedules" class="saved-schedules"></div><p id="savedFeedback" role="status"></p></section>
     <div class="card filters">
       <h2 class="section-heading" id="scheduleHeading">Gjej orarin që të duhet</h2>
       <p class="subheading">Zgjidh personin, grupin e studentëve, sallën ose “Rezervimet” për të gjitha rezervimet.</p>
@@ -199,11 +202,12 @@
       <div class="tools" aria-label="Mënyra e shfaqjes">
         <button type="button" id="viewWeek" class="tool-btn active" aria-pressed="true">Pamja javore</button>
         <button type="button" id="viewList" class="tool-btn" aria-pressed="false">Pamja listë</button>
+        <button type="button" id="saveSchedule" class="tool-btn" aria-pressed="false">Ruani orarin</button>
         <button type="button" id="copyLink" class="tool-btn">Kopjo lidhjen</button>
         <button type="button" id="printSchedule" class="tool-btn">Printo</button>
       </div>
     </div>
-    <div id="weekNavigation"><button type="button" id="previousWeek" class="tool-btn" aria-label="Java e mëparshme">←</button> <span id="weekRange" aria-live="polite"></span> <button type="button" id="nextWeek" class="tool-btn" aria-label="Java e ardhshme">→</button></div>
+    <div id="weekNavigation"><button type="button" id="previousWeek" class="tool-btn" aria-label="Java e mëparshme">←</button> <button type="button" id="thisWeek" class="tool-btn">Kjo javë</button> <span id="weekRange" aria-live="polite"></span> <button type="button" id="nextWeek" class="tool-btn" aria-label="Java e ardhshme">→</button></div>
     <div class="card calendar-box" id="calendarBox">
       <div class="calendar-scroll" id="weeklyView">
         <div class="calendar-inner">
@@ -217,7 +221,7 @@
   </section>
 
   <section id="todayPanel" hidden aria-labelledby="todayHeading">
-    <h2 id="todayHeading">Sot</h2><p id="todayDate"></p>
+    <h2 id="todayHeading">Sot</h2><label for="todayScope">Aktivitetet</label><select id="todayScope"><option value="all">Të gjitha aktivitetet</option><option value="mine">Aktivitetet e mia</option></select><p id="todaySavedHint"></p><p id="todayDate"></p>
     <a class="today-book" id="todayBook" href="https://filozofiku.github.io/room-bookings/">Rezervoni sallë (për stafin) ↗</a>
     <p class="hint">Rezervimet bëhen vetëm nga stafi akademik i autorizuar me llogari @uni-pr.edu. Orari dhe sallat e lira shihen pa hyrë në llogari.</p>
     <p id="todayStatus" role="status"></p>
@@ -275,6 +279,7 @@
   import {inlineCalendar} from './date-picker.js';
   import {t,locale,getLanguage,initLanguage,roomLabel} from './i18n.js';
   import {englishTimetableLabel} from './timetable-en.js';
+  import {readSavedSchedules,saveSchedules,preferredView,rememberView,isSavedActivity} from './schedule-preferences.js';
   import {calendarActions} from "./calendar-export.js";
 import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents, bookingTimestamp, eventLanes, eventCategory, EVENT_CATEGORY_LABELS, replacementDetails} from './booking-model.js';
 (() => {
@@ -287,6 +292,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   const eventTitle=event=>event.booking?bookingText(event,getLanguage()).title:label(event.t);
   const tags=value=>String(value||'').split(' · ').map(part=>t(part)).join(' · ');
   const entityLabel=entity=>state.type==='teachers'?entity.l:label(entity.l);
+  let savedSchedules=readSavedSchedules(),savedFeedbackKey='';
   let publicState = {status:'loading'};
   function renderBookings(result) {
     publicState = {...publicState,...result};
@@ -371,7 +377,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     'Salla 302': [30, true, true]
   };
   const categoryLabel = {subgroups:"Grupi i studentëve",teachers:"Mësimdhënës",rooms:"Sallë",reservations:"Rezervimet"};
-  const state = {page:"schedules",type:"subgroups",item:null,view:matchMedia("(max-width: 750px)").matches ? "list":"week",query:""};
+  const state = {page:"schedules",type:"subgroups",item:null,view:preferredView(matchMedia("(max-width: 750px)").matches),query:""};
   // The three source files can be overwritten on GitHub Pages without changing this page.
   const FILENAMES = {
     subgroups:"WinterF_subgroups_days_vertical.html",
@@ -482,6 +488,47 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $("navFree").setAttribute("aria-current",page==="free"?"page":"false");
     if(update) setHash();
   }
+  function nextSavedActivity(item){
+    if(!data||publicState.status!=='ready'||item.kind==='rooms')return null;
+    const entity=ordered[item.kind]?.find(entity=>entity.n===item.name);if(!entity)return null;
+    const today=localDate(),clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Tirane',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+    const rows=[];
+    for(const date of datesInView()){
+      const day=publicState.days?.[date]||(publicState.date===date?publicState.day:null);
+      const weekday=dayIndex(data.days,new Date(date+'T12:00:00Z').getUTCDay());
+      if(day?.fetActive)for(const event of entity.e.filter(event=>event.d===weekday))rows.push({...markClassCancellation(event,day,data.times,item.kind,item.name),date});
+    }
+    rows.push(...reservationEvents(publicState.rows,item.name,datesInView(),data.days,data.times,item.kind));
+    return rows.filter(event=>event.date>today||event.date===today&&data.times[event.e]>clock).sort((a,b)=>a.date.localeCompare(b.date)||a.s-b.s)[0]||null;
+  }
+  function renderSavedSchedules(){
+    const box=$('savedSchedules');box.replaceChildren();
+    for(const item of savedSchedules){
+      const row=document.createElement('div');row.className='saved-schedule';
+      const open=document.createElement('button');open.type='button';open.className='tool-btn';
+      open.textContent=(item===savedSchedules[0]?'★ ':'')+(item.kind==='teachers'?item.name:label(item.name));
+      open.onclick=()=>{setCategory(item.kind);if(!setEntityByName(item.name)){savedFeedbackKey='Ky orar nuk gjendet më. Hiqeni nga të ruajturat.';$('savedFeedback').textContent=t(savedFeedbackKey);}switchPage('schedules');};
+      const primary=document.createElement('button');primary.type='button';primary.className='tool-btn';primary.textContent=t('Bëjeni kryesor');primary.disabled=item===savedSchedules[0];
+      primary.onclick=()=>{savedSchedules=[item,...savedSchedules.filter(x=>x!==item)];persistSaved();};
+      const remove=document.createElement('button');remove.type='button';remove.className='tool-btn';remove.textContent=t('Hiqeni');remove.setAttribute('aria-label',t('Hiqni {name}',{name:item.name}));
+      remove.onclick=()=>{savedSchedules=savedSchedules.filter(x=>x!==item);persistSaved();};row.append(open,primary,remove);
+      const next=nextSavedActivity(item);if(next){const summary=document.createElement('p');summary.className='saved-next';summary.textContent=t('Në vijim')+': '+eventTitle(next)+' · '+displayDate(next.date)+' · '+hours(next)+(next.r?' · '+label(next.r):'')+(next.cancelled?' · '+t('Anuluar'):'');row.append(summary);}
+      box.append(row);
+    }
+    if(!savedSchedules.length)box.textContent=t('Zgjidhni orarin më poshtë dhe klikoni “Ruani orarin”.');
+    $('savedFeedback').textContent=t(savedFeedbackKey);
+    const saved=savedSchedules.some(item=>item.kind===state.type&&item.name===state.item?.n);
+    $('saveSchedule').textContent=t(saved?'Orari është ruajtur':'Ruani orarin');$('saveSchedule').setAttribute('aria-pressed',String(saved));
+    $('saveSchedule').disabled=state.type==='reservations'||!state.item||saved;
+  }
+  function persistSaved(){
+    savedFeedbackKey=saveSchedules(savedSchedules)?'Zgjedhjet u ruajtën në këtë pajisje.':'Shfletuesi nuk lejon ruajtjen. Zgjedhjet vlejnë vetëm për këtë vizitë.';
+    renderSavedSchedules();renderToday();
+  }
+  $('saveSchedule').onclick=()=>{if(state.item&&state.type!=='reservations'&&savedSchedules.length<30){savedSchedules.push({kind:state.type,name:state.item.n});persistSaved();}};
+  $('todayScope').onchange=renderToday;
+  window.addEventListener('storage',event=>{if(event.key==='faculty-saved-schedules-v1'){savedSchedules=readSavedSchedules();if(data){renderSavedSchedules();renderToday();}}});
+  $('thisWeek').onclick=()=>{$('bookingDate').value=localDate();$('bookingDate').dispatchEvent(new Event('change'));};
   function options(){
     for (const id of ["lookup","entity"]) $(id).parentElement.hidden = state.type === "reservations";
     const filtered = ordered[state.type].filter(e => normal(entityLabel(e)).includes(normal(state.query)) || normal(e.l).includes(normal(state.query)) || normal(e.n).includes(normal(state.query)));
@@ -589,6 +636,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     }
   }
   function display(){
+    renderSavedSchedules();
     displayRoomFeatures();
     $("selectedTitle").textContent=state.item?entityLabel(state.item):t("Nuk ka rezultate");
     $("selectedMeta").textContent=state.item?t('{category} · {count} aktivitete · {start} – {end}',{category:t(categoryLabel[state.type]),count:visibleEvents().length,start:displayDate(datesInView()[0]),end:displayDate(datesInView()[6])}):t("Provo një emër tjetër.");
@@ -638,7 +686,10 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     if(day?.fetActive)for(const entity of data.rooms)for(const e of entity.e)if(e.d===d)unique.set(JSON.stringify(e),e);
     // Include scheduled activities without a room, without repeating each student-group view.
     if(day?.fetActive)for(const entity of data.subgroups)for(const e of entity.e)if(e.d===d&&!e.r)unique.set(JSON.stringify(e),e);
-    const events=[...[...unique.values()].map(e=>({...markClassCancellation(e,day,data.times),date})),...(ready?reservationEvents(publicState.rows,'',[date],data.days,data.times,'reservations'):[])].sort((a,b)=>a.s-b.s||a.t.localeCompare(b.t,'sq'));
+    let events=[...[...unique.values()].map(e=>({...markClassCancellation(e,day,data.times),date})),...(ready?reservationEvents(publicState.rows,'',[date],data.days,data.times,'reservations'):[])].sort((a,b)=>a.s-b.s||a.t.localeCompare(b.t,'sq'));
+    const mine=$('todayScope').value==='mine';
+    $('todaySavedHint').textContent=mine&&!savedSchedules.some(x=>x.kind!=='rooms')?t('Ruani së paku një grup ose mësimdhënës te “Orari im” për t’i parë aktivitetet tuaja.'):'';
+    if(mine)events=events.filter(event=>isSavedActivity(event,savedSchedules,data));
     const active=e=>parseMinutes(data.times[e.s])<=minute&&parseMinutes(data.times[e.e])>minute;
     const render=(id,list)=>{
       const box=$(id);box.replaceChildren();
@@ -666,6 +717,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
       const card=document.createElement('div');card.className='today-room';
       const features=roomFeatures[room.n];
       card.innerHTML=`<strong>${esc(label(room.l))}</strong>${features?`<p>${esc(t('{count} ulëse',{count:features[0]}))}${features[1]?' · Smartboard':''}${features[2]?' · '+esc(t('Tabelë e bardhë')):''}</p>`:''}`;
+      if(['Salla 102','Salla 127'].includes(room.n)){const badge=document.createElement('span');badge.className='approval-badge';badge.textContent=t('Kërkon miratim');card.append(badge);}
       const link=document.createElement('a');link.className='today-book';link.textContent=t('Rezervoni {start}–{end} ↗',{start:data.times[s],end:data.times[end]});link.href='https://filozofiku.github.io/room-bookings/?'+new URLSearchParams({date,room:room.n,start:data.times[s],end:data.times[end]});card.append(link);
       box.append(card);
     }
@@ -690,7 +742,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $('freeError').textContent=e<=s?t('Ora e përfundimit duhet të jetë pas orës së fillimit.'):t('Numri i studentëve duhet të jetë numër i plotë më i madh se zero.');
     $("freeError").hidden=!invalid;$("freeValid").hidden=invalid;
     if(invalid)return;
-    const unavailable = publicState.status !== 'ready' || !day || (day.fetActive && d < 0);
+    const unavailable = publicState.status !== 'ready' || publicState.date!==$('bookingDate').value || !day || (day.fetActive && d < 0);
     if (unavailable || !day.bookingAllowed) {
       $('freeCount').textContent = unavailable ? t('Disponueshmëria nuk mund të verifikohet') : t('Data është e mbyllur për rezervime');
       $('freeSummary').textContent = displayDate($('bookingDate').value);
@@ -703,20 +755,39 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
         (!smartboard || (features&&features[1]===(smartboard==='yes'))) &&
         (!whiteboard || (features&&features[2]===(whiteboard==='yes')));
     };
-    const free=ordered.rooms.filter(room => matchesFeatures(room) && publicState.rooms.some(r => r.name === room.n) &&
-      (!day.fetActive || !room.e.some(event=>event.d===d&&!classCancellation(event,day,data.times,'rooms',room.n)&&event.s<e&&event.e>s)) &&
-      !publicState.rows.some(b => b.date === publicState.date && overlaps(b,room.n,data.times[s],data.times[e])));
-    $("freeCount").textContent=t('{count} nga {total} salla të lira që përputhen me kërkimin',{count:free.length,total:data.rooms.length});
-    $("freeSummary").textContent=`${displayDate(publicState.date)} · ${data.times[s]}–${data.times[e]}`;
-    const bookingLink=room=>{
-      const url=new URL('https://filozofiku.github.io/room-bookings/');
-      url.search=new URLSearchParams({date:publicState.date,room:room.n,start:data.times[s],end:data.times[e]}).toString();
-      return url.href;
+    const available=(room,start,end)=>publicState.rooms.some(r=>r.name===room.n)&&
+      (!day.fetActive||!room.e.some(event=>event.d===d&&!classCancellation(event,day,data.times,'rooms',room.n)&&event.s<end&&event.e>start))&&
+      !publicState.rows.some(b=>b.date===publicState.date&&overlaps(b,room.n,data.times[start],data.times[end]));
+    const free=ordered.rooms.filter(room=>matchesFeatures(room)&&available(room,s,e));
+    $('freeCount').textContent=t('{count} nga {total} salla të lira që përputhen me kërkimin',{count:free.length,total:data.rooms.length});
+    $('freeSummary').textContent=`${displayDate(publicState.date)} · ${data.times[s]}–${data.times[e]}`;
+    const bookingLink=room=>'https://filozofiku.github.io/room-bookings/?'+new URLSearchParams({date:publicState.date,room:room.n,start:data.times[s],end:data.times[e]});
+    const roomHtml=room=>{
+      const features=roomFeatures[room.n],special=['Salla 102','Salla 127'].includes(room.n);
+      const description=features?[t('{count} ulëse',{count:features[0]}),'Smartboard: '+t(features[1]?'Po':'Jo'),t('Tabelë e bardhë')+': '+t(features[2]?'Po':'Jo')].join(' · '):t('Kapaciteti dhe pajisjet nuk janë konfirmuar.');
+      return `<a class="room-choice" href="${esc(bookingLink(room))}" aria-label="${esc(t('Rezervoni {room}',{room:label(room.l)}))}"><strong>${esc(label(room.l))}</strong><small>${esc(description)}</small>${special?`<span class="approval-badge">${esc(t('Kërkon miratim'))}</span>`:''}<span class="arrow" aria-hidden="true">↗</span></a>`;
     };
-    $("roomResults").innerHTML=free.length?
-      free.map(room=>`<a class="room-choice" href="${esc(bookingLink(room))}" aria-label="${esc(t('Rezervoni {room}',{room:label(room.l)}))}"><span>${esc(label(room.l))}</span><span class="arrow" aria-hidden="true">↗</span></a>`).join("") :
-      `<div class="card empty-state" style="grid-column:1/-1"><strong>${esc(t("Nuk ka salla të lira"))}</strong>${esc(t("Provo një interval tjetër ose ndrysho filtrat e kapacitetit dhe pajisjeve."))}</div>`;
-
+    $('roomResults').innerHTML=free.length?free.map(roomHtml).join(''):
+      `<div class="card empty-state" style="grid-column:1/-1"><strong>${esc(t('Nuk ka salla të lira'))}</strong>${esc(t('Provo një interval tjetër ose ndrysho filtrat e kapacitetit dhe pajisjeve.'))}</div>`;
+    if(free.length)return;
+    const alternatives=document.createElement('section');alternatives.className='card room-alternatives';
+    const heading=document.createElement('h3');heading.textContent=t('Alternativa për kërkimin');alternatives.append(heading);
+    const duration=parseMinutes(data.times[e])-parseMinutes(data.times[s]);let found=0;
+    for(let start=s+1;start<data.times.length-1&&found<3;start++){
+      const end=data.times.findIndex(time=>parseMinutes(time)===parseMinutes(data.times[start])+duration);
+      if(end<=start||end-start>16)continue;
+      const count=ordered.rooms.filter(room=>matchesFeatures(room)&&available(room,start,end)).length;
+      if(!count)continue;found++;
+      const button=document.createElement('button');button.type='button';button.className='tool-btn';
+      button.textContent=t('{start}–{end} · {count} salla',{start:data.times[start],end:data.times[end],count});
+      button.onclick=()=>{$('freeStart').value=String(start);$('freeEnd').value=String(end);renderFree();$('freeStart').focus();};alternatives.append(button);
+    }
+    const relaxed=ordered.rooms.filter(room=>available(room,s,e));
+    if(relaxed.length){const note=document.createElement('p');note.textContent=t('{count} salla janë të lira në këtë orë me kapacitet ose pajisje të tjera.',{count:relaxed.length});
+      const button=document.createElement('button');button.type='button';button.className='tool-btn';button.textContent=t('Shfaqni sallat pa filtrat e kapacitetit dhe pajisjeve');
+      button.onclick=()=>{$('freeCapacity').value='';$('freeSmartboard').value='';$('freeWhiteboard').value='';renderFree();$('freeCapacity').focus();};alternatives.append(note,button);}
+    if(!found&&!relaxed.length){const note=document.createElement('p');note.textContent=t('Nuk ka alternativa me këtë kohëzgjatje në datën e zgjedhur. Provoni një datë tjetër.');alternatives.append(note);}
+    $('roomResults').append(alternatives);
   }
   function initFree(){
     const options = data.times.map((t,i)=>`<option value="${i}">${esc(t)}</option>`).join("");
@@ -734,8 +805,8 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   $("category").addEventListener("change",e=>setCategory(e.target.value));
   $("lookup").addEventListener("input",e=>{state.query=e.target.value;state.item=null;options();});
   $("entity").addEventListener("change",e=>{state.item=ordered[state.type].find(x=>x.n===e.target.value)||null;display();});
-  $("viewWeek").addEventListener("click",()=>{state.view="week";renderView();});
-  $("viewList").addEventListener("click",()=>{state.view="list";renderView();});
+  $("viewWeek").addEventListener("click",()=>{state.view="week";rememberView(state.view);renderView();});
+  $("viewList").addEventListener("click",()=>{state.view="list";rememberView(state.view);renderView();});
   document.querySelectorAll('[data-portal-page]').forEach(link=>link.addEventListener('click',event=>{event.preventDefault();switchPage(link.dataset.portalPage);}));
   $("navSchedules").addEventListener("click",()=>switchPage("schedules"));
   $("navToday").addEventListener("click",()=>switchPage("today"));
@@ -776,7 +847,9 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
       $("updateDate").textContent="FET · "+displayStamp(data.date);
       initFree();
       startBookings();
-      state.suspendHash=true;setCategory("subgroups");routeFromHash();state.suspendHash=false;
+      state.suspendHash=true;setCategory("subgroups");
+      if(!location.hash&&savedSchedules.length){const first=savedSchedules[0];setCategory(first.kind);setEntityByName(first.name);switchPage('schedules',false);}
+      else routeFromHash();state.suspendHash=false;
       if(!location.hash)setHash();
       window.addEventListener("hashchange",routeFromHash);
       $("loadStatus").hidden=true;
