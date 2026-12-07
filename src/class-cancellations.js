@@ -17,7 +17,7 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
     const dayRef=doc(db,'calendarDays',date);
     const [profile,control,regular,daySnap,occupancy]=await Promise.all([
       tx.get(doc(db,'users',user.uid)),tx.get(doc(db,'settings','control')),
-      tx.get(doc(db,'regularClasses',classId)),tx.get(dayRef),tx.get(doc(db,'eventDays',date))
+      tx.get(doc(db,'regularClasses',classId)),tx.get(dayRef),cancelled?null:tx.get(doc(db,'eventDays',date))
     ]);
     const teacherIds=profile.data()?.teacherIds||[],lesson=regular.data(),day=daySnap.data();
     const elevated=profile.data()?.canCancelAll===true;

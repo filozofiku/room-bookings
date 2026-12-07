@@ -33,8 +33,8 @@ function fixture({teachers=['ta'],elevated=false,owner='actor'}={}){
  ['regularClasses/class-1',{weekday:'1',roomId:'',groupIds:[],teacherIds:teachers,periodIds:['p1'],keys:slotKeys(booking),publicInfo:{subject:'Audit class',start:'09:00',end:'09:15',room:'',teachers:teachers.map(t=>t==='ta'?'Teacher A':'Teacher B'),groups:[]}}]
  ]);
  const snap=ref=>({id:ref.id||ref.path.split('/').at(-1),exists:()=>store.has(ref.path),data:()=>store.get(ref.path)});
- const db={runTransaction:async callback=>{const writes=[];const result=await callback({get:async ref=>snap(ref),set:(ref,value)=>writes.push(()=>store.set(ref.path,value)),update:(ref,value)=>writes.push(()=>store.set(ref.path,{...store.get(ref.path),...value})),delete:ref=>writes.push(()=>store.delete(ref.path))});for(const write of writes)write();return result;}};
- return {store,booking,db};
+ const reads=[];const db={runTransaction:async callback=>{const writes=[];const result=await callback({get:async ref=>{reads.push(ref.path);return snap(ref);},set:(ref,value)=>writes.push(()=>store.set(ref.path,value)),update:(ref,value)=>writes.push(()=>store.set(ref.path,{...store.get(ref.path),...value})),delete:ref=>writes.push(()=>store.delete(ref.path))});for(const write of writes)write();return result;}};
+ return {store,booking,db,reads};
 }
 async function deliver(f){
  const sent=[];
@@ -72,4 +72,15 @@ for(const s of cases)await test(s.name,async()=>{
  if(s.action==='cancel')await makeCancel(firestore.doc,firestore.runTransaction,f.db,BookingError,t=>t,slotKeys,actor,!!s.options.elevated,firestore.serverTimestamp,notifyTeachers,recordActivity)('event','Audit cancellation');
  if(s.action==='class'){f.store.set('calendarDays/'+date,{weekday:'1',fetActive:true,bookingAllowed:true});f.store.set('eventDays/'+date,{bookings:{}});await setClassCancelled(f.db,'class-1',date,true,actor,'Audit cancellation');}
  const observed=await deliver(f);assert.deepEqual(observed.recipients,s.expected);
+});
+
+await test('Cancellation avoids occupancy reads while restoration still checks fresh conflicts',async()=>{
+ const f=fixture();f.store.set('calendarDays/'+date,{weekday:'1',fetActive:true,bookingAllowed:true});f.store.set('eventDays/'+date,{bookings:{}});
+ await setClassCancelled(f.db,'class-1',date,true,actor,'Audit cancellation');
+ assert.equal(f.reads.includes('eventDays/'+date),false);
+ f.reads.length=0;f.store.set('eventDays/'+date,{bookings:{ta__p1:'another-reservation'}});
+ await assert.rejects(setClassCancelled(f.db,'class-1',date,false,actor),/nuk mund të rikthehet/);
+ assert.equal(f.reads.includes('eventDays/'+date),true);assert(f.store.get('calendarDays/'+date).cancelledClasses['class-1']);
+ f.store.set('eventDays/'+date,{bookings:{}});await setClassCancelled(f.db,'class-1',date,false,actor);
+ assert.equal(f.store.get('calendarDays/'+date).cancelledClasses['class-1'],undefined);
 });

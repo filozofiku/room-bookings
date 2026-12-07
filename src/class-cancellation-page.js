@@ -8,7 +8,8 @@ import {errorText} from './booking-ui.js';
 export function createClassCancellationPage(db,user,profile,settings,bt,getLanguage){
  const $=id=>document.getElementById(id);
  let lessons=[],days=new Map(),stops=[],disposed=false,generation=0,busy=false,confirmation=null,weekError='';
- let loadGeneration=0,loading=false,teachers=null;
+ let loadGeneration=0,loading=false,teachers=null,subscribedWeek='',loadError='';
+ const lessonCache=new Map();
  const elevated=profile.canCancelAll===true,teacher=$('class-teacher');
  $('class-teacher-field').hidden=!elevated;
  const input=$('class-week'),list=$('class-list'),feedback=$('class-feedback');
@@ -30,7 +31,7 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
   if(loading){list.textContent=bt('Duke ngarkuar…');return;}
   if(elevated&&!teacher.value){list.textContent=bt('Zgjidhni mësimdhënësin për të parë mësimin e planifikuar.');return;}
   if(!elevated&&!profile.teacherIds?.length){list.textContent=bt('Llogaria juaj nuk ka mësim të rregullt të lidhur. Nëse kjo nuk është e saktë, kontaktoni administratorin.');return;}
-  if(weekError){list.textContent=bt(weekError);return;}
+  if(loadError||weekError){list.textContent=bt(loadError||weekError);return;}
   if(dates.some(date=>date>=settings.startDate&&date<=settings.endDate&&!days.has(date))){list.textContent=bt('Duke ngarkuar…');return;}
   let count=0;
   for(const date of dates){
@@ -71,9 +72,15 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
   reason.disabled=!cancelled;reason.required=cancelled;
   if(reason.validationMessage)validateReason();
  }
- async function selectWeek(){
+ async function selectWeek({force=false}={}){
+  const dates=weekDates(input.value).filter(date=>date>=settings.startDate&&date<=settings.endDate);
+  const scope=elevated?Boolean(teacher.value):Boolean(profile.teacherIds?.length);
+  const key=scope?dates.join(','):'';
+  if(!force&&key===subscribedWeek&&stops.length){render();return;}
   const current=++generation;stops.forEach(stop=>stop());stops=[];days.clear();weekError='';render();
-  for(const date of weekDates(input.value).filter(date=>date>=settings.startDate&&date<=settings.endDate)){
+  subscribedWeek=key;
+  if(!scope)return;
+  for(const date of dates){
    stops.push(onSnapshot(doc(db,'calendarDays',date),{includeMetadataChanges:true},snap=>{
     if(disposed||current!==generation)return;
     if(snap.metadata.fromCache){days.delete(date);render();return;}
@@ -82,7 +89,7 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
   }
  }
  const move=offset=>{const next=new Date(weekDates(input.value)[0]+'T12:00:00Z');next.setUTCDate(next.getUTCDate()+offset*7);input.value=[settings.startDate,next.toISOString().slice(0,10),settings.endDate].sort()[1];selectWeek();};
- input.onchange=selectWeek;teacher.onchange=()=>load();$('class-previous').onclick=()=>move(-1);$('class-next').onclick=()=>move(1);$('class-refresh').onclick=()=>load();
+ input.onchange=()=>selectWeek();teacher.onchange=()=>load();$('class-previous').onclick=()=>move(-1);$('class-next').onclick=()=>move(1);$('class-refresh').onclick=()=>load({refresh:true});
  $('class-change-form').onsubmit=async event=>{
   event.preventDefault();if(event.submitter?.value!=='confirm'){confirmation=null;$('class-change-dialog').close();return;}
   if(confirmation?.cancelled){validateReason();if(!reason.reportValidity())return;}
@@ -93,9 +100,10 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
   catch(error){if(!disposed)writeMessage(errorText(error),true);}
   finally{busy=false;render();}
  };
- async function load(){
-  if(disposed)return;const current=++loadGeneration;loading=true;lessons=[];writeMessage('');render();
+ async function load({refresh=false}={}){
+  if(disposed)return;const current=++loadGeneration;loading=true;loadError='';lessons=[];writeMessage('');render();
   try{
+   if(refresh)lessonCache.clear();
    if(elevated&&!teachers){
     const snapshot=await getDoc(doc(db,'resourceCatalog','current'));
     if(disposed||current!==loadGeneration)return;
@@ -105,13 +113,18 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
     teacher.value=(profile.teacherIds||[]).find(id=>teachers[id])||'';
    }
    const ids=elevated?(teacher.value?[teacher.value]:[]):[...new Set(profile.teacherIds||[])];
-   const snapshots=await Promise.all(ids.map(id=>getDocs(query(collection(db,'regularClasses'),where('teacherIds','array-contains',id)))));
-   if(disposed||current!==loadGeneration)return;
-   lessons=[...new Map(snapshots.flatMap(s=>s.docs).map(doc=>[doc.id,{id:doc.id,...doc.data()}])).values()];
+   const cacheKey=[...ids].sort().join(',');
+   if(lessonCache.has(cacheKey))lessons=lessonCache.get(cacheKey);
+   else{
+    const snapshots=await Promise.all(ids.map(id=>getDocs(query(collection(db,'regularClasses'),where('teacherIds','array-contains',id)))));
+    if(disposed||current!==loadGeneration)return;
+    lessons=[...new Map(snapshots.flatMap(s=>s.docs).map(doc=>[doc.id,{id:doc.id,...doc.data()}])).values()];
+    lessonCache.set(cacheKey,lessons);
+   }
    loading=false;
    if(!settings.bookingOpen)writeMessage('Rezervimet janë pezulluar.',true);
-   await selectWeek();
-  }catch(error){if(!disposed&&current===loadGeneration){loading=false;weekError='Të dhënat nuk u ngarkuan. Provoni rifreskimin.';writeMessage(errorText(error),true);render();}}
+   await selectWeek({force:refresh});
+  }catch(error){if(!disposed&&current===loadGeneration){loading=false;loadError='Të dhënat nuk u ngarkuan. Provoni rifreskimin.';writeMessage(errorText(error),true);render();}}
  }
- return {load,render(){render();renderConfirmation();if(teacher.options[0])teacher.options[0].textContent=bt('Zgjidhni mësimdhënësin');feedback.textContent=bt(feedback.textContent);},dispose(){disposed=true;generation++;loadGeneration++;stops.forEach(stop=>stop());calendar.destroy();confirmation=null;if($('class-change-dialog').open)$('class-change-dialog').close();list.replaceChildren();}};
+ return {load,render(){render();renderConfirmation();if(teacher.options[0])teacher.options[0].textContent=bt('Zgjidhni mësimdhënësin');feedback.textContent=bt(feedback.textContent);},dispose(){disposed=true;generation++;loadGeneration++;stops.forEach(stop=>stop());lessonCache.clear();calendar.destroy();confirmation=null;if($('class-change-dialog').open)$('class-change-dialog').close();list.replaceChildren();}};
 }
