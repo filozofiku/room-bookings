@@ -29,9 +29,10 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
     if(!cancelled && lesson.keys.some(key=>occupancy.data()?.bookings?.[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
     const released=new Set(day.releasedKeys||[]);
     const by=lesson.teacherIds.find(id=>teacherIds.includes(id))||lesson.teacherIds[0];
+    const notifyOthers=elevated||lesson.teacherIds.some(id=>!teacherIds.includes(id));
     if(cancelled){
-      cancelledClasses[classId]={by,at:serverTimestamp(),class:lesson.publicInfo,reason:reason.trim(),...(elevated?{notificationId:noticeRef.id}:{})};
-      if(elevated)tx.set(noticeRef,{kind:'teacher-cancelled',source:'regular',entityId:classId,
+      cancelledClasses[classId]={by,at:serverTimestamp(),class:lesson.publicInfo,reason:reason.trim(),...(notifyOthers?{notificationId:noticeRef.id}:{})};
+      if(notifyOthers)tx.set(noticeRef,{kind:'teacher-cancelled',source:'regular',entityId:classId,
         booking:{title:lesson.publicInfo.subject,date,roomId:lesson.roomId,periodIds:lesson.periodIds,teacherIds:lesson.teacherIds,ownerUid:user.uid},
         actorUid:user.uid,actorName:profile.data().bookingName||user.displayName||'Mësimdhënës',reason:reason.trim(),createdAt:serverTimestamp(),status:'pending'});
       lesson.keys.forEach(key=>released.add(key));

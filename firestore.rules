@@ -278,7 +278,7 @@ service cloud.firestore {
         return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId']) &&
           entry.reason is string && entry.reason.trim().size() > 0 && entry.reason.size() <= 500 &&
           entry.by == actor && entry.at == request.time && entry.class == lesson.publicInfo &&
-          (!elevated() || regularNoticeRecorded(entry.notificationId));
+          ((!elevated() && get(userPath()).data.get('teacherIds',[]).hasAll(lesson.teacherIds)) || regularNoticeRecorded(entry.notificationId));
       }
       function regularNoticeRecorded(id) {
         let notice=getAfter(/databases/$(database)/documents/teacherNotifications/$(id)).data;
@@ -342,7 +342,7 @@ service cloud.firestore {
       allow update: if validReservationEdit();
       allow delete: if approved() && controls().bookingOpen == true &&
         activityRecorded(reservationId,'__cancelled') &&
-        (!elevated() || teacherNoticeRecorded(reservationId,resource.data,'cancelled')) &&
+        teacherNoticeRecorded(reservationId,resource.data,'cancelled') &&
         mayCancel(resource.data) && studentChangeRecorded(reservationId,'__cancel') && cancellationRecorded(reservationId, resource.data) &&
         controls().slotStorage == 'resources-v2' &&
         (resources(resource.data).size() == 0 || occupancyWritten(reservationId, resource.data)) &&
@@ -548,8 +548,8 @@ service cloud.firestore {
           (d.kind == 'teacher-created' ?
             (id == d.entityId + '__created' && !exists(path) && d.booking == getAfter(path).data &&
               d.actorUid == d.booking.ownerUid && d.actorName == d.booking.creatorName && d.reason == '' && mayCreate(d.entityId,d.booking)) :
-            (id == d.entityId + '__cancelled' && elevated() && d.actorUid == request.auth.uid &&
-              d.booking == get(path).data && !existsAfter(path) && d.actorName == bookingName() &&
+            (id == d.entityId + '__cancelled' && d.actorUid == request.auth.uid &&
+              d.booking == get(path).data && mayCancel(d.booking) && !existsAfter(path) && d.actorName == bookingName() &&
               (d.booking.ownerUid == request.auth.uid || d.reason == getAfter(/databases/$(database)/documents/cancellationNotifications/$(d.entityId)).data.reason)));
       }
       function regularNotice(d) {
@@ -557,7 +557,9 @@ service cloud.firestore {
         let lesson=get(/databases/$(database)/documents/regularClasses/$(d.entityId)).data;
         let day=getAfter(path).data;
         let entry=day.cancelledClasses[d.entityId];
-        return d.source == 'regular' && d.kind == 'teacher-cancelled' && elevated() && d.actorUid == request.auth.uid && d.actorName == bookingName() &&
+        return d.source == 'regular' && d.kind == 'teacher-cancelled' &&
+          (elevated() || lesson.teacherIds.hasAny(get(userPath()).data.get('teacherIds',[]))) &&
+          d.actorUid == request.auth.uid && d.actorName == bookingName() &&
           !(d.entityId in get(path).data.get('cancelledClasses',{})) &&
           day.classChangeAt == request.time && day.changedClassId == d.entityId && entry.notificationId == id &&
           d.reason == entry.reason && d.booking == {

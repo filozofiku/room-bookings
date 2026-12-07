@@ -21,7 +21,7 @@ test('resource reservations: atomic publication, optional resources, conflicts, 
  const manager=env.authenticatedContext('manager',{name:'Manager'}).firestore();
  const seed=async(path,data)=>env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),data));
  const create=async(id,override={},options={})=>{
-  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created')));
+  await env.withSecurityRulesDisabled(async ctx=>{await deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created'));await deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__cancelled'));});
   return runTransaction(options.db||db,async tx=>{
    const context=options.db||db, d={...base,...override}, ref=doc(context,'eventDays',date);
    const snap=await tx.get(ref), bookings=snap.exists()?{...snap.data().bookings}:{};
@@ -39,7 +39,7 @@ test('resource reservations: atomic publication, optional resources, conflicts, 
    const bookings=snap.exists()?{...snap.data().bookings}:{}, keys=slotKeys(booking.data());
    keys.forEach(key=>delete bookings[key]);
    if (context===manager && options.notification!==false) tx.set(doc(context,'cancellationNotifications',id),{booking:booking.data(),reason:options.reason ?? 'Anulim për nevoja të fakultetit.',cancelledBy:'manager',createdAt:serverTimestamp(),status:'pending',...options.notice});
-   if(context===manager&&booking.data().teacherIds?.length)tx.set(doc(context,'teacherNotifications',id+'__cancelled'),{kind:'teacher-cancelled',source:'reservation',entityId:id,booking:booking.data(),actorUid:'manager',actorName:'Manager',reason:options.reason??'Anulim për nevoja të fakultetit.',createdAt:serverTimestamp(),status:'pending'});
+   if(booking.data().teacherIds?.length)tx.set(doc(context,'teacherNotifications',id+'__cancelled'),{kind:'teacher-cancelled',source:'reservation',entityId:id,booking:booking.data(),actorUid:context===manager?'manager':'teacher',actorName:context===manager?'Manager':'Teacher',reason:options.reason??'Anulim për nevoja të fakultetit.',createdAt:serverTimestamp(),status:'pending'});
    tx.delete(doc(context,'reservations',id));
    if(options.publish!==false)tx.delete(doc(context,'publicBookings',id));
    if(keys.length && options.locks!==false)tx.set(ref,{bookings,changedReservationId:id});

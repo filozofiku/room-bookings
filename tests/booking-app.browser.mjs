@@ -197,6 +197,8 @@ await page.locator('#my-reservations .slot').filter({hasText:'Seminar'}).getByRo
 await page.locator('#cancel-dialog button[value="cancel"]').click();
 await page.waitForFunction(()=>document.getElementById('message').textContent.includes('u anulua'));
 assert.equal(await page.evaluate(()=>window.testStore.has('reservations/new')),false);
+assert.equal(await page.evaluate(()=>window.testStore.get('teacherNotifications/new__cancelled')?.actorUid),'teacher');
+assert.equal(await page.evaluate(()=>window.testStore.get('teacherNotifications/new__cancelled')?.kind),'teacher-cancelled');
 // Optional resources, metadata, and exact conflict messages.
 for(const kind of ['groups','teachers'])await page.locator(`#${kind} input`).first().uncheck();
 assert.deepEqual(await page.locator('#event-type option').allTextContents(),['Zëvendësim i mësimit','Konferencë','Panel','Mbrojtje publike','Mbledhje','Tryezë','Diskutim','Punëtori','Ligjëratë e ftuar','Ceremoni','Kolokium','Ekspozitë']);

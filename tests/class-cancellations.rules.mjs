@@ -38,8 +38,8 @@ test('only linked teachers cancel dated classes; all resources are released and 
  }
  async function removeBooking(id){
   const ref=doc(teacher,'reservations',id),row=(await getDoc(ref)).data(),dayRef=doc(teacher,'eventDays',row.date),locks={...(await getDoc(dayRef)).data().bookings};slotKeys(row).forEach(key=>delete locks[key]);
-  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created')));
-  const batch=writeBatch(teacher);batch.delete(ref);batch.delete(doc(teacher,'publicBookings',id));batch.set(dayRef,{bookings:locks,changedReservationId:id});await batch.commit();
+  await env.withSecurityRulesDisabled(async ctx=>{await deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created'));await deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__cancelled'));});
+  const batch=writeBatch(teacher);if(row.teacherIds.length)batch.set(doc(teacher,'teacherNotifications',id+'__cancelled'),{kind:'teacher-cancelled',source:'reservation',entityId:id,booking:row,actorUid:'teacher',actorName:'Teacher',reason:'',createdAt:serverTimestamp(),status:'pending'});batch.delete(ref);batch.delete(doc(teacher,'publicBookings',id));batch.set(dayRef,{bookings:locks,changedReservationId:id});await batch.commit();
  }
  try{
   await seed('users/teacher',{active:true,role:'teacher',teacherIds:['t1']});await seed('users/other',{active:true,role:'teacher',teacherIds:['t2']});await seed('users/manager',{active:true,role:'admin',canCancelAll:true});

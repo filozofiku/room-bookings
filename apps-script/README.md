@@ -87,7 +87,11 @@ A failed record is not automatically reset during migration.
 ### Teacher notifications
 
 `teacherNotifications` covers reservations made with another teacher selected and
-cancellations by elevated users, including dated regular teaching cancellations.
+cancellations by authorized users, including dated regular teaching cancellations.
+Ordinary reservation creators also notify the other selected teachers when they
+cancel. A linked teacher cancelling a shared regular class notifies their
+co-teachers. The acting teacher is excluded in every case; elevated permissions
+are not required for these notifications. Cancellation permissions are unchanged.
 It also covers confirmed reservation edits by the creator or an elevated user.
 Modification notices name the editor and show the previous and new room and other
 changed details. Teachers removed from a reservation are included. Superseded or

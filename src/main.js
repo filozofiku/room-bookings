@@ -896,7 +896,7 @@ async function cancelReservation(id, reason = '') {
     slotKeys(booking).forEach(p => delete locks[p]);
     if (slotKeys(booking).length) tx.set(occupancyRef, {bookings:locks, changedReservationId:id});
     if (otherOwner) tx.set(doc(db,'cancellationNotifications',id), {booking,reason:reason.trim(),cancelledBy:currentUser.uid,cancellerName:currentUser.displayName||'Mësimdhënës',createdAt:serverTimestamp(),status:'pending'});
-    if(canCancelAll)notifyTeachers(tx,db,id,booking,currentUser.uid,'cancelled',reason.trim(),currentUser.displayName);
+    notifyTeachers(tx,db,id,booking,currentUser.uid,'cancelled',reason.trim(),currentUser.displayName);
     const recipients=booking.studentEmails??students.data()?.recipients??[];
     if(recipients.length)tx.set(doc(db,'studentChangeNotifications',`${id}__cancel`),{reservationId:id,booking,recipients,kind:'students',eventAction:'cancelled',reason:reason.trim(),status:'pending',createdAt:serverTimestamp()});
     tx.delete(reservationRef);
