@@ -4,7 +4,8 @@ import {requestSubmittedEmail,REQUEST_REVIEWER_EMAIL} from './request-submitted-
 import {requestDecisionEmail} from './request-decision-email.js';
 import {modificationEmail} from './modification-email.js';
 import {createHash} from 'node:crypto';
-export function cancellationEmail(booking, reason, periods, roomName) {
+import {deliverTeacherNotification} from './teacher-notification.js';
+export function cancellationEmail(booking, reason, periods, roomName,actorName='administratori') {
   const selected = booking.periodIds.map(id=>periods.find(p=>p.id===id));
   if (!selected.length || selected.some(p=>!p)) throw Error('missing-periods');
   selected.sort((a,b)=>a.start.localeCompare(b.start));
@@ -12,7 +13,7 @@ export function cancellationEmail(booking, reason, periods, roomName) {
     subject:'Njoftim për anulimin e rezervimit',
     text:[
       'Përshëndetje,', '',
-      'Ju njoftojmë se rezervimi juaj është anuluar nga administratori.', '',
+      `Ju njoftojmë se rezervimi juaj është anuluar nga ${actorName}.`, '',
       `Aktiviteti: ${booking.title}`,
       `Data: ${emailDate(booking.date)}`,
       `Ora: ${selected[0].start}–${selected.at(-1).end}`,
@@ -46,6 +47,9 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     tx.update(ref,patch);
   });
   try {
+    if(['teacher-created','teacher-cancelled'].includes(work.kind)){
+      await deliverTeacherNotification(ref,work,{db,send,now,timestamp},finish);return;
+    }
     const owner=work.kind==='students'?{email:'students'}:work.kind==='request-submitted'?{email:REQUEST_REVIEWER_EMAIL}:await auth.getUser(work.booking.ownerUid);
     if(!owner.email) throw Object.assign(Error('missing-recipient'),{code:'missing-recipient'});
     const [periods,room]=await Promise.all([
@@ -94,7 +98,10 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     }else if(work.before){
       const [rooms,catalog]=await Promise.all([db.collection('rooms').get(),db.doc('resourceCatalog/current').get()]);
       content=modificationEmail(work,periods.docs.map(p=>({id:p.id,...p.data()})),rooms.docs.map(r=>({id:r.id,...r.data()})),catalog.data()||{});
-    }else content=cancellationEmail(work.booking,work.reason,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
+    }else {
+      const actor=work.cancelledBy?(await db.doc(`users/${work.cancelledBy}`).get()).data():null;
+      content=cancellationEmail(work.booking,work.reason,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name,work.cancellerName||actor?.bookingName||actor?.displayName||actor?.email||'administratori');
+    }
     if(work.kind==='request-submitted'&&(await ref.get()).data()?.withdrawnAt){await finish({status:'skipped'});return;}
     await send({to:owner.email,...content,messageId:`<${work.kind==='request-submitted'?'request-submitted':work.outcome?'request-decision':work.before?'modification':'cancellation'}-${createHash('sha256').update(ref.id).digest('hex')}@filozofiku.github.io>`});
     await finish({status:'sent',sentAt:timestamp(now())});

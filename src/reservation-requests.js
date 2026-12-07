@@ -3,6 +3,7 @@ import {slotKeys,conflictMessage,needsReapproval} from './booking-resources.js';
 import {BookingError} from './booking-ui.js';
 import {applyReservationEdit} from './update-reservation.js';
 import {recordActivity} from './activity-events.js';
+import {notifyTeachers} from './teacher-notifications.js';
 export {SPECIAL_ROOMS,isSpecialRoom,needsReapproval} from './booking-resources.js';
 export async function submitReservationRequest(db,data,user,studentEmails=[]){
  const ref=doc(collection(db,'reservationRequests'));
@@ -48,6 +49,7 @@ export async function decideReservationRequest(db,id,outcome,reason,user){
    if(conflict)throw new BookingError(conflict);
    const booking={...data,createdAt:serverTimestamp()}, {ownerUid,studentEmails,...published}=booking;
    tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
+   notifyTeachers(tx,db,id,booking,booking.ownerUid,'created');
    recordActivity(tx,db,'created',id,booking,user,{method:'approved'});
    const keys=slotKeys(data);keys.forEach(key=>locks[key]=id);
    if(keys.length)tx.set(occupancyRef,{bookings:locks,changedReservationId:id});

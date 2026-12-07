@@ -5,6 +5,7 @@ const reportsView=requestedSection==='reports';
 const classesView=requestedSection==='class-cancellations';
 import {isReplacement,requiresPrivateVisibility,timetableCourses,coursesForGroups,validReplacementDate} from './replacement-courses.js';
 import {recordActivity} from './activity-events.js';
+import {notifyTeachers} from './teacher-notifications.js';
 import {parseStudentEmails} from './student-emails.js';
 import {loadEmailDeliveries,deliveryLabel,retryEmail} from './email-delivery.js';
 import {calendarActions,calendarInstant} from './calendar-export.js';
@@ -415,7 +416,7 @@ async function applyMakeupLink(profile){
   const [lessonSnap,daySnap]=await Promise.all([getDoc(doc(db,'regularClasses',id)),getDoc(doc(db,'calendarDays',original))]);
   if(currentUser?.uid!==makeupUser)return;
   const lesson=lessonSnap.data();
-  if(!lesson||!lesson.teacherIds.some(id=>profile.teacherIds?.includes(id))||!daySnap.data()?.cancelledClasses?.[id])throw new BookingError('Kjo orë nuk është e anuluar ose nuk i përket mësimit tuaj.');
+  if(!lesson||(!canCancelAll&&!lesson.teacherIds.some(id=>profile.teacherIds?.includes(id)))||!daySnap.data()?.cancelledClasses?.[id])throw new BookingError('Kjo orë nuk është e anuluar ose nuk i përket mësimit tuaj.');
   const tag=String(lesson.tag||lesson.publicInfo?.tag||'').toLowerCase();
   const course=coursesForGroups(courses,lesson.groupIds).find(course=>course.title===lesson.subject);
   const room=restrictedMakeupRoom({...lesson,eventType:'Zëvendësim i mësimit'},canCancelAll)?'':lesson.roomId;
@@ -846,6 +847,7 @@ async function createReservation(event) {
       const conflict = conflictMessage(data, locks, weeklySnap?.exists() ? weeklySnap.data().busyKeys : [],day.releasedKeys||[]);
       if (conflict) throw new BookingError(conflict);
       tx.set(reservationRef, {...data, ownerUid, createdAt:serverTimestamp()});
+      notifyTeachers(tx,db,reservationRef.id,{...data,ownerUid,createdAt:serverTimestamp()},ownerUid,'created');
       recordActivity(tx,db,'created',reservationRef.id,{...data,ownerUid},currentUser,{method:'direct'});
       const {studentEmails:privateEmails,...publicData}=data;
       tx.set(publicRef, {...publicData, createdAt:serverTimestamp()});
@@ -893,7 +895,8 @@ async function cancelReservation(id, reason = '') {
     if (slotKeys(booking).some(p => locks[p] !== id)) throw new BookingError(bt('Të dhënat e rezervimit nuk përputhen. Kontaktoni administratorin.'));
     slotKeys(booking).forEach(p => delete locks[p]);
     if (slotKeys(booking).length) tx.set(occupancyRef, {bookings:locks, changedReservationId:id});
-    if (otherOwner) tx.set(doc(db,'cancellationNotifications',id), {booking,reason:reason.trim(),cancelledBy:currentUser.uid,createdAt:serverTimestamp(),status:'pending'});
+    if (otherOwner) tx.set(doc(db,'cancellationNotifications',id), {booking,reason:reason.trim(),cancelledBy:currentUser.uid,cancellerName:currentUser.displayName||'Mësimdhënës',createdAt:serverTimestamp(),status:'pending'});
+    if(canCancelAll)notifyTeachers(tx,db,id,booking,currentUser.uid,'cancelled',reason.trim(),currentUser.displayName);
     const recipients=booking.studentEmails??students.data()?.recipients??[];
     if(recipients.length)tx.set(doc(db,'studentChangeNotifications',`${id}__cancel`),{reservationId:id,booking,recipients,kind:'students',eventAction:'cancelled',reason:reason.trim(),status:'pending',createdAt:serverTimestamp()});
     tx.delete(reservationRef);

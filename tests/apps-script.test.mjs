@@ -21,7 +21,7 @@ function fixture({quota=100,email='zzha.filozofik@uni-pr.edu',enabled=true,now='
    if(failures.has(suffix))return response({error:{status:failures.get(suffix)}},429);
    if(suffix===':runQuery'){
     const q=body.structuredQuery,name=q.from[0].collectionId,f=q.where.fieldFilter,val=decode(f.value);
-    return response([...records.keys()].filter(p=>p.startsWith(name+'/')).filter(p=>f.op==='IN'?val.includes(records.get(p)[f.field.fieldPath]):f.op==='EQUAL'?records.get(p)[f.field.fieldPath]===val:records.get(p)[f.field.fieldPath]>=val).slice(0,q.limit||10000).map(p=>({document:raw(p)})));
+    return response([...records.keys()].filter(p=>p.startsWith(name+'/')).filter(p=>f.op==='IN'?val.includes(records.get(p)[f.field.fieldPath]):f.op==='EQUAL'?records.get(p)[f.field.fieldPath]===val:f.op==='ARRAY_CONTAINS'?records.get(p)[f.field.fieldPath]?.includes(val):records.get(p)[f.field.fieldPath]>=val).slice(0,q.limit||10000).map(p=>({document:raw(p)})));
    }
    if(suffix===':commit'){
     const w=body.writes[0],path=w.update.name.split('/documents/')[1];
@@ -99,4 +99,15 @@ test('database exhaustion inside a delivery stops all further automatic requests
 test('the persistent daily budget defers work before any database request or mail send',async()=>{
  const f=fixture({now:'2026-11-16T08:00Z'});f.props.set('FIRESTORE_BUDGET_V1',JSON.stringify({day:'2026-11-16',reads:6000,writes:0}));
  const report=await f.context.runEmailWorker();assert.equal(report.databaseBudgetReached,true);assert.equal(f.calls.length,0);assert.equal(f.sent.length,0);
+});
+
+test('Apps Script resolves linked teachers and sends named notifications once',async()=>{
+ const f=fixture({now:'2026-12-08T09:00:00Z'}),booking={...f.booking,date:'2026-12-08',teacherIds:['t1']};
+ f.records.set('users/teacher',{role:'teacher',teacherIds:['t1'],email:'teacher@uni-pr.edu'});
+ f.records.set('publicBookings/event',booking);
+ f.records.set('teacherNotifications/event__created',{kind:'teacher-created',source:'reservation',entityId:'event',actorUid:'owner',actorName:'Original Reserver',booking,reason:'',status:'pending'});
+ await f.context.runEmailWorker();
+ const teacherMail=f.sent.filter(m=>m.to==='teacher@uni-pr.edu');assert.equal(teacherMail.length,1);assert.match(teacherMail[0].body,/Original Reserver ka bërë një rezervim/);
+ assert.equal(f.records.get('teacherNotifications/event__created').status,'sent');
+ f.setNow('2026-12-08T09:06:00Z');await f.context.runEmailWorker();assert.equal(f.sent.filter(m=>m.to==='teacher@uni-pr.edu').length,1);
 });

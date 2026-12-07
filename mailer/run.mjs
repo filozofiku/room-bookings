@@ -22,7 +22,8 @@ const decisions=await db.pending('requestDecisions');
 const requests=await db.pending('requestNotifications');
 const students=await db.pending('studentNotifications');
 const studentChanges=await db.pending('studentChangeNotifications');
-const queue=[...studentChanges,...students,...cancellations,...modifications,...decisions,...requests];
+const teachers=await db.pending('teacherNotifications');
+const queue=[...studentChanges,...students,...cancellations,...modifications,...decisions,...requests,...teachers];
 console.log(`Pending reservation notifications: ${queue.length} (${modifications.length} modifications, ${decisions.length} request decisions, ${requests.length} new requests)`);
 let publicWork=null;
 if((process.env.PUBLIC_EVENT_EMAIL_ENABLED==='true' || mode==='check-public')){

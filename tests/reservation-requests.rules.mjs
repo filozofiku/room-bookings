@@ -25,7 +25,9 @@ test('special rooms require private requests and atomic elevated decisions',asyn
   return batch.commit();
  };
  const create=async(db,id,data=base)=>{
+  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created')));
   const batch=writeBatch(db),booking={...data,createdAt:serverTimestamp()}, {ownerUid,...published}=booking;
+  if(booking.teacherIds.length)batch.set(doc(db,'teacherNotifications',id+'__created'),{kind:'teacher-created',source:'reservation',entityId:id,booking,actorUid:booking.ownerUid,actorName:booking.creatorName,reason:'',createdAt:serverTimestamp(),status:'pending'});
   batch.set(doc(db,'reservations',id),booking);batch.set(doc(db,'publicBookings',id),published);
   if(slotKeys(booking).length)batch.set(doc(db,'eventDays',date),{bookings:Object.fromEntries(slotKeys(booking).map(k=>[k,id])),changedReservationId:id});
   return batch.commit();
@@ -37,6 +39,7 @@ test('special rooms require private requests and atomic elevated decisions',asyn
   if(options.decision!==false)batch.set(doc(db,'requestDecisions',id),{booking:data,outcome,status:'pending',reason:'Arsyeja e vendimit',decidedBy:db===manager?'manager':'owner',deciderName:db===manager?'Manager':'Owner',createdAt:serverTimestamp(),...options.decision});
   if(outcome==='approved'&&options.reserve!==false){
    const booking={...data,createdAt:serverTimestamp(),...options.booking},{ownerUid,...published}=booking;
+   if(booking.teacherIds.length)batch.set(doc(db,'teacherNotifications',id+'__created'),{kind:'teacher-created',source:'reservation',entityId:id,booking,actorUid:booking.ownerUid,actorName:booking.creatorName,reason:'',createdAt:serverTimestamp(),status:'pending'});
    batch.set(doc(db,'reservations',id),booking);
    if(options.publish!==false)batch.set(doc(db,'publicBookings',id),published);
    if(options.locks!==false && slotKeys(booking).length)batch.set(doc(db,'eventDays',date),{bookings:Object.fromEntries(slotKeys(booking).map(k=>[k,id])),changedReservationId:id});
@@ -60,7 +63,7 @@ test('special rooms require private requests and atomic elevated decisions',asyn
    await assertFails(create(owner,'makeup-bypass',{...makeup,roomId}));
    await assertSucceeds(create(manager,'manager-makeup',{...makeup,roomId,ownerUid:'manager',creatorName:'Manager'}));
    await env.withSecurityRulesDisabled(async ctx=>{
-    await deleteDoc(doc(ctx.firestore(),'reservations/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'publicBookings/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'eventDays',date));
+    await deleteDoc(doc(ctx.firestore(),'teacherNotifications/manager-makeup__created'));await deleteDoc(doc(ctx.firestore(),'reservations/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'publicBookings/manager-makeup'));await deleteDoc(doc(ctx.firestore(),'eventDays',date));
    });
   }
   await seed('users/owner',{active:true,role:'admin',canCancelAll:false,requiresApproval:true});

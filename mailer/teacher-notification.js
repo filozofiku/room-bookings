@@ -1,0 +1,62 @@
+import {createHash} from 'node:crypto';
+import {emailDate} from './email-format.js';
+
+export function teacherEmail(work,actorName,periods,roomName){
+  const slots=work.booking.periodIds.map(id=>periods.find(p=>p.id===id)).sort((a,b)=>(a?.start||'').localeCompare(b?.start||''));
+  if(!slots.length||slots.some(p=>!p))throw Error('missing-periods');
+  const cancelled=work.kind==='teacher-cancelled';
+  return {subject:cancelled?'Njoftim për anulimin e aktivitetit tuaj':'Njoftim për rezervimin e aktivitetit tuaj',text:[
+    'Përshëndetje,','',
+    cancelled?`Aktiviteti juaj është anuluar nga ${actorName}.`:`${actorName} ka bërë një rezervim duke ju zgjedhur si mësimdhënës.`,'',
+    `Aktiviteti: ${work.booking.title}`,`Data: ${emailDate(work.booking.date)}`,
+    `Ora: ${slots[0].start}–${slots.at(-1).end}`,
+    ...(work.booking.roomId?[`Salla: ${roomName||work.booking.roomId}`]:[]),
+    ...(work.booking.location?[`Lokacioni: ${work.booking.location}`]:[]),
+    ...(work.booking.onlineUrl?[`Linku i ngjarjes online: ${work.booking.onlineUrl}`]:[]),
+    ...(cancelled&&work.reason?['','Arsyeja e anulimit:',work.reason]:[]),'',
+    'Fakulteti Filozofik · Universiteti i Prishtinës','',
+    'Ky është një njoftim automatik. Ju lutemi, mos iu përgjigjni këtij emaili, sepse përgjigjet nuk do të lexohen.'
+  ].join('\n')};
+}
+
+export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp},finish){
+  const current=async()=>{
+    if(work.source==='regular')return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId===ref.id;
+    return work.kind==='teacher-created'?!!(await db.doc(`publicBookings/${work.entityId}`).get()).data():true;
+  };
+  if(!await current()){await finish({status:'skipped'});return;}
+  const actor=(await db.doc(`users/${work.actorUid}`).get()).data()||{};
+  const actorName=work.actorName||actor.bookingName||actor.displayName||actor.email||'përdoruesi i autorizuar';
+  // Existing owner cancellation notices already cover the booking creator.
+  const owner=work.kind==='teacher-cancelled'&&work.source==='reservation'&&work.booking.ownerUid!==work.actorUid?
+    (await db.doc(`users/${work.booking.ownerUid}`).get()).data():null;
+  const skipEmails=new Set([actor.email,owner?.email].filter(Boolean).map(email=>email.toLowerCase()));
+  const recipients=new Set();let missing=false;
+  for(const id of [...new Set(work.booking.teacherIds)]){
+    if(actor.teacherIds?.includes(id))continue;
+    const accounts=await db.collection('users').where('teacherIds','array-contains',id).get();
+    let found=false;
+    for(const snapshot of accounts.docs){
+      const account=snapshot.data();
+      if(!account.email||!['teacher','admin'].includes(account.role))continue;
+      found=true;
+      const email=account.email.toLowerCase();
+      if(snapshot.id!==work.actorUid&&!(owner&&snapshot.id===work.booking.ownerUid)&&!skipEmails.has(email))recipients.add(email);
+    }
+    if(!found)missing=true;
+  }
+  const delivered=[...(work.sentRecipients||[])],recipientSentAt={...(work.recipientSentAt||{})};
+  if(recipients.size){
+    const [periods,room]=await Promise.all([db.collection('periods').get(),work.booking.roomId?db.doc(`rooms/${work.booking.roomId}`).get():null]);
+    const content=teacherEmail(work,actorName,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
+    for(const recipient of recipients){
+      if(delivered.includes(recipient))continue;
+      if(!await current()){await finish({status:'skipped'});return;}
+      await send({to:recipient,...content,messageId:`<teacher-${createHash('sha256').update(ref.id+':'+recipient).digest('hex')}@filozofiku.github.io>`});
+      delivered.push(recipient);recipientSentAt[recipient]=timestamp(now());
+      await finish({sentRecipients:[...delivered],recipientSentAt:{...recipientSentAt},leaseUntil:timestamp(now()+300000)});
+    }
+  }
+  if(missing)throw Object.assign(Error('missing-teacher-recipient'),{code:'missing-teacher-recipient'});
+  await finish(delivered.length?{status:'sent',sentAt:timestamp(now())}:{status:'skipped'});
+}

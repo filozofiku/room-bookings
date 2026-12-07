@@ -1,4 +1,4 @@
-import {doc,runTransaction,serverTimestamp} from 'firebase/firestore';
+import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {BookingError} from './booking-ui.js';
 
 export function classCancellationReasonError(reason){
@@ -8,6 +8,7 @@ export function classCancellationReasonError(reason){
 }
 
 export async function setClassCancelled(db,classId,date,cancelled,user,reason=''){
+  const noticeRef=doc(collection(db,'teacherNotifications'));
   if(cancelled){
     const error=classCancellationReasonError(reason);
     if(error)throw new BookingError(error);
@@ -19,19 +20,24 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
       tx.get(doc(db,'regularClasses',classId)),tx.get(dayRef),tx.get(doc(db,'eventDays',date))
     ]);
     const teacherIds=profile.data()?.teacherIds||[],lesson=regular.data(),day=daySnap.data();
-    if(!profile.data()?.active || !['teacher','admin'].includes(profile.data()?.role) || !lesson?.teacherIds.some(id=>teacherIds.includes(id)))throw new BookingError('Mund të ndryshoni vetëm mësimin tuaj.');
+    const elevated=profile.data()?.canCancelAll===true;
+    if(!profile.data()?.active || !['teacher','admin'].includes(profile.data()?.role) || !lesson || (!elevated&&!lesson.teacherIds.some(id=>teacherIds.includes(id))))throw new BookingError('Mund të ndryshoni vetëm mësimin tuaj.');
     if(!control.data()?.bookingOpen)throw new BookingError('Rezervimet janë pezulluar.');
     if(!day?.fetActive || String(day.weekday)!==lesson.weekday || date<control.data().startDate || date>control.data().endDate)throw new BookingError('Kjo orë mësimore nuk është e planifikuar për datën e zgjedhur.');
     const cancelledClasses={...day.cancelledClasses};
     if(Boolean(cancelledClasses[classId])===cancelled)return;
     if(!cancelled && lesson.keys.some(key=>occupancy.data()?.bookings?.[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
     const released=new Set(day.releasedKeys||[]);
+    const by=lesson.teacherIds.find(id=>teacherIds.includes(id))||lesson.teacherIds[0];
     if(cancelled){
-      cancelledClasses[classId]={by:lesson.teacherIds.find(id=>teacherIds.includes(id)),at:serverTimestamp(),class:lesson.publicInfo,reason:reason.trim()};
+      cancelledClasses[classId]={by,at:serverTimestamp(),class:lesson.publicInfo,reason:reason.trim(),...(elevated?{notificationId:noticeRef.id}:{})};
+      if(elevated)tx.set(noticeRef,{kind:'teacher-cancelled',source:'regular',entityId:classId,
+        booking:{title:lesson.publicInfo.subject,date,roomId:lesson.roomId,periodIds:lesson.periodIds,teacherIds:lesson.teacherIds,ownerUid:user.uid},
+        actorUid:user.uid,actorName:profile.data().bookingName||user.displayName||'Mësimdhënës',reason:reason.trim(),createdAt:serverTimestamp(),status:'pending'});
       lesson.keys.forEach(key=>released.add(key));
     }else{
       delete cancelledClasses[classId];lesson.keys.forEach(key=>released.delete(key));
     }
-    tx.update(dayRef,{cancelledClasses,releasedKeys:[...released].sort(),changedClassId:classId,classChangeBy:lesson.teacherIds.find(id=>teacherIds.includes(id)),classChangeAt:serverTimestamp()});
+    tx.update(dayRef,{cancelledClasses,releasedKeys:[...released].sort(),changedClassId:classId,classChangeBy:by,classChangeAt:serverTimestamp()});
   });
 }

@@ -31,6 +31,9 @@ test('recipient is resolved from the owner UID, successful duplicates are suppre
  assert.equal(sent.length,1);assert.equal(sent[0].to,'owner@example.test');assert.equal(f.data().status,'sent');
  assert.match(sent[0].messageId,/^<cancellation-[a-f0-9]{64}@filozofiku.github.io>$/);
 });
+test('owner cancellation email names the elevated user recorded with the cancellation',async()=>{
+ const sent=[],f=fixture(async mail=>sent.push(mail));f.set({cancellerName:'Arta Manager'});await f.run();assert.match(sent[0].text,/anuluar nga Arta Manager/);
+});
 test('concurrent events cannot send twice',async()=>{
  let release;const sent=[];const gate=new Promise(r=>release=r);
  const f=fixture(async mail=>{sent.push(mail);await gate});

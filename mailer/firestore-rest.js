@@ -35,7 +35,12 @@ export function firestoreRest(project, token, request = fetch, origin = 'https:/
   };
   const db={
     doc:path=>({path,id:path.split('/').at(-1),get:()=>read(path)}),
-    collection:path=>({get:async()=>{
+    collection:path=>({where:(field,operator,value)=>({get:async()=>{
+      if(path!=='users'||field!=='teacherIds'||operator!=='array-contains')throw Error('unsupported-worker-query');
+      const rows=await call(':runQuery','POST',{structuredQuery:{from:[{collectionId:path}],where:{fieldFilter:{field:{fieldPath:field},op:'ARRAY_CONTAINS',value:encode(value)}},limit:100}});
+      if(rows.filter(r=>r.document).length>=100)throw Error('teacher-account-query-limit');
+      return {docs:rows.filter(r=>r.document).map(r=>snapshot(r.document))};
+    }}),get:async()=>{
       const docs=[];let pageToken='';
       do{const data=await call('/'+path+'?pageSize=100'+(pageToken?'&pageToken='+encodeURIComponent(pageToken):''));docs.push(...(data.documents||[]).map(snapshot));pageToken=data.nextPageToken;}while(pageToken);
       return {docs};

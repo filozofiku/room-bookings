@@ -49,7 +49,7 @@ export async function run(checkOnly=false){
   const initialPublic=Date.now()>=window.dueAt&&props.getProperty('PUBLIC_DONE_WEEK')!==window.start;
   if(!scanQueues&&!initialPublic)return {idle:true};
   const db=await database(budget.request);
-  const queues=['requestNotifications','requestDecisions','studentChangeNotifications','studentNotifications','cancellationNotifications','modificationNotifications'];
+  const queues=['requestNotifications','requestDecisions','studentChangeNotifications','studentNotifications','cancellationNotifications','modificationNotifications','teacherNotifications'];
   const queue=[];if(scanQueues)for(const name of queues)queue.push(...await db.pending(name));report.pending=queue.length;
   let retries=[];
   if(scanQueues&&!initialPublic)for(const ref of await db.pending('publicEventDeliveries')){

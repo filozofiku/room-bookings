@@ -4,13 +4,13 @@ const auth=`export class GoogleAuthProvider{setCustomParameters(){}};export cons
 const firestore=`
 const info={subject:'Course',start:'08:00',end:'08:30',room:'Room 1',teachers:['Teacher'],groups:['Group 1 Automatic Subgroup']};
 const lesson={weekday:'4',roomId:'r1',groupIds:['g1'],teacherIds:['t1'],periodIds:['p01','p02'],publicInfo:info,keys:['r1__p01','r1__p02','g1__p01','g1__p02','t1__p01','t1__p02']};
-const store=new Map([['users/owner',{active:true,role:'teacher',teacherIds:['t1']}],['users/other',{active:true,role:'teacher',teacherIds:['t2']}],['settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-11-23',endDate:'2026-12-06'}],['regularClasses/class-1',lesson],['regularClasses/class-2',{...lesson,teacherIds:['t2'],publicInfo:{...info,subject:'Other teacher course'}}],...Array.from({length:14},(_,i)=>{const d=new Date('2026-11-23T12:00Z');d.setUTCDate(d.getUTCDate()+i);return ['calendarDays/'+d.toISOString().slice(0,10),{bookingAllowed:true,fetActive:true,weekday:String(d.getUTCDay())}];})]);window.store=store;
+const store=new Map([['users/manager',{active:true,role:'teacher',canCancelAll:true,bookingName:'Manager'}],['resourceCatalog/current',{teachers:{t1:'Teacher',t2:'Other'}}],['users/owner',{active:true,role:'teacher',teacherIds:['t1']}],['users/other',{active:true,role:'teacher',teacherIds:['t2']}],['settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-11-23',endDate:'2026-12-06'}],['regularClasses/class-1',lesson],['regularClasses/class-2',{...lesson,teacherIds:['t2'],publicInfo:{...info,subject:'Other teacher course'}}],...Array.from({length:14},(_,i)=>{const d=new Date('2026-11-23T12:00Z');d.setUTCDate(d.getUTCDate()+i);return ['calendarDays/'+d.toISOString().slice(0,10),{bookingAllowed:true,fetActive:true,weekday:String(d.getUTCDay())}];})]);window.store=store;
 const listeners=[];window.listeners=listeners;
-export const doc=(db,...parts)=>({path:parts.join('/')});export const collection=(db,path)=>({path});export const where=(...args)=>args;export const query=(ref,...filters)=>({...ref,filters});export const serverTimestamp=()=>({seconds:123});
+let nextId=0;export const doc=(db,...parts)=>{const path=parts.length?parts.join('/'):db.path+'/notice-'+(++nextId);return {path,id:path.split('/').at(-1)};};export const collection=(db,path)=>({path});export const where=(...args)=>args;export const query=(ref,...filters)=>({...ref,filters});export const serverTimestamp=()=>({seconds:123});
 const snap=ref=>({id:ref.path.split('/').at(-1),metadata:{fromCache:false},exists:()=>store.has(ref.path),data:()=>store.get(ref.path)});
 export const getDoc=async ref=>snap(ref);export const getDocs=async ref=>({docs:[...store.keys()].filter(path=>path.startsWith(ref.path+'/')).map(path=>snap({path})).filter(doc=>(ref.filters||[]).every(([field,op,value])=>op==='array-contains'?doc.data()[field]?.includes(value):doc.data()[field]===value))});
 export const onSnapshot=(ref,options,next,error)=>{const listener={ref,next,stopped:false};listeners.push(listener);next(snap(ref));return()=>listener.stopped=true;};
-export const runTransaction=async(db,callback)=>{const writes=[];const result=await callback({get:getDoc,update:(ref,data)=>writes.push([ref,data])});for(const [ref,data] of writes){store.set(ref.path,{...store.get(ref.path),...data});for(const listener of listeners)if(!listener.stopped&&listener.ref.path===ref.path)listener.next(snap(ref));}return result;};
+export const runTransaction=async(db,callback)=>{const writes=[];const result=await callback({get:getDoc,set:(ref,data)=>writes.push([ref,data]),update:(ref,data)=>writes.push([ref,data])});for(const [ref,data] of writes){store.set(ref.path,{...store.get(ref.path),...data});for(const listener of listeners)if(!listener.stopped&&listener.ref.path===ref.path)listener.next(snap(ref));}return result;};
 `;
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 try{
@@ -26,7 +26,7 @@ try{
  await page.route('https://static.cloudflareinsights.com/**',route=>route.abort());
  await page.goto('https://classes.test/?section=class-cancellations');await page.waitForSelector('.regular-class-card');
  assert.equal(await page.locator('#app').isVisible(),false);assert.equal(await page.locator('#class-cancellations').isVisible(),true);
- assert.equal(await page.locator('.regular-class-card').count(),1);assert.match(await page.locator('#class-list').textContent(),/Course/);assert.doesNotMatch(await page.locator('#class-list').textContent(),/Other teacher course/);
+ assert.equal(await page.locator('#class-teacher-field').isVisible(),false);assert.equal(await page.locator('.regular-class-card').count(),1);assert.match(await page.locator('#class-list').textContent(),/Course/);assert.doesNotMatch(await page.locator('#class-list').textContent(),/Other teacher course/);
  assert.equal(await page.locator('[data-my-reservations] + [data-class-cancellations]').count(),1);
  await page.getByRole('button',{name:'Anuloni mësimin',exact:true}).click();assert.match(await page.locator('#class-change-summary').textContent(),/26 nëntor 2026/);await page.locator('#class-change-form button[value="back"]').click();
  assert.equal(await page.evaluate(()=>window.store.get('calendarDays/2026-11-26').cancelledClasses),undefined);
@@ -54,6 +54,13 @@ try{
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.locator('#class-next').click();assert.match(await page.locator('#class-list').textContent(),/3 December/);
  await page.evaluate(()=>window.testAuth({uid:'other',email:'other@uni-pr.edu',displayName:'Other'}));await page.waitForFunction(()=>document.getElementById('class-list').textContent.includes('Other teacher course'));assert.equal(await page.locator('.regular-class-card').count(),1);
+ await page.evaluate(()=>window.testAuth({uid:'manager',email:'manager@uni-pr.edu',displayName:'Manager'}));
+ await page.waitForSelector('#class-teacher:not(:disabled)');assert.equal(await page.locator('#class-teacher-field').isVisible(),true);assert.equal(await page.locator('.regular-class-card').count(),0);
+ await page.selectOption('#class-teacher','t2');await page.waitForSelector('.regular-class-card');assert.equal(await page.locator('.regular-class-card').count(),1);assert.match(await page.locator('#class-list').textContent(),/Other teacher course/);
+ await page.getByRole('button',{name:'Cancel class',exact:true}).click();await reasonInput.fill('Department decision');await page.locator('#class-confirm-change').click();await page.waitForSelector('.cancelled-class');
+ const notice=await page.evaluate(()=>[...window.store.entries()].find(([path])=>path.startsWith('teacherNotifications/'))?.[1]);assert.equal(notice.actorUid,'manager');assert.equal(notice.actorName,'Manager');assert.deepEqual(notice.booking.teacherIds,['t2']);assert.equal(notice.source,'regular');
+ await page.selectOption('#class-teacher','t1');await page.waitForFunction(()=>document.getElementById('class-list').textContent.includes('Course')&&!document.getElementById('class-list').textContent.includes('Other teacher course'));
+ assert.equal(await page.locator('.cancelled-class').count(),0);
  await page.locator('#logout').click();assert.equal(await page.locator('#class-cancellations').isVisible(),false);assert.equal(await page.evaluate(()=>window.listeners.every(l=>l.stopped)),true);assert.deepEqual(errors,[]);
  // Public views use the same dated snapshot; the class stays visible and its room becomes available.
  const publicPage=await browser.newPage({viewport:{width:1280,height:900}});publicPage.on('pageerror',e=>errors.push(e.message));await publicPage.clock.setFixedTime(new Date('2026-11-26T07:05:00Z'));

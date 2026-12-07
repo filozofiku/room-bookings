@@ -25,6 +25,13 @@ service cloud.firestore {
       return booking.ownerUid == request.auth.uid || get(userPath()).data.get('canCancelAll', false) == true;
     }
     function elevated() { return get(userPath()).data.get('canCancelAll',false) == true; }
+    function teacherNoticeRecorded(id,booking,action) {
+      let path=/databases/$(database)/documents/teacherNotifications/$(id + '__' + action);
+      return booking.get('teacherIds',[]).size() == 0 ||
+        (existsAfter(path) && getAfter(path).data.createdAt == request.time &&
+          getAfter(path).data.source == 'reservation' && getAfter(path).data.entityId == id &&
+          getAfter(path).data.kind == 'teacher-' + action);
+    }
     function requiresApproval() { return get(userPath()).data.get('requiresApproval',false) == true; }
     function bookingName() { return get(userPath()).data.get('bookingName',request.auth.token.get('name','Mësimdhënës')); }
     function reportingWorker() {
@@ -239,7 +246,8 @@ service cloud.firestore {
     match /weeklyResources/{id} { allow read: if approved(); allow write: if false; }
     match /users/{uid} {
       allow get: if (request.auth != null && request.auth.uid == uid) || mailWorker();
-      allow list, create, update, delete: if false;
+      allow list: if mailWorker();
+      allow create, update, delete: if false;
     }
     match /settings/{key} {
       allow get: if approved();
@@ -261,9 +269,15 @@ service cloud.firestore {
         return !existsAfter(path) || !getAfter(path).data.bookings.keys().hasAny(lesson.keys);
       }
       function validEntry(entry,lesson,actor) {
-        return entry is map && entry.keys().hasOnly(['by','at','class','reason']) &&
+        return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId']) &&
           entry.reason is string && entry.reason.trim().size() > 0 && entry.reason.size() <= 500 &&
-          entry.by == actor && entry.at == request.time && entry.class == lesson.publicInfo;
+          entry.by == actor && entry.at == request.time && entry.class == lesson.publicInfo &&
+          (!elevated() || regularNoticeRecorded(entry.notificationId));
+      }
+      function regularNoticeRecorded(id) {
+        let notice=getAfter(/databases/$(database)/documents/teacherNotifications/$(id)).data;
+        return notice.createdAt == request.time && notice.source == 'regular' &&
+          notice.entityId == request.resource.data.changedClassId && notice.booking.date == date;
       }
       function changeClass() {
         let d = request.resource.data;
@@ -278,7 +292,7 @@ service cloud.firestore {
           id is string && id.matches('^class-[A-Za-z0-9_-]+$') &&
           d.diff(resource.data).affectedKeys().hasOnly(['cancelledClasses','releasedKeys','changedClassId','classChangeAt','classChangeBy']) &&
           d.classChangeAt == request.time &&
-          d.classChangeBy in lesson.teacherIds && d.classChangeBy in get(userPath()).data.get('teacherIds',[]) &&
+          d.classChangeBy in lesson.teacherIds && (elevated() || d.classChangeBy in get(userPath()).data.get('teacherIds',[])) &&
           after is map && after.diff(before).affectedKeys() == [id].toSet() &&
           d.releasedKeys is list && d.releasedKeys.toSet().size() == d.releasedKeys.size() &&
           (id in after ? (!(id in before) && validEntry(after[id],lesson,d.classChangeBy) &&
@@ -302,6 +316,7 @@ service cloud.firestore {
       allow create: if canBook(request.resource.data.date) && valid(request.resource.data) &&
         mayCreate(reservationId,request.resource.data) &&
         activityRecorded(reservationId,'__created') &&
+        teacherNoticeRecorded(reservationId,request.resource.data,'created') &&
         request.resource.data.createdAt == request.time && !request.resource.data.keys().hasAny(['revision','updatedAt']) &&
         (resources(request.resource.data).size() == 0 || occupancyWritten(reservationId, request.resource.data)) &&
         publicMatches(reservationId, request.resource.data);
@@ -316,6 +331,7 @@ service cloud.firestore {
         studentChangeRecorded(reservationId,'__edit__' + string(request.resource.data.revision)) && modificationRecorded(reservationId,resource.data,request.resource.data) && publicMatches(reservationId,request.resource.data);
       allow delete: if approved() && controls().bookingOpen == true &&
         activityRecorded(reservationId,'__cancelled') &&
+        (!elevated() || teacherNoticeRecorded(reservationId,resource.data,'cancelled')) &&
         mayCancel(resource.data) && studentChangeRecorded(reservationId,'__cancel') && cancellationRecorded(reservationId, resource.data) &&
         controls().slotStorage == 'resources-v2' &&
         (resources(resource.data).size() == 0 || occupancyWritten(reservationId, resource.data)) &&
@@ -506,12 +522,51 @@ service cloud.firestore {
       ]);
       allow delete: if false;
     }
+    match /teacherNotifications/{id} {
+      function reservationNotice(d) {
+        let path=/databases/$(database)/documents/reservations/$(d.entityId);
+        return d.source == 'reservation' &&
+          (d.kind == 'teacher-created' ?
+            (id == d.entityId + '__created' && !exists(path) && d.booking == getAfter(path).data &&
+              d.actorUid == d.booking.ownerUid && d.actorName == d.booking.creatorName && d.reason == '' && mayCreate(d.entityId,d.booking)) :
+            (id == d.entityId + '__cancelled' && elevated() && d.actorUid == request.auth.uid &&
+              d.booking == get(path).data && !existsAfter(path) && d.actorName == bookingName() &&
+              (d.booking.ownerUid == request.auth.uid || d.reason == getAfter(/databases/$(database)/documents/cancellationNotifications/$(d.entityId)).data.reason)));
+      }
+      function regularNotice(d) {
+        let path=/databases/$(database)/documents/calendarDays/$(d.booking.date);
+        let lesson=get(/databases/$(database)/documents/regularClasses/$(d.entityId)).data;
+        let day=getAfter(path).data;
+        let entry=day.cancelledClasses[d.entityId];
+        return d.source == 'regular' && d.kind == 'teacher-cancelled' && elevated() && d.actorUid == request.auth.uid && d.actorName == bookingName() &&
+          !(d.entityId in get(path).data.get('cancelledClasses',{})) &&
+          day.classChangeAt == request.time && day.changedClassId == d.entityId && entry.notificationId == id &&
+          d.reason == entry.reason && d.booking == {
+            'title':lesson.publicInfo.subject,'date':d.booking.date,'roomId':lesson.roomId,
+            'periodIds':lesson.periodIds,'teacherIds':lesson.teacherIds,'ownerUid':request.auth.uid
+          };
+      }
+      allow create: if approved() && controls().bookingOpen == true &&
+        request.resource.data.keys().hasOnly(['kind','source','entityId','booking','actorUid','actorName','reason','createdAt','status']) &&
+        request.resource.data.kind in ['teacher-created','teacher-cancelled'] &&
+        request.resource.data.createdAt == request.time && request.resource.data.status == 'pending' &&
+        request.resource.data.booking.teacherIds.size() > 0 &&
+        request.resource.data.reason is string && request.resource.data.reason.size() <= 2000 &&
+        (request.resource.data.source == 'regular' ? regularNotice(request.resource.data) : reservationNotice(request.resource.data));
+      allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
+      allow update: if adminEmailRetry();
+      allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt'
+      ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
+      allow delete: if false;
+    }
     match /cancellationNotifications/{id} {
       function validCancellation() {
         let d = request.resource.data;
         let path = /databases/$(database)/documents/reservations/$(id);
         let booking = get(path).data;
-        return d.keys().hasOnly(['booking','reason','cancelledBy','createdAt','status']) &&
+        return d.keys().hasOnly(['booking','reason','cancelledBy','cancellerName','createdAt','status']) &&
+          (!('cancellerName' in d) || d.cancellerName == bookingName()) &&
           booking.ownerUid != request.auth.uid && mayCancel(booking) &&
           d.booking == booking && !existsAfter(path) &&
           d.cancelledBy == request.auth.uid && d.createdAt == request.time && d.status == 'pending' &&

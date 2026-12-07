@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {slotKeys,validPeriodRanges} from '../src/booking-resources.js';
 const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`);
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,getDoc,setDoc,updateDoc,writeBatch,runTransaction,serverTimestamp}=require('firebase/firestore');
+const {doc,getDoc,setDoc,deleteDoc,updateDoc,writeBatch,runTransaction,serverTimestamp}=require('firebase/firestore');
 test('only linked teachers cancel dated classes; all resources are released and restoration is conflict-safe',async()=>{
  const env=await initializeTestEnvironment({projectId:'demo-class-cancellation',firestore:{rules:readFileSync('firestore.rules','utf8')}});await env.clearFirestore();
  const teacher=env.authenticatedContext('teacher',{name:'Teacher'}).firestore(),other=env.authenticatedContext('other',{name:'Other'}).firestore(),manager=env.authenticatedContext('manager',{name:'Manager'}).firestore(),anon=env.unauthenticatedContext().firestore();
@@ -31,12 +31,14 @@ test('only linked teachers cancel dated classes; all resources are released and 
    const data={...booking,...overrides};await tx.get(doc(teacher,'calendarDays',data.date));
    const ref=doc(teacher,'eventDays',data.date),before=(await tx.get(ref)).data()?.bookings||{};
    const row={...data,createdAt:serverTimestamp()};
+   if(row.teacherIds.length)tx.set(doc(teacher,'teacherNotifications',id+'__created'),{kind:'teacher-created',source:'reservation',entityId:id,booking:{...row,ownerUid:'teacher'},actorUid:'teacher',actorName:'Teacher',reason:'',createdAt:serverTimestamp(),status:'pending'});
    tx.set(doc(teacher,'reservations',id),{...row,ownerUid:'teacher'});tx.set(doc(teacher,'publicBookings',id),row);
    tx.set(ref,{bookings:{...before,...Object.fromEntries(slotKeys(data).map(key=>[key,id]))},changedReservationId:id});
   });
  }
  async function removeBooking(id){
   const ref=doc(teacher,'reservations',id),row=(await getDoc(ref)).data(),dayRef=doc(teacher,'eventDays',row.date),locks={...(await getDoc(dayRef)).data().bookings};slotKeys(row).forEach(key=>delete locks[key]);
+  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created')));
   const batch=writeBatch(teacher);batch.delete(ref);batch.delete(doc(teacher,'publicBookings',id));batch.set(dayRef,{bookings:locks,changedReservationId:id});await batch.commit();
  }
  try{

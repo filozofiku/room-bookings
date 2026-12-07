@@ -84,6 +84,32 @@ A failed record is not automatically reset during migration.
 
 ## Maintenance
 
+### Teacher notifications
+
+`teacherNotifications` covers reservations made with another teacher selected and
+cancellations by elevated users, including dated regular teaching cancellations.
+Reservations awaiting approval notify teachers only when approved. The original
+reserver is identified in creation notices; cancellation notices name the elevated
+user and include the reason when supplied. Existing owner cancellation notices
+also name the cancelling user. Teachers who already receive that owner notice
+do not receive a second copy from the teacher queue.
+
+Recipients come from the private `users.teacherIds` mappings and institutional
+account emails maintained by administrative scripts. Display names are never used
+to guess email addresses. A missing account/email mapping leaves a visible
+`missing-teacher-recipient` failure in the email status panel after retries; correct
+the mapping and use the existing retry action. Partial successes retain individual
+receipts. Restored classes and deleted reservations suppress pending obsolete
+notifications; self-notifications are skipped.
+
+For this change, update the existing project's entire generated `Code.gs` and save,
+publish the matching Firestore rules, and publish the booking app. Preserve Script
+properties, budget state, receipts, and the current trigger and enabled/paused
+state. The old GitHub mail workflow remains disabled. A local bundle rebuild does
+not update the live Apps Script project. `checkConnection` verifies access without
+sending mail.
+
+
 After changing shared mailer code, rebuild and copy the new Code.gs into Apps Script:
 
 ```sh

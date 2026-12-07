@@ -168,7 +168,12 @@ var UniversityMailer = (() => {
     };
     const db = {
       doc: (path) => ({ path, id: path.split("/").at(-1), get: () => read(path) }),
-      collection: (path) => ({ get: async () => {
+      collection: (path) => ({ where: (field, operator, value) => ({ get: async () => {
+        if (path !== "users" || field !== "teacherIds" || operator !== "array-contains") throw Error("unsupported-worker-query");
+        const rows = await call(":runQuery", "POST", { structuredQuery: { from: [{ collectionId: path }], where: { fieldFilter: { field: { fieldPath: field }, op: "ARRAY_CONTAINS", value: encode(value) } }, limit: 100 } });
+        if (rows.filter((r) => r.document).length >= 100) throw Error("teacher-account-query-limit");
+        return { docs: rows.filter((r) => r.document).map((r) => snapshot(r.document)) };
+      } }), get: async () => {
         const docs = [];
         let pageToken = "";
         do {
@@ -351,8 +356,79 @@ var UniversityMailer = (() => {
     } };
   }
 
+  // mailer/teacher-notification.js
+  function teacherEmail(work, actorName, periods, roomName) {
+    const slots = work.booking.periodIds.map((id) => periods.find((p) => p.id === id)).sort((a, b) => (a?.start || "").localeCompare(b?.start || ""));
+    if (!slots.length || slots.some((p) => !p)) throw Error("missing-periods");
+    const cancelled = work.kind === "teacher-cancelled";
+    return { subject: cancelled ? "Njoftim p\xEBr anulimin e aktivitetit tuaj" : "Njoftim p\xEBr rezervimin e aktivitetit tuaj", text: [
+      "P\xEBrsh\xEBndetje,",
+      "",
+      cancelled ? `Aktiviteti juaj \xEBsht\xEB anuluar nga ${actorName}.` : `${actorName} ka b\xEBr\xEB nj\xEB rezervim duke ju zgjedhur si m\xEBsimdh\xEBn\xEBs.`,
+      "",
+      `Aktiviteti: ${work.booking.title}`,
+      `Data: ${emailDate(work.booking.date)}`,
+      `Ora: ${slots[0].start}\u2013${slots.at(-1).end}`,
+      ...work.booking.roomId ? [`Salla: ${roomName || work.booking.roomId}`] : [],
+      ...work.booking.location ? [`Lokacioni: ${work.booking.location}`] : [],
+      ...work.booking.onlineUrl ? [`Linku i ngjarjes online: ${work.booking.onlineUrl}`] : [],
+      ...cancelled && work.reason ? ["", "Arsyeja e anulimit:", work.reason] : [],
+      "",
+      "Fakulteti Filozofik \xB7 Universiteti i Prishtin\xEBs",
+      "",
+      "Ky \xEBsht\xEB nj\xEB njoftim automatik. Ju lutemi, mos iu p\xEBrgjigjni k\xEBtij emaili, sepse p\xEBrgjigjet nuk do t\xEB lexohen."
+    ].join("\n") };
+  }
+  async function deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish) {
+    const current = async () => {
+      if (work.source === "regular") return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId === ref.id;
+      return work.kind === "teacher-created" ? !!(await db.doc(`publicBookings/${work.entityId}`).get()).data() : true;
+    };
+    if (!await current()) {
+      await finish({ status: "skipped" });
+      return;
+    }
+    const actor = (await db.doc(`users/${work.actorUid}`).get()).data() || {};
+    const actorName = work.actorName || actor.bookingName || actor.displayName || actor.email || "p\xEBrdoruesi i autorizuar";
+    const owner = work.kind === "teacher-cancelled" && work.source === "reservation" && work.booking.ownerUid !== work.actorUid ? (await db.doc(`users/${work.booking.ownerUid}`).get()).data() : null;
+    const skipEmails = new Set([actor.email, owner?.email].filter(Boolean).map((email) => email.toLowerCase()));
+    const recipients = /* @__PURE__ */ new Set();
+    let missing = false;
+    for (const id of [...new Set(work.booking.teacherIds)]) {
+      if (actor.teacherIds?.includes(id)) continue;
+      const accounts = await db.collection("users").where("teacherIds", "array-contains", id).get();
+      let found = false;
+      for (const snapshot of accounts.docs) {
+        const account2 = snapshot.data();
+        if (!account2.email || !["teacher", "admin"].includes(account2.role)) continue;
+        found = true;
+        const email = account2.email.toLowerCase();
+        if (snapshot.id !== work.actorUid && !(owner && snapshot.id === work.booking.ownerUid) && !skipEmails.has(email)) recipients.add(email);
+      }
+      if (!found) missing = true;
+    }
+    const delivered = [...work.sentRecipients || []], recipientSentAt = { ...work.recipientSentAt || {} };
+    if (recipients.size) {
+      const [periods, room] = await Promise.all([db.collection("periods").get(), work.booking.roomId ? db.doc(`rooms/${work.booking.roomId}`).get() : null]);
+      const content = teacherEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+      for (const recipient of recipients) {
+        if (delivered.includes(recipient)) continue;
+        if (!await current()) {
+          await finish({ status: "skipped" });
+          return;
+        }
+        await send({ to: recipient, ...content, messageId: `<teacher-${createHash("sha256").update(ref.id + ":" + recipient).digest("hex")}@filozofiku.github.io>` });
+        delivered.push(recipient);
+        recipientSentAt[recipient] = timestamp2(now());
+        await finish({ sentRecipients: [...delivered], recipientSentAt: { ...recipientSentAt }, leaseUntil: timestamp2(now() + 3e5) });
+      }
+    }
+    if (missing) throw Object.assign(Error("missing-teacher-recipient"), { code: "missing-teacher-recipient" });
+    await finish(delivered.length ? { status: "sent", sentAt: timestamp2(now()) } : { status: "skipped" });
+  }
+
   // mailer/cancellation-email.js
-  function cancellationEmail(booking, reason, periods, roomName) {
+  function cancellationEmail(booking, reason, periods, roomName, actorName = "administratori") {
     const selected = booking.periodIds.map((id) => periods.find((p) => p.id === id));
     if (!selected.length || selected.some((p) => !p)) throw Error("missing-periods");
     selected.sort((a, b) => a.start.localeCompare(b.start));
@@ -361,7 +437,7 @@ var UniversityMailer = (() => {
       text: [
         "P\xEBrsh\xEBndetje,",
         "",
-        "Ju njoftojm\xEB se rezervimi juaj \xEBsht\xEB anuluar nga administratori.",
+        `Ju njoftojm\xEB se rezervimi juaj \xEBsht\xEB anuluar nga ${actorName}.`,
         "",
         `Aktiviteti: ${booking.title}`,
         `Data: ${emailDate(booking.date)}`,
@@ -400,6 +476,10 @@ var UniversityMailer = (() => {
       tx.update(ref, patch);
     });
     try {
+      if (["teacher-created", "teacher-cancelled"].includes(work.kind)) {
+        await deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish);
+        return;
+      }
       const owner = work.kind === "students" ? { email: "students" } : work.kind === "request-submitted" ? { email: REQUEST_REVIEWER_EMAIL } : await auth.getUser(work.booking.ownerUid);
       if (!owner.email) throw Object.assign(Error("missing-recipient"), { code: "missing-recipient" });
       const [periods, room] = await Promise.all([
@@ -454,7 +534,10 @@ var UniversityMailer = (() => {
       } else if (work.before) {
         const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
         content = modificationEmail(work, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
-      } else content = cancellationEmail(work.booking, work.reason, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+      } else {
+        const actor = work.cancelledBy ? (await db.doc(`users/${work.cancelledBy}`).get()).data() : null;
+        content = cancellationEmail(work.booking, work.reason, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, work.cancellerName || actor?.bookingName || actor?.displayName || actor?.email || "administratori");
+      }
       if (work.kind === "request-submitted" && (await ref.get()).data()?.withdrawnAt) {
         await finish({ status: "skipped" });
         return;
@@ -703,7 +786,7 @@ ${recipient}`).digest("hex");
       const initialPublic = Date.now() >= window.dueAt && props.getProperty("PUBLIC_DONE_WEEK") !== window.start;
       if (!scanQueues && !initialPublic) return { idle: true };
       const db = await database(budget.request);
-      const queues = ["requestNotifications", "requestDecisions", "studentChangeNotifications", "studentNotifications", "cancellationNotifications", "modificationNotifications"];
+      const queues = ["requestNotifications", "requestDecisions", "studentChangeNotifications", "studentNotifications", "cancellationNotifications", "modificationNotifications", "teacherNotifications"];
       const queue = [];
       if (scanQueues) for (const name of queues) queue.push(...await db.pending(name));
       report.pending = queue.length;

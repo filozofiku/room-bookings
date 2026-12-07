@@ -20,21 +20,26 @@ test('resource reservations: atomic publication, optional resources, conflicts, 
  const db=env.authenticatedContext('teacher',{name:'Teacher'}).firestore(), other=env.authenticatedContext('other',{name:'Other'}).firestore(), anon=env.unauthenticatedContext().firestore();
  const manager=env.authenticatedContext('manager',{name:'Manager'}).firestore();
  const seed=async(path,data)=>env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),data));
- const create=(id,override={},options={})=>runTransaction(options.db||db,async tx=>{
+ const create=async(id,override={},options={})=>{
+  await env.withSecurityRulesDisabled(ctx=>deleteDoc(doc(ctx.firestore(),'teacherNotifications',id+'__created')));
+  return runTransaction(options.db||db,async tx=>{
    const context=options.db||db, d={...base,...override}, ref=doc(context,'eventDays',date);
    const snap=await tx.get(ref), bookings=snap.exists()?{...snap.data().bookings}:{};
-   tx.set(doc(context,'reservations',id),{...d,ownerUid:'teacher',createdAt:serverTimestamp(),...options.private});
+   const booking={...d,ownerUid:'teacher',createdAt:serverTimestamp(),...options.private};
+   if(booking.teacherIds?.length)tx.set(doc(context,'teacherNotifications',id+'__created'),{kind:'teacher-created',source:'reservation',entityId:id,booking,actorUid:booking.ownerUid,actorName:booking.creatorName,reason:'',createdAt:serverTimestamp(),status:'pending'});
+   tx.set(doc(context,'reservations',id),booking);
    if(options.publish!==false)tx.set(doc(context,'publicBookings',id),{...d,createdAt:serverTimestamp(),...options.public});
    const keys=slotKeys(d);
    keys.forEach(key=>bookings[key]=id);
    if(options.tamper)options.tamper(bookings,keys);
    if(keys.length && options.locks!==false)tx.set(ref,{bookings,changedReservationId:id});
- });
+ });};
  const cancel=(id,options={})=>runTransaction(options.db||db,async tx=>{
    const context=options.db||db, ref=doc(context,'eventDays',date), snap=await tx.get(ref), booking=await tx.get(doc(context,'reservations',id));
    const bookings=snap.exists()?{...snap.data().bookings}:{}, keys=slotKeys(booking.data());
    keys.forEach(key=>delete bookings[key]);
    if (context===manager && options.notification!==false) tx.set(doc(context,'cancellationNotifications',id),{booking:booking.data(),reason:options.reason ?? 'Anulim për nevoja të fakultetit.',cancelledBy:'manager',createdAt:serverTimestamp(),status:'pending',...options.notice});
+   if(context===manager&&booking.data().teacherIds?.length)tx.set(doc(context,'teacherNotifications',id+'__cancelled'),{kind:'teacher-cancelled',source:'reservation',entityId:id,booking:booking.data(),actorUid:'manager',actorName:'Manager',reason:options.reason??'Anulim për nevoja të fakultetit.',createdAt:serverTimestamp(),status:'pending'});
    tx.delete(doc(context,'reservations',id));
    if(options.publish!==false)tx.delete(doc(context,'publicBookings',id));
    if(keys.length && options.locks!==false)tx.set(ref,{bookings,changedReservationId:id});
@@ -93,7 +98,7 @@ test('resource reservations: atomic publication, optional resources, conflicts, 
   const impostor=env.authenticatedContext('fake-worker',{cancellationMailWorker:true}).firestore();
   await assertSucceeds(getDocs(collection(worker,'cancellationNotifications')));
   await assertSucceeds(getDoc(doc(worker,'users','teacher')));
-  await assertFails(getDocs(collection(worker,'users')));
+  await assertSucceeds(getDocs(collection(worker,'users')));
   await assertFails(getDoc(doc(worker,'reservations','keep')));
   await assertFails(deleteDoc(doc(worker,'reservations','keep')));
   await assertFails(setDoc(doc(worker,'users','teacher'),{canCancelAll:true},{merge:true}));

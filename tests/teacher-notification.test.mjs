@@ -1,0 +1,43 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {deliverCancellation} from '../mailer/cancellation-email.js';
+import {teacherEmail} from '../mailer/teacher-notification.js';
+const periods=[{id:'p1',start:'09:00',end:'09:15'}];
+function fixture(patch={}){
+ let data={kind:'teacher-cancelled',source:'regular',entityId:'class-1',booking:{title:'Course',date:'2026-12-07',roomId:'r1',periodIds:['p1'],teacherIds:['t1'],ownerUid:'manager'},actorUid:'manager',actorName:'Arta Manager',reason:'Conference',status:'pending',...patch};
+ const records=new Map([['users/manager',{email:'manager@uni-pr.edu',teacherIds:['tm']}],['users/teacher',{role:'teacher',teacherIds:['t1'],email:'teacher@uni-pr.edu'}],['rooms/r1',{name:'Room 1'}],['publicBookings/booking-1',{}],['calendarDays/2026-12-07',{cancelledClasses:{'class-1':{notificationId:'notice-1'}}}]]);
+ const sent=[],ref={id:'notice-1'};
+ const db={
+  runTransaction:async callback=>callback({get:async()=>({exists:true,data:()=>data}),update:(r,patch)=>{data={...data,...patch};}}),
+  doc:path=>({get:async()=>({data:()=>records.get(path)})}),
+  collection:path=>({
+   get:async()=>({docs:periods.map(p=>({id:p.id,data:()=>p}))}),
+   where:(field,op,id)=>({get:async()=>({docs:[...records].filter(([path,v])=>path.startsWith('users/')&&v.teacherIds?.includes(id)).map(([path,v])=>({id:path.split('/')[1],data:()=>v}))})})
+  })
+ };
+ const deps={db,auth:{getUser:async()=>{throw Error('Teacher notices must resolve linked accounts');}},send:async mail=>sent.push(mail),now:()=>1000,timestamp:v=>({toMillis:()=>v}),token:'lease'};
+ return {records,sent,deps,run:()=>deliverCancellation(ref,deps),data:()=>data};
+}
+test('regular cancellations identify actor and teacher, retain reason, and send once',async()=>{
+ const f=fixture();await f.run();await f.run();assert.equal(f.sent.length,1);assert.equal(f.sent[0].to,'teacher@uni-pr.edu');assert.match(f.sent[0].text,/anuluar nga Arta Manager/);assert.match(f.sent[0].text,/Conference/);assert.match(f.sent[0].text,/7 dhjetor 2026/);assert.match(f.sent[0].text,/09:00–09:15/);assert.equal(f.data().status,'sent');
+});
+test('creation names the original reserver and excludes their own selected identity',async()=>{
+ const f=fixture({kind:'teacher-created',source:'reservation',entityId:'booking-1'});f.data().booking.teacherIds=['t1','tm'];await f.run();assert.equal(f.sent.length,1);assert.match(f.sent[0].text,/Arta Manager ka bërë një rezervim/);assert.doesNotMatch(f.sent[0].text,/anuluar/);
+});
+test('restored classes and deleted reservations suppress obsolete pending notices',async()=>{
+ for(const patch of [{},{kind:'teacher-created',source:'reservation',entityId:'missing'}]){const f=fixture(patch);f.records.set('calendarDays/2026-12-07',{cancelledClasses:{}});await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'skipped');}
+});
+test('owner cancellations cover the teacher owner without duplicate mail',async()=>{
+ const f=fixture({source:'reservation',entityId:'booking-1'});f.data().booking.ownerUid='teacher';await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'skipped');
+});
+test('multiple linked resources deduplicate addresses; partial retries retain receipts',async()=>{
+ const f=fixture();f.records.set('users/second',{role:'teacher',teacherIds:['t1','t2'],email:'second@uni-pr.edu'});f.data().booking.teacherIds=['t1','t2'];
+ f.deps.send=async mail=>{if(mail.to.startsWith('second'))throw Error('temporary');f.sent.push(mail);};
+ await assert.rejects(f.run(),/retry/);assert.deepEqual(f.data().sentRecipients,['teacher@uni-pr.edu']);f.deps.send=async mail=>f.sent.push(mail);await f.run();assert.equal(f.sent.length,2);assert.equal(f.data().status,'sent');
+});
+test('unmapped teachers produce a visible delivery failure, not a guessed address',async()=>{
+ const f=fixture();f.records.delete('users/teacher');for(let i=0;i<4;i++)await assert.rejects(f.run(),/retry/);await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'failed');assert.equal(f.data().lastErrorCode,'missing-teacher-recipient');
+});
+test('templates reject missing periods and omit absent rooms',()=>{
+ const work=fixture().data();assert.throws(()=>teacherEmail(work,'Manager',[],''),/missing-periods/);assert.doesNotMatch(teacherEmail({...work,booking:{...work.booking,roomId:''}},'Manager',periods,'').text,/Salla:/);
+});

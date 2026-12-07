@@ -51,8 +51,9 @@ button:hover:not(:disabled){background:#a51f25}button.secondary:hover:not(:disab
 </details></section>
 <section id="class-cancellations" hidden aria-labelledby="class-heading">
 <h2 id="class-heading">Anulimi i mësimit</h2>
-<p>Zgjidhni javën dhe anuloni ose riktheni një orë të mësimit tuaj. Anulimi vlen vetëm për datën e zgjedhur.</p>
+<p>Zgjidhni javën dhe anuloni ose riktheni një orë mësimore. Anulimi vlen vetëm për datën e zgjedhur.</p>
 <p>Mësimi i anuluar mbetet në orar me vija diagonale. Salla, grupet dhe mësimdhënësi lirohen për atë interval.</p>
+<div id="class-teacher-field" hidden><label for="class-teacher">Mësimdhënësi</label><select id="class-teacher" aria-describedby="class-teacher-help"></select><p id="class-teacher-help">Shfaqet vetëm mësimi i mësimdhënësit të zgjedhur. Anulimet e mësimit të tij njoftohen me email.</p></div>
 <label for="class-week">Data brenda javës</label><input type="date" id="class-week">
 <div class="row"><button type="button" id="class-previous" class="secondary">Java e mëparshme</button><button type="button" id="class-next" class="secondary">Java e ardhshme</button><button type="button" id="class-refresh" class="secondary">Rifreskoni të dhënat</button></div>
 <p id="class-week-range"></p><p id="class-feedback" role="status" aria-live="polite"></p><div id="class-list"></div>

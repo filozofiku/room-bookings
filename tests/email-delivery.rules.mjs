@@ -6,13 +6,14 @@ const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/
 const {doc,setDoc,getDoc,getDocs,collection,query,where,updateDoc,serverTimestamp}=require('firebase/firestore');
 test('email status privacy and restricted administrative retries',async()=>{
  const env=await initializeTestEnvironment({projectId:'demo-email-status',firestore:{rules:readFileSync('firestore.rules','utf8')}});
+ await env.clearFirestore();
  const owner=env.authenticatedContext('owner').firestore(),other=env.authenticatedContext('other').firestore(),admin=env.authenticatedContext('admin').firestore(),anon=env.unauthenticatedContext().firestore();
  const worker=env.authenticatedContext('cancellation-mail-worker',{cancellationMailWorker:true}).firestore();
  const seed=(path,value)=>env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),path),value));
  const patch={status:'pending',attempts:0,retryRequestedAt:serverTimestamp(),retryRequestedBy:'admin'};
  try{
   for(const uid of ['owner','other','admin'])await seed('users/'+uid,{active:true,role:'teacher',canCancelAll:uid==='admin'});
-  for(const name of ['cancellationNotifications','modificationNotifications','requestDecisions','requestNotifications']){
+  for(const name of ['teacherNotifications','cancellationNotifications','modificationNotifications','requestDecisions','requestNotifications']){
    const path=name+'/notice';await seed(path,{booking:{ownerUid:'owner',title:'Private'},status:'failed',attempts:5});
    await assertSucceeds(getDoc(doc(owner,path)));await assertFails(getDoc(doc(other,path)));await assertFails(getDoc(doc(anon,path)));
    await assertSucceeds(getDocs(query(collection(owner,name),where('booking.ownerUid','==','owner'))));
