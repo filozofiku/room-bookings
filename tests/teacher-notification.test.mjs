@@ -11,7 +11,7 @@ function fixture(patch={}){
   runTransaction:async callback=>callback({get:async()=>({exists:true,data:()=>data}),update:(r,patch)=>{data={...data,...patch};}}),
   doc:path=>({get:async()=>({data:()=>records.get(path)})}),
   collection:path=>({
-   get:async()=>({docs:periods.map(p=>({id:p.id,data:()=>p}))}),
+   get:async()=>({docs:path==='rooms'?[...records].filter(([key])=>key.startsWith('rooms/')).map(([key,value])=>({id:key.split('/')[1],data:()=>value})):periods.map(p=>({id:p.id,data:()=>p}))}),
    where:(field,op,id)=>({get:async()=>({docs:[...records].filter(([path,v])=>path.startsWith('users/')&&v.teacherIds?.includes(id)).map(([path,v])=>({id:path.split('/')[1],data:()=>v}))})})
   })
  };
@@ -40,4 +40,22 @@ test('unmapped teachers produce a visible delivery failure, not a guessed addres
 });
 test('templates reject missing periods and omit absent rooms',()=>{
  const work=fixture().data();assert.throws(()=>teacherEmail(work,'Manager',[],''),/missing-periods/);assert.doesNotMatch(teacherEmail({...work,booking:{...work.booking,roomId:''}},'Manager',periods,'').text,/Salla:/);
+});
+
+function modificationFixture(){
+ const f=fixture({kind:'teacher-modified',source:'reservation',entityId:'booking-1',actorName:'Jon Konjufca'});
+ const booking={...f.data().booking,ownerUid:'manager',roomId:'r108',revision:1};
+ f.data().before={...booking,roomId:'r02',revision:0};f.data().booking=booking;
+ f.records.set('rooms/r02',{name:'Salla 02'});f.records.set('rooms/r108',{name:'Salla 108'});
+ f.records.set('resourceCatalog/current',{teachers:{t1:'Zamira Hyseni'}});f.records.set('publicBookings/booking-1',booking);return f;
+}
+test('creator room changes notify the selected teacher with both rooms and modifier name',async()=>{
+ const f=modificationFixture();await f.run();await f.run();assert.equal(f.sent.length,1);assert.equal(f.sent[0].to,'teacher@uni-pr.edu');assert.match(f.sent[0].text,/ndryshuar nga Jon Konjufca/);assert.match(f.sent[0].text,/Më parë: Salla 02/);assert.match(f.sent[0].text,/Tani: Salla 108/);assert.equal(f.data().status,'sent');
+});
+test('teacher edits include removed teachers and suppress superseded or cancelled changes',async()=>{
+ const removed=modificationFixture();removed.data().booking.teacherIds=[];await removed.run();assert.equal(removed.sent.length,1);
+ for(const current of [undefined,{revision:2}]){const f=modificationFixture();if(current)f.records.set('publicBookings/booking-1',current);else f.records.delete('publicBookings/booking-1');await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'skipped');}
+});
+test('a selected teacher who already receives the owner modification email gets one copy',async()=>{
+ const f=modificationFixture();f.data().booking.ownerUid='teacher';await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'skipped');
 });

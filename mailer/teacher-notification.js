@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {emailDate} from './email-format.js';
+import {modificationEmail} from './modification-email.js';
 
 export function teacherEmail(work,actorName,periods,roomName){
   const slots=work.booking.periodIds.map(id=>periods.find(p=>p.id===id)).sort((a,b)=>(a?.start||'').localeCompare(b?.start||''));
@@ -22,17 +23,22 @@ export function teacherEmail(work,actorName,periods,roomName){
 export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp},finish){
   const current=async()=>{
     if(work.source==='regular')return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId===ref.id;
+    if(work.kind==='teacher-modified'){
+      const booking=(await db.doc(`publicBookings/${work.entityId}`).get()).data();
+      return !!booking&&(booking.revision||0)===(work.booking.revision||0);
+    }
     return work.kind==='teacher-created'?!!(await db.doc(`publicBookings/${work.entityId}`).get()).data():true;
   };
   if(!await current()){await finish({status:'skipped'});return;}
   const actor=(await db.doc(`users/${work.actorUid}`).get()).data()||{};
   const actorName=work.actorName||actor.bookingName||actor.displayName||actor.email||'përdoruesi i autorizuar';
-  // Existing owner cancellation notices already cover the booking creator.
-  const owner=work.kind==='teacher-cancelled'&&work.source==='reservation'&&work.booking.ownerUid!==work.actorUid?
+  // Existing owner change/cancellation notices already cover the booking creator.
+  const owner=['teacher-cancelled','teacher-modified'].includes(work.kind)&&work.source==='reservation'&&work.booking.ownerUid!==work.actorUid?
     (await db.doc(`users/${work.booking.ownerUid}`).get()).data():null;
   const skipEmails=new Set([actor.email,owner?.email].filter(Boolean).map(email=>email.toLowerCase()));
   const recipients=new Set();let missing=false;
-  for(const id of [...new Set(work.booking.teacherIds)]){
+  const teacherIds=[...new Set([...(work.booking.teacherIds||[]),...(work.kind==='teacher-modified'?work.before.teacherIds||[]:[])])];
+  for(const id of teacherIds){
     if(actor.teacherIds?.includes(id))continue;
     const accounts=await db.collection('users').where('teacherIds','array-contains',id).get();
     let found=false;
@@ -48,7 +54,13 @@ export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp
   const delivered=[...(work.sentRecipients||[])],recipientSentAt={...(work.recipientSentAt||{})};
   if(recipients.size){
     const [periods,room]=await Promise.all([db.collection('periods').get(),work.booking.roomId?db.doc(`rooms/${work.booking.roomId}`).get():null]);
-    const content=teacherEmail(work,actorName,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
+    let content;
+    if(work.kind==='teacher-modified'){
+      const [rooms,catalog]=await Promise.all([db.collection('rooms').get(),db.doc('resourceCatalog/current').get()]);
+      content=modificationEmail({...work,modifierName:actorName},periods.docs.map(p=>({id:p.id,...p.data()})),rooms.docs.map(r=>({id:r.id,...r.data()})),catalog.data()||{});
+      content.subject='Njoftim për ndryshimin e aktivitetit tuaj';
+      content.text=content.text.replace(`Rezervimi juaj është ndryshuar nga ${actorName}.`,`Aktiviteti juaj është ndryshuar nga ${actorName}.`);
+    }else content=teacherEmail(work,actorName,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
     for(const recipient of recipients){
       if(delivered.includes(recipient))continue;
       if(!await current()){await finish({status:'skipped'});return;}

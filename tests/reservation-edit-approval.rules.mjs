@@ -20,6 +20,7 @@ test('special-room metadata and student edits publish immediately; schedule prop
  async function writesForEdit(batch,db,before,patch,uid='owner'){
   const after={...before,...patch,revision:(before.revision||0)+1,updatedAt:serverTimestamp()};
   const {ownerUid,studentEmails,...published}=after;
+  if(before.teacherIds?.length||after.teacherIds?.length)batch.set(doc(db,'teacherNotifications','event__edit__'+after.revision),{kind:'teacher-modified',source:'reservation',entityId:'event',before,booking:after,actorUid:uid,actorName:uid==='owner'?'Owner':'Manager',reason:'',createdAt:serverTimestamp(),status:'pending'});
   batch.set(doc(db,'reservations/event'),after);batch.set(doc(db,'publicBookings/event'),published);
   for(const date of new Set([before.date,after.date])){
    const snap=await getDoc(doc(db,'eventDays',date)),locks={...(snap.data()?.bookings||{})};

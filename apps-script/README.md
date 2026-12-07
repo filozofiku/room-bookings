@@ -88,6 +88,10 @@ A failed record is not automatically reset during migration.
 
 `teacherNotifications` covers reservations made with another teacher selected and
 cancellations by elevated users, including dated regular teaching cancellations.
+It also covers confirmed reservation edits by the creator or an elevated user.
+Modification notices name the editor and show the previous and new room and other
+changed details. Teachers removed from a reservation are included. Superseded or
+cancelled revisions are skipped, and owner notices are deduplicated.
 Reservations awaiting approval notify teachers only when approved. The original
 reserver is identified in creation notices; cancellation notices name the elevated
 user and include the reason when supplied. Existing owner cancellation notices

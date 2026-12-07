@@ -3,6 +3,7 @@ import {slotKeys,conflictMessage,needsReapproval} from './booking-resources.js';
 import {BookingError} from './booking-ui.js';
 import {parseStudentEmails} from './student-emails.js';
 import {recordActivity} from './activity-events.js';
+import {notifyTeacherModification} from './teacher-notifications.js';
 export async function updateReservation(db,id,expectedRevision,data,user){
  return runTransaction(db,async tx=>{
   const ref=doc(db,'reservations',id),snapshot=await tx.get(ref);
@@ -39,6 +40,7 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   const {ownerUid,studentEmails,...published}=booking;
   if(recipients.length || (before.studentEmails??students.data()?.recipients??[]).length)tx.set(doc(db,'studentChangeNotifications',`${id}__edit__${booking.revision}`),{reservationId:id,booking,before,recipients,kind:'students',eventAction:'modified',status:recipients.length?'pending':'skipped',createdAt:serverTimestamp()});
   tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
+  notifyTeacherModification(tx,db,id,before,booking,user);
   recordActivity(tx,db,'edited',id,booking,user);
   const newKeys=slotKeys(booking);newKeys.forEach(key=>newLocks[key]=id);
   if(before.date!==data.date && oldKeys.length)tx.set(oldRef,{bookings:oldLocks,changedReservationId:id});

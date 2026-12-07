@@ -382,6 +382,10 @@ var UniversityMailer = (() => {
   async function deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish) {
     const current = async () => {
       if (work.source === "regular") return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId === ref.id;
+      if (work.kind === "teacher-modified") {
+        const booking = (await db.doc(`publicBookings/${work.entityId}`).get()).data();
+        return !!booking && (booking.revision || 0) === (work.booking.revision || 0);
+      }
       return work.kind === "teacher-created" ? !!(await db.doc(`publicBookings/${work.entityId}`).get()).data() : true;
     };
     if (!await current()) {
@@ -390,11 +394,12 @@ var UniversityMailer = (() => {
     }
     const actor = (await db.doc(`users/${work.actorUid}`).get()).data() || {};
     const actorName = work.actorName || actor.bookingName || actor.displayName || actor.email || "p\xEBrdoruesi i autorizuar";
-    const owner = work.kind === "teacher-cancelled" && work.source === "reservation" && work.booking.ownerUid !== work.actorUid ? (await db.doc(`users/${work.booking.ownerUid}`).get()).data() : null;
+    const owner = ["teacher-cancelled", "teacher-modified"].includes(work.kind) && work.source === "reservation" && work.booking.ownerUid !== work.actorUid ? (await db.doc(`users/${work.booking.ownerUid}`).get()).data() : null;
     const skipEmails = new Set([actor.email, owner?.email].filter(Boolean).map((email) => email.toLowerCase()));
     const recipients = /* @__PURE__ */ new Set();
     let missing = false;
-    for (const id of [...new Set(work.booking.teacherIds)]) {
+    const teacherIds = [.../* @__PURE__ */ new Set([...work.booking.teacherIds || [], ...work.kind === "teacher-modified" ? work.before.teacherIds || [] : []])];
+    for (const id of teacherIds) {
       if (actor.teacherIds?.includes(id)) continue;
       const accounts = await db.collection("users").where("teacherIds", "array-contains", id).get();
       let found = false;
@@ -410,7 +415,13 @@ var UniversityMailer = (() => {
     const delivered = [...work.sentRecipients || []], recipientSentAt = { ...work.recipientSentAt || {} };
     if (recipients.size) {
       const [periods, room] = await Promise.all([db.collection("periods").get(), work.booking.roomId ? db.doc(`rooms/${work.booking.roomId}`).get() : null]);
-      const content = teacherEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+      let content;
+      if (work.kind === "teacher-modified") {
+        const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
+        content = modificationEmail({ ...work, modifierName: actorName }, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
+        content.subject = "Njoftim p\xEBr ndryshimin e aktivitetit tuaj";
+        content.text = content.text.replace(`Rezervimi juaj \xEBsht\xEB ndryshuar nga ${actorName}.`, `Aktiviteti juaj \xEBsht\xEB ndryshuar nga ${actorName}.`);
+      } else content = teacherEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
       for (const recipient of recipients) {
         if (delivered.includes(recipient)) continue;
         if (!await current()) {
@@ -476,7 +487,7 @@ var UniversityMailer = (() => {
       tx.update(ref, patch);
     });
     try {
-      if (["teacher-created", "teacher-cancelled"].includes(work.kind)) {
+      if (["teacher-created", "teacher-cancelled", "teacher-modified"].includes(work.kind)) {
         await deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish);
         return;
       }

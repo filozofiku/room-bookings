@@ -47,7 +47,7 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     tx.update(ref,patch);
   });
   try {
-    if(['teacher-created','teacher-cancelled'].includes(work.kind)){
+    if(['teacher-created','teacher-cancelled','teacher-modified'].includes(work.kind)){
       await deliverTeacherNotification(ref,work,{db,send,now,timestamp},finish);return;
     }
     const owner=work.kind==='students'?{email:'students'}:work.kind==='request-submitted'?{email:REQUEST_REVIEWER_EMAIL}:await auth.getUser(work.booking.ownerUid);

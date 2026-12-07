@@ -29,6 +29,7 @@ test('reservation edits are atomic, conflict-safe and require owner notification
   const fresh=before.date===after.date?old:(await tx.get(doc(context,'eventDays',after.date))).data().bookings;
   const oldMap={...old};slotKeys(before).forEach(k=>delete oldMap[k]);
   const newMap=before.date===after.date?oldMap:{...fresh};slotKeys(after).forEach(k=>newMap[k]='edit');
+  if(before.teacherIds?.length||after.teacherIds?.length)tx.set(doc(context,'teacherNotifications',`edit__edit__${after.revision}`),{kind:'teacher-modified',source:'reservation',entityId:'edit',before,booking:after,actorUid:context===manager?'manager':context===other?'other':'owner',actorName:context===manager?'Manager':context===other?'Other':'Owner',reason:'',createdAt:serverTimestamp(),status:'pending'});
   tx.set(doc(context,'reservations','edit'),after);
   const {ownerUid,...published}=after;
   if(options.publish!==false)tx.set(doc(context,'publicBookings','edit'),{...published,...options.public});

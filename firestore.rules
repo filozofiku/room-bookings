@@ -32,6 +32,12 @@ service cloud.firestore {
           getAfter(path).data.source == 'reservation' && getAfter(path).data.entityId == id &&
           getAfter(path).data.kind == 'teacher-' + action);
     }
+    function teacherEditRecorded(id,before,after) {
+      let path=/databases/$(database)/documents/teacherNotifications/$(id + '__edit__' + string(after.revision));
+      return (before.get('teacherIds',[]).size() == 0 && after.get('teacherIds',[]).size() == 0) ||
+        // The immutable queue ID binds the validated notice to this revision.
+        (existsAfter(path) && getAfter(path).data.kind == 'teacher-modified');
+    }
     function requiresApproval() { return get(userPath()).data.get('requiresApproval',false) == true; }
     function bookingName() { return get(userPath()).data.get('bookingName',request.auth.token.get('name','Mësimdhënës')); }
     function reportingWorker() {
@@ -320,15 +326,20 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time && !request.resource.data.keys().hasAny(['revision','updatedAt']) &&
         (resources(request.resource.data).size() == 0 || occupancyWritten(reservationId, request.resource.data)) &&
         publicMatches(reservationId, request.resource.data);
-      allow update: if canBook(request.resource.data.date) && mayCancel(resource.data) && valid(request.resource.data) &&
-        activityRecorded(reservationId,'__edit__' + string(request.resource.data.revision)) &&
-        !requiresApproval() && (elevated() || (!(specialRoom(resource.data.roomId) || specialRoom(request.resource.data.roomId))) || sameSchedule(resource.data,request.resource.data)) &&
-        request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.creatorName == resource.data.creatorName &&
-        request.resource.data.createdAt == resource.data.createdAt && request.resource.data.updatedAt == request.time &&
-        (!('studentEmails' in resource.data) || 'studentEmails' in request.resource.data) &&
-        request.resource.data.revision is int && request.resource.data.revision == resource.data.get('revision',0)+1 &&
-        editOccupancy(reservationId,resource.data,request.resource.data) &&
-        studentChangeRecorded(reservationId,'__edit__' + string(request.resource.data.revision)) && modificationRecorded(reservationId,resource.data,request.resource.data) && publicMatches(reservationId,request.resource.data);
+      function validReservationEdit() {
+        let before=resource.data;
+        let after=request.resource.data;
+        return canBook(after.date) && mayCancel(before) && valid(after) &&
+        activityRecorded(reservationId,'__edit__' + string(after.revision)) &&
+        !requiresApproval() && (elevated() || (!(specialRoom(before.roomId) || specialRoom(after.roomId))) || sameSchedule(before,after)) &&
+        after.ownerUid == before.ownerUid && after.creatorName == before.creatorName &&
+        after.createdAt == before.createdAt && after.updatedAt == request.time &&
+        (!('studentEmails' in before) || 'studentEmails' in after) &&
+        after.revision is int && after.revision == before.get('revision',0)+1 &&
+        editOccupancy(reservationId,before,after) &&
+        studentChangeRecorded(reservationId,'__edit__' + string(after.revision)) && modificationRecorded(reservationId,before,after) && publicMatches(reservationId,after);
+      }
+      allow update: if validReservationEdit();
       allow delete: if approved() && controls().bookingOpen == true &&
         activityRecorded(reservationId,'__cancelled') &&
         (!elevated() || teacherNoticeRecorded(reservationId,resource.data,'cancelled')) &&
@@ -424,7 +435,7 @@ service cloud.firestore {
           mayCancel(before) && d.previousKeys is list && d.previousKeys.toSet() == keys(before).toSet() &&
           d.before == before && d.booking == after && after.revision == before.get('revision',0)+1 &&
           id == d.reservationId + '__' + string(after.revision) && d.modifiedBy == request.auth.uid &&
-          d.modifierName == request.auth.token.get('name','Mësimdhënës') && d.createdAt == request.time &&
+          d.modifierName == bookingName() && d.createdAt == request.time &&
           d.status == (before.ownerUid == request.auth.uid ? 'recorded' : 'pending');
       }
       allow create: if approved() && controls().bookingOpen && validModification();
@@ -523,6 +534,14 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /teacherNotifications/{id} {
+      function modifiedNotice(d) {
+        let path=/databases/$(database)/documents/reservations/$(d.entityId);
+        return d.source == 'reservation' && d.kind == 'teacher-modified' &&
+          d.before == get(path).data && d.booking == getAfter(path).data &&
+          d.booking.revision == d.before.get('revision',0)+1 && d.booking.updatedAt == request.time &&
+          id == d.entityId + '__edit__' + string(d.booking.revision) &&
+          mayCancel(d.before) && d.actorUid == request.auth.uid && d.actorName == bookingName() && d.reason == '';
+      }
       function reservationNotice(d) {
         let path=/databases/$(database)/documents/reservations/$(d.entityId);
         return d.source == 'reservation' &&
@@ -547,12 +566,14 @@ service cloud.firestore {
           };
       }
       allow create: if approved() && controls().bookingOpen == true &&
-        request.resource.data.keys().hasOnly(['kind','source','entityId','booking','actorUid','actorName','reason','createdAt','status']) &&
-        request.resource.data.kind in ['teacher-created','teacher-cancelled'] &&
+        request.resource.data.keys().hasOnly(['kind','source','entityId','booking','before','actorUid','actorName','reason','createdAt','status']) &&
+        request.resource.data.kind in ['teacher-created','teacher-cancelled','teacher-modified'] &&
         request.resource.data.createdAt == request.time && request.resource.data.status == 'pending' &&
-        request.resource.data.booking.teacherIds.size() > 0 &&
+        (request.resource.data.booking.teacherIds.size() > 0 ||
+          (request.resource.data.kind == 'teacher-modified' && request.resource.data.before.get('teacherIds',[]).size() > 0)) &&
         request.resource.data.reason is string && request.resource.data.reason.size() <= 2000 &&
-        (request.resource.data.source == 'regular' ? regularNotice(request.resource.data) : reservationNotice(request.resource.data));
+        (request.resource.data.kind == 'teacher-modified' ? modifiedNotice(request.resource.data) :
+          (!('before' in request.resource.data) && (request.resource.data.source == 'regular' ? regularNotice(request.resource.data) : reservationNotice(request.resource.data))));
       allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -586,6 +607,9 @@ service cloud.firestore {
         mayCreate(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         publicMatches(id, getAfter(/databases/$(database)/documents/reservations/$(id)).data);
       allow update: if approved() && validEventDetails(request.resource.data) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
+        // Publication is required atomically. Check the teacher queue here to
+        // leave room for private student validation on the reservation write.
+        teacherEditRecorded(id,get(/databases/$(database)/documents/reservations/$(id)).data,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         getAfter(/databases/$(database)/documents/reservations/$(id)).data.revision == get(/databases/$(database)/documents/reservations/$(id)).data.get('revision',0)+1 &&
         publicMatches(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data);
       allow delete: if approved() && controls().bookingOpen == true &&

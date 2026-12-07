@@ -111,3 +111,14 @@ test('Apps Script resolves linked teachers and sends named notifications once',a
  assert.equal(f.records.get('teacherNotifications/event__created').status,'sent');
  f.setNow('2026-12-08T09:06:00Z');await f.context.runEmailWorker();assert.equal(f.sent.filter(m=>m.to==='teacher@uni-pr.edu').length,1);
 });
+
+test('Apps Script sends selected teachers the creator room edit, once per revision',async()=>{
+ const f=fixture({now:'2026-12-08T09:00:00Z'}),before={...f.booking,date:'2026-12-08',roomId:'r02',teacherIds:['t1']},booking={...before,roomId:'r108',revision:1};
+ f.records.set('rooms/r02',{name:'Salla 02'});f.records.set('rooms/r108',{name:'Salla 108'});
+ f.records.set('users/teacher',{role:'teacher',teacherIds:['t1'],email:'teacher@uni-pr.edu'});
+ f.records.set('resourceCatalog/current',{teachers:{t1:'Zamira Hyseni'}});f.records.set('publicBookings/event',booking);
+ f.records.set('teacherNotifications/event__edit__1',{kind:'teacher-modified',source:'reservation',entityId:'event',actorUid:'owner',actorName:'Jon Konjufca',before,booking,reason:'',status:'pending'});
+ await f.context.runEmailWorker();const mails=f.sent.filter(m=>m.to==='teacher@uni-pr.edu');assert.equal(mails.length,1);
+ for(const text of ['Jon Konjufca','Më parë: Salla 02','Tani: Salla 108'])assert(mails[0].body.includes(text));
+ f.setNow('2026-12-08T09:06:00Z');await f.context.runEmailWorker();assert.equal(f.sent.filter(m=>m.to==='teacher@uni-pr.edu').length,1);
+});
