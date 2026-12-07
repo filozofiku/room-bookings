@@ -37,7 +37,7 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     if(data.kind==='request-submitted'&&data.withdrawnAt){tx.update(ref,{status:'skipped'});return null;}
     if(data.status==='sending' && data.leaseUntil.toMillis()>now()) throw Error('delivery-in-progress');
     const attempts=(data.attempts||0)+1;
-    tx.update(ref,{status:'sending',attempts,leaseToken:token,leaseUntil:timestamp(now()+300000)});
+    tx.update(ref,{status:'sending',attempts,leaseToken:token,leaseUntil:timestamp(now()+300000),...(data.kind==='teacher-modified'?{deliveryVersion:2}:{})});
     return {...data,attempts};
   });
   if(!work) return;

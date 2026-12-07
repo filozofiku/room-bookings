@@ -577,8 +577,9 @@ service cloud.firestore {
       allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt'
-      ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
+        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt','deliveryVersion'
+      ]) && (resource.data.kind != 'teacher-modified' || request.resource.data.get('deliveryVersion',0) == 2) &&
+        request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
       allow delete: if false;
     }
     match /cancellationNotifications/{id} {

@@ -7,7 +7,7 @@ import {firestoreRest,timestamp} from '../mailer/firestore-rest.js';
 import {deliverCancellation} from '../mailer/cancellation-email.js';
 const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`);
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,runTransaction,serverTimestamp}=require('firebase/firestore');
+const {doc,setDoc,getDoc,updateDoc,runTransaction,serverTimestamp}=require('firebase/firestore');
 test('creator and elevated edits atomically notify selected teachers, including removal, with authentic room changes',async()=>{
  const project='demo-teacher-modifications',env=await initializeTestEnvironment({projectId:project,firestore:{rules:readFileSync('firestore.rules','utf8')}});await env.clearFirestore();
  const owner=env.authenticatedContext('owner',{name:'Jon Konjufca'}).firestore(),manager=env.authenticatedContext('manager',{name:'Manager'}).firestore(),other=env.authenticatedContext('teacher',{name:'Zamira Hyseni'}).firestore();
@@ -31,6 +31,8 @@ test('creator and elevated edits atomically notify selected teachers, including 
   for(const notice of [{actorUid:'manager'},{actorName:'Fake'},{recipients:['evil@example.test']},{before:{...initial,roomId:'r108'}},{kind:'teacher-created'},{status:'sent'}])await assertFails(edit(owner,{roomId:'r108'},{notice}));
   await assertFails(edit(other,{roomId:'r108'}));await assertSucceeds(edit(owner,{roomId:'r108'}));
   assert.equal((await getDoc(doc(owner,'modificationNotifications/event__1'))).data().status,'recorded');assert.equal((await getDoc(doc(owner,'teacherNotifications/event__edit__1'))).data().status,'pending');
+  const oldWorker=env.authenticatedContext('cancellation-mail-worker',{cancellationMailWorker:true}).firestore();
+  await assertFails(updateDoc(doc(oldWorker,'teacherNotifications/event__edit__1'),{status:'sending',attempts:1,leaseToken:'old-worker',leaseUntil:new Date(Date.now()+300000)}));
   const part=v=>Buffer.from(JSON.stringify(v)).toString('base64url'),token=part({alg:'none',typ:'JWT'})+'.'+part({sub:'cancellation-mail-worker',user_id:'cancellation-mail-worker',aud:project,iss:'https://securetoken.google.com/'+project,iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600,cancellationMailWorker:true,firebase:{sign_in_provider:'custom',identities:{}}})+'.';
   const db=firestoreRest(project,token,fetch,`http://${process.env.FIRESTORE_EMULATOR_HOST}`),sent=[],deps={db,auth:{getUser:async()=>{throw Error('Owner delivery not needed');}},send:async mail=>sent.push(mail),now:Date.now,timestamp,token:'lease'};
   await deliverCancellation(db.doc('teacherNotifications/event__edit__1'),deps);await deliverCancellation(db.doc('teacherNotifications/event__edit__1'),deps);

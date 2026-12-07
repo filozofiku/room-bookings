@@ -477,7 +477,7 @@ var UniversityMailer = (() => {
       }
       if (data.status === "sending" && data.leaseUntil.toMillis() > now()) throw Error("delivery-in-progress");
       const attempts = (data.attempts || 0) + 1;
-      tx.update(ref, { status: "sending", attempts, leaseToken: token, leaseUntil: timestamp2(now() + 3e5) });
+      tx.update(ref, { status: "sending", attempts, leaseToken: token, leaseUntil: timestamp2(now() + 3e5), ...data.kind === "teacher-modified" ? { deliveryVersion: 2 } : {} });
       return { ...data, attempts };
     });
     if (!work) return;
