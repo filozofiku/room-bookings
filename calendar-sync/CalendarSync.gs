@@ -75,45 +75,89 @@ var FacultyCalendarSync = (() => {
     if (status2 !== 200) throw Error("Calendar source unavailable. Try again later.");
     return JSON.parse(response.getContentText());
   }
-  function document2(path, missing = false) {
-    const raw = read(DOCUMENTS + path, missing);
-    return raw ? { ...decode({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime } : null;
+  function createEventReader({ fresh = false } = {}) {
+    const memo = /* @__PURE__ */ new Map();
+    let catalog;
+    let cache;
+    try {
+      if (typeof CacheService !== "undefined") cache = CacheService.getScriptCache();
+    } catch {
+    }
+    const key = (path) => "calendar-source:v1:" + path;
+    function documents(paths, missing = false) {
+      const pending = [];
+      for (const path of new Set(paths)) {
+        const remembered = memo.get(path);
+        if (remembered && remembered.until > Date.now()) continue;
+        memo.delete(path);
+        let cached;
+        try {
+          cached = JSON.parse(!fresh && cache?.get(key(path)) || "null");
+        } catch {
+        }
+        if (cached && cached.until > Date.now() && cached.value?.updatedAt) {
+          memo.set(path, cached);
+          continue;
+        }
+        pending.push(path);
+      }
+      if (pending.length) {
+        const responses = UrlFetchApp.fetchAll(pending.map((path) => ({ url: DOCUMENTS + path, muteHttpExceptions: true })));
+        responses.forEach((response, index) => {
+          const path = pending[index], status2 = response.getResponseCode();
+          if (missing && status2 === 404) {
+            memo.set(path, { value: null, until: Date.now() + 6e4 });
+            return;
+          }
+          if (status2 !== 200) throw Error("Calendar source unavailable. Try again later.");
+          const raw = JSON.parse(response.getContentText());
+          if (!raw || typeof raw.updateTime !== "string") throw Error("Invalid calendar source.");
+          const value = { ...decode({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
+          const entry = { value, until: Date.now() + 6e4 };
+          memo.set(path, entry);
+          const serialized = JSON.stringify(entry);
+          if (serialized.length < 25e3) try {
+            cache?.put(key(path), serialized, 60);
+          } catch {
+          }
+        });
+      }
+      return paths.map((path) => memo.get(path).value);
+    }
+    const document2 = (path, missing = false) => documents([path], missing)[0];
+    return function(parameters) {
+      const booking = parameters.booking, cls = parameters.class;
+      if (Boolean(booking) === Boolean(cls)) throw Error("Specify exactly one booking or class.");
+      const id = booking || cls;
+      if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(id)) throw Error("Invalid calendar identifier.");
+      if (booking) {
+        const data = document2("publicBookings/" + encodeURIComponent(id), true);
+        if (!data) return { id, cancelled: true };
+        const periods = documents(data.periodIds.map((id2) => "periods/" + encodeURIComponent(id2))).sort((a, b) => a.start.localeCompare(b.start));
+        if (!periods.length || periods.some((p, i) => i && periods[i - 1].end !== p.start)) throw Error("Invalid booking periods.");
+        const room = data.roomId ? document2("rooms/" + encodeURIComponent(data.roomId)).name : data.location || "Pa sall\xEB";
+        return { id, title: data.title, date: data.date, start: periods[0].start, end: periods.at(-1).end, room, description: data.description, onlineUrl: data.onlineUrl, updatedAt: data.updatedAt, sequence: Math.floor(Date.parse(data.updatedAt) / 1e3) };
+      }
+      catalog || (catalog = read(CATALOG));
+      const event = catalog.classes.find((e) => e.id === id);
+      if (!event) return { id, cancelled: true };
+      const first = /* @__PURE__ */ new Date(catalog.semesterStart + "T12:00:00Z");
+      while ((first.getUTCDay() + 6) % 7 !== event.d) first.setUTCDate(first.getUTCDate() + 1);
+      const dates = [];
+      for (let date = new Date(first); date.toISOString().slice(0, 10) <= catalog.semesterEnd; date.setUTCDate(date.getUTCDate() + 7)) dates.push(date.toISOString().slice(0, 10));
+      const days = documents(dates.map((date) => "calendarDays/" + date));
+      const exclusions = new Set(catalog.holidays || []);
+      let updatedAt = event.updatedAt;
+      days.forEach((day, index) => {
+        const cancelled = classCancellation({ t: event.title, r: event.room, p: event.teacher, s: 0, e: 1 }, day, [event.start, event.end]);
+        if (day.fetActive === false || cancelled) exclusions.add(dates[index]);
+        if (day.updatedAt > updatedAt) updatedAt = day.updatedAt;
+      });
+      return { ...event, date: first.toISOString().slice(0, 10), weekly: true, until: catalog.semesterEnd, exclusions: [...exclusions].sort(), description: [event.tag, event.groups, event.teacher].filter(Boolean).join("\n\n"), updatedAt, sequence: Math.floor(Date.parse(updatedAt) / 1e3) };
+    };
   }
   function eventFor(parameters) {
-    const booking = parameters.booking, cls = parameters.class;
-    if (Boolean(booking) === Boolean(cls)) throw Error("Specify exactly one booking or class.");
-    const id = booking || cls;
-    if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(id)) throw Error("Invalid calendar identifier.");
-    if (booking) {
-      const data = document2("publicBookings/" + encodeURIComponent(id), true);
-      if (!data) return { id, cancelled: true };
-      const responses = UrlFetchApp.fetchAll(data.periodIds.map((id2) => ({ url: DOCUMENTS + "periods/" + encodeURIComponent(id2), muteHttpExceptions: true })));
-      const periods = responses.map((response) => {
-        if (response.getResponseCode() !== 200) throw Error("Calendar periods unavailable.");
-        const raw = JSON.parse(response.getContentText());
-        return decode({ mapValue: { fields: raw.fields } });
-      }).sort((a, b) => a.start.localeCompare(b.start));
-      if (!periods.length || periods.some((p, i) => i && periods[i - 1].end !== p.start)) throw Error("Invalid booking periods.");
-      const room = data.roomId ? document2("rooms/" + encodeURIComponent(data.roomId)).name : data.location || "Pa sall\xEB";
-      return { id, title: data.title, date: data.date, start: periods[0].start, end: periods.at(-1).end, room, description: data.description, onlineUrl: data.onlineUrl, updatedAt: data.updatedAt, sequence: Math.floor(Date.parse(data.updatedAt) / 1e3) };
-    }
-    const catalog = read(CATALOG), event = catalog.classes.find((e) => e.id === id);
-    if (!event) return { id, cancelled: true };
-    const first = /* @__PURE__ */ new Date(catalog.semesterStart + "T12:00:00Z");
-    while ((first.getUTCDay() + 6) % 7 !== event.d) first.setUTCDate(first.getUTCDate() + 1);
-    const dates = [];
-    for (let date = new Date(first); date.toISOString().slice(0, 10) <= catalog.semesterEnd; date.setUTCDate(date.getUTCDate() + 7)) dates.push(date.toISOString().slice(0, 10));
-    const days = UrlFetchApp.fetchAll(dates.map((date) => ({ url: DOCUMENTS + "calendarDays/" + date, muteHttpExceptions: true })));
-    const exclusions = new Set(catalog.holidays || []);
-    let updatedAt = event.updatedAt;
-    days.forEach((response, index) => {
-      if (response.getResponseCode() !== 200) throw Error("Calendar dates unavailable. Try again later.");
-      const raw = JSON.parse(response.getContentText()), day = decode({ mapValue: { fields: raw.fields } });
-      const cancelled = classCancellation({ t: event.title, r: event.room, p: event.teacher, s: 0, e: 1 }, day, [event.start, event.end]);
-      if (day.fetActive === false || cancelled) exclusions.add(dates[index]);
-      if (raw.updateTime > updatedAt) updatedAt = raw.updateTime;
-    });
-    return { ...event, date: first.toISOString().slice(0, 10), weekly: true, until: catalog.semesterEnd, exclusions: [...exclusions].sort(), description: [event.tag, event.groups, event.teacher].filter(Boolean).join("\n\n"), updatedAt, sequence: Math.floor(Date.parse(updatedAt) / 1e3) };
+    return createEventReader({ fresh: true })(parameters);
   }
 
   // calendar-sync/core.js
@@ -219,13 +263,6 @@ var FacultyCalendarSync = (() => {
     return response.getContentText() ? JSON.parse(response.getContentText()) : null;
   }
   var items = () => Object.entries(props().getProperties()).filter(([key]) => key.startsWith(PREFIX)).map(([, value]) => JSON.parse(value));
-  function sourceEvent(item) {
-    const cache = CacheService.getScriptCache(), key = "public:" + selectionKey(item), cached = cache.get(key);
-    if (cached) return JSON.parse(cached);
-    const event = eventFor({ [item.kind]: item.id });
-    cache.put(key, JSON.stringify(event), 60);
-    return event;
-  }
   var save = (item) => props().setProperty(PREFIX + selectionKey(item), JSON.stringify(item));
   function locked(callback) {
     const lock = LockService.getUserLock();
@@ -243,7 +280,7 @@ var FacultyCalendarSync = (() => {
     ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === HANDLER).forEach((t) => ScriptApp.deleteTrigger(t));
   }
   function syncItem(item, event) {
-    const result = synchronize({ item, event: event || sourceEvent(item), calendarId: props().getProperty(CALENDAR), api, digest, save });
+    const result = synchronize({ item, event, calendarId: props().getProperty(CALENDAR), api, digest, save });
     if (result.removed) props().deleteProperty(PREFIX + selectionKey(item));
     return result;
   }
@@ -316,6 +353,7 @@ var FacultyCalendarSync = (() => {
     return locked(() => {
       if (!props().getProperty(CALENDAR)) return status();
       if (interactive) showCalendar(props().getProperty(CALENDAR));
+      const readEvent = createEventReader({ fresh: interactive });
       const list = items();
       let failures = 0;
       const start = Date.now();
@@ -324,7 +362,7 @@ var FacultyCalendarSync = (() => {
       for (; count < list.length && Date.now() - start < 24e4; count++) {
         try {
           const item = list[(cursor + count) % list.length];
-          syncItem(item, interactive ? eventFor({ [item.kind]: item.id }) : void 0);
+          syncItem(item, readEvent({ [item.kind]: item.id }));
         } catch (error) {
           failures++;
           props().setProperty("lastFailure", error.message || "Calendar synchronization failed.");

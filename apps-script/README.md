@@ -105,7 +105,7 @@ do not receive a second copy from the teacher queue.
 Recipients come from the private `users.teacherIds` mappings and institutional
 account emails maintained by administrative scripts. Display names are never used
 to guess email addresses. A missing account/email mapping leaves a visible
-`missing-teacher-recipient` failure in the email status panel after retries; correct
+`missing-teacher-recipient` failure in the email status panel after the first attempt; correct
 the mapping and use the existing retry action. Partial successes retain individual
 receipts. Restored classes and deleted reservations suppress pending obsolete
 notifications; self-notifications are skipped.

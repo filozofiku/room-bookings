@@ -5,15 +5,16 @@ import vm from 'node:vm';
 import {reconcileClasses,classKey,parseClasses} from '../public-schedule/build-calendar-classes.mjs';
 const source=readFileSync(new URL('../calendar-service/Calendar.gs',import.meta.url),'utf8');
 const encode=v=>v===null?{nullValue:null}:typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,v])=>[k,encode(v)]))}};
-function service(){
- const data=new Map(),calls=[];
+function service({cached=false}={}){
+ const data=new Map(),calls=[],cache=new Map();let clock=Date.now();
+ class Clock extends Date{static now(){return clock;}}
  const response=(status,body)=>({getResponseCode:()=>status,getContentText:()=>JSON.stringify(body)});
  const fetch=url=>{calls.push(url);if(url.includes('/calendarDays/')&&!data.has(url))return response(200,{fields:encode({fetActive:true}).mapValue.fields,updateTime:'2026-09-15T00:00:00Z'});if(!data.has(url))return response(404,{});const value=data.get(url);if(value.error)return response(value.error,{});return response(200,value);};
- const ctx=vm.createContext({Intl,Date,URL,console,UrlFetchApp:{fetch,fetchAll:requests=>requests.map(r=>fetch(r.url))},ContentService:{MimeType:{ICAL:'text/calendar'},createTextOutput:body=>({setMimeType:type=>({body,type})})}});
+ const ctx=vm.createContext({Intl,Date:Clock,URL,console,...(cached?{CacheService:{getScriptCache:()=>({get:key=>cache.get(key),put:(key,value)=>cache.set(key,value)})}}:{}),UrlFetchApp:{fetch,fetchAll:requests=>requests.map(r=>fetch(r.url))},ContentService:{MimeType:{ICAL:'text/calendar'},createTextOutput:body=>({setMimeType:type=>({body,type})})}});
  vm.runInContext(source,ctx);
  const prefix='https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/';
  const put=(path,fields,updatedAt='2026-11-08T10:00:00Z')=>data.set(prefix+path,{fields:encode(fields).mapValue.fields,updateTime:updatedAt});
- return {data,calls,put,prefix,get:parameter=>ctx.doGet({parameter})};
+ return {data,calls,put,prefix,cache,tick:ms=>{clock+=ms;},fresh:parameter=>ctx.FacultyCalendar.eventFor(parameter),get:parameter=>ctx.doGet({parameter})};
 }
 test('standalone Apps Script serves current single reservations, edits, locations and cancellations',()=>{
  const s=service();s.put('periods/p1',{start:'10:00',end:'10:15'});s.put('periods/p2',{start:'10:15',end:'10:30'});s.put('rooms/r1',{name:'Salla 101'});
@@ -78,4 +79,28 @@ test('class identities survive moves and title changes, without merging distinct
 test('all published classes retain their FET IDs and match the HTML used by the site',()=>{
  const catalog=JSON.parse(readFileSync(new URL('../public-schedule/calendar-classes.json',import.meta.url)));
  assert.equal(catalog.classes.length,380);assert.equal(new Set(catalog.classes.map(e=>e.id)).size,380);assert(catalog.classes.every(e=>/^class-\d+$/.test(e.id)&&e.key===classKey(e)));
+});
+
+test('public source cache expires, manual reads refresh immediately and source failures are never cached',()=>{
+ const s=service({cached:true});s.put('periods/p1',{start:'10:00',end:'11:00'});s.put('rooms/r1',{name:'Room'});
+ const booking={title:'Original',date:'2026-12-10',periodIds:['p1'],roomId:'r1'};s.put('publicBookings/one',booking);
+ assert.match(s.get({booking:'one'}).body,/SUMMARY:Original/);assert.equal(s.calls.length,3);
+ s.get({booking:'one'});assert.equal(s.calls.length,3);
+ s.put('publicBookings/one',{...booking,title:'Changed'});
+ assert.equal(s.fresh({booking:'one'}).title,'Changed');assert.equal(s.calls.length,6);
+ assert.match(s.get({booking:'one'}).body,/SUMMARY:Changed/);assert.equal(s.calls.length,6);
+ s.tick(60001);s.data.set(s.prefix+'publicBookings/one',{error:429});
+ assert.throws(()=>s.get({booking:'one'}),/unavailable/);assert.throws(()=>s.get({booking:'one'}),/unavailable/);assert.equal(s.calls.length,8);
+ s.put('publicBookings/one',{...booking,title:'Recovered'});assert.match(s.get({booking:'one'}).body,/SUMMARY:Recovered/);
+ s.tick(60001);s.data.delete(s.prefix+'publicBookings/one');assert.doesNotMatch(s.get({booking:'one'}).body,/BEGIN:VEVENT/);
+ s.put('publicBookings/one',booking);assert.match(s.get({booking:'one'}).body,/SUMMARY:Original/);
+ assert([...s.cache.keys()].every(key=>/^calendar-source:v1:(publicBookings|periods|rooms)\//.test(key)));
+});
+test('cache eviction, unavailable cache and large public documents still permit fresh reads',()=>{
+ const s=service({cached:true});s.put('publicBookings/one',{title:'Large',date:'2026-12-10',periodIds:['p1'],description:'x'.repeat(26000)});s.put('periods/p1',{start:'10:00',end:'11:00'});
+ s.get({booking:'one'});assert(!s.cache.has('calendar-source:v1:publicBookings/one'));
+ s.cache.clear();s.cache.set=()=>{throw Error('cache unavailable');};
+ assert.match(s.get({booking:'one'}).body,/SUMMARY:Large/);
+ s.data.set(s.prefix+'publicBookings/bad',{fields:{}});assert.throws(()=>s.get({booking:'bad'}),/Invalid calendar source/);
+ assert(!s.cache.has('calendar-source:v1:publicBookings/bad'));
 });

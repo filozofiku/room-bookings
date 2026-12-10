@@ -1,6 +1,6 @@
 # Google Calendar updates checked every five minutes
 
-This is a **new, separate Apps Script project**, deployed as **User accessing the web app**. Each visitor authorizes it once. It creates one secondary calendar in that visitor's account, stores only the selected public activity IDs and sync state in that user's User Properties, and installs one five-minute trigger owned by that user. The trigger continues when the website is closed. A shared cache holds only public source events for at most 60 seconds; it never contains user selections, calendar IDs or tokens. Google manages its OAuth tokens; no refresh tokens are stored by the website.
+This is a **new, separate Apps Script project**, deployed as **User accessing the web app**. Each visitor authorizes it once. It creates one secondary calendar in that visitor's account, stores only the selected public activity IDs and sync state in that user's User Properties, and installs one five-minute trigger owned by that user. The trigger continues when the website is closed. A shared cache holds only public source documents for at most 60 seconds; it never contains user selections, calendar IDs or tokens. Google manages its OAuth tokens; no refresh tokens are stored by the website.
 
 It requests `calendar.app.created`, which permits managing only secondary calendars created by this app, plus external requests and trigger management. It cannot read or change the user's primary calendar. It reads only the same public timetable/reservation data as the existing feed. It sends no emails, adds no attendees, and never modifies reservations or the email worker.
 
@@ -63,3 +63,5 @@ preserving its URL, manifest scopes and user properties. The public subscription
 feed is a separate deployment and must be updated separately. Cancellation and
 restoration tests use mocked Google APIs; verify the connected account after the
 actual deployment before claiming that live synchronization is working.
+
+Calendar checks share semester-date reads across selected classes and users. Only uncached or expired public documents are fetched from Firestore. Each check also reuses the catalog and date documents within its run. Manual checks bypass cached reads and refresh the shared entries. The five-minute trigger and per-user settings remain unchanged.

@@ -557,7 +557,7 @@ var UniversityMailer = (() => {
       await finish({ status: "sent", sentAt: timestamp2(now()) });
     } catch (error) {
       if (error.code === "RESOURCE_EXHAUSTED") throw error;
-      const terminal = error.code !== "worker-budget" && (["auth/user-not-found", "missing-recipient"].includes(error.code) || work.attempts >= 5);
+      const terminal = error.code !== "worker-budget" && (["auth/user-not-found", "missing-recipient", "missing-teacher-recipient"].includes(error.code) || work.attempts >= 5);
       await finish({ status: terminal ? "failed" : "retrying", ...error.code === "worker-budget" ? { attempts: Math.max(0, work.attempts - 1) } : {}, lastErrorCode: String(error.code || "delivery-error").slice(0, 80), lastAttemptAt: timestamp2(now()) });
       if (error.code === "worker-budget") throw error;
       if (!terminal) throw Error("cancellation-email-retry");

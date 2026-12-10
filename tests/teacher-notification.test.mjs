@@ -16,7 +16,7 @@ function fixture(patch={}){
   })
  };
  const deps={db,auth:{getUser:async()=>{throw Error('Teacher notices must resolve linked accounts');}},send:async mail=>sent.push(mail),now:()=>1000,timestamp:v=>({toMillis:()=>v}),token:'lease'};
- return {records,sent,deps,run:()=>deliverCancellation(ref,deps),data:()=>data};
+ return {records,sent,deps,run:()=>deliverCancellation(ref,deps),data:()=>data,retry:()=>{data={...data,status:'pending'};}};
 }
 test('regular cancellations identify actor and teacher, retain reason, and send once',async()=>{
  const f=fixture();await f.run();await f.run();assert.equal(f.sent.length,1);assert.equal(f.sent[0].to,'teacher@uni-pr.edu');assert.match(f.sent[0].text,/anuluar nga Arta Manager/);assert.match(f.sent[0].text,/Conference/);assert.match(f.sent[0].text,/7 dhjetor 2026/);assert.match(f.sent[0].text,/09:00–09:15/);assert.equal(f.data().status,'sent');
@@ -36,7 +36,15 @@ test('multiple linked resources deduplicate addresses; partial retries retain re
  await assert.rejects(f.run(),/retry/);assert.deepEqual(f.data().sentRecipients,['teacher@uni-pr.edu']);f.deps.send=async mail=>f.sent.push(mail);await f.run();assert.equal(f.sent.length,2);assert.equal(f.data().status,'sent');
 });
 test('unmapped teachers produce a visible delivery failure, not a guessed address',async()=>{
- const f=fixture();f.records.delete('users/teacher');for(let i=0;i<4;i++)await assert.rejects(f.run(),/retry/);await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'failed');assert.equal(f.data().lastErrorCode,'missing-teacher-recipient');
+ const f=fixture();f.records.delete('users/teacher');await f.run();await f.run();assert.equal(f.data().attempts,1);assert.equal(f.sent.length,0);assert.equal(f.data().status,'failed');assert.equal(f.data().lastErrorCode,'missing-teacher-recipient');
+});
+test('explicit retry after repairing a teacher mapping preserves partial-delivery receipts',async()=>{
+ const f=fixture();f.data().booking.teacherIds=['t1','t2'];
+ await f.run();assert.equal(f.sent.length,1);assert.equal(f.data().status,'failed');assert.equal(f.data().attempts,1);
+ await f.run();assert.equal(f.sent.length,1);assert.equal(f.data().attempts,1);
+ f.records.set('users/repaired',{role:'teacher',teacherIds:['t2'],email:'repaired@uni-pr.edu'});
+ f.retry();await f.run();assert.equal(f.data().status,'sent');assert.equal(f.sent.length,2);
+ assert.deepEqual(f.sent.map(mail=>mail.to),['teacher@uni-pr.edu','repaired@uni-pr.edu']);
 });
 test('templates reject missing periods and omit absent rooms',()=>{
  const work=fixture().data();assert.throws(()=>teacherEmail(work,'Manager',[],''),/missing-periods/);assert.doesNotMatch(teacherEmail({...work,booking:{...work.booking,roomId:''}},'Manager',periods,'').text,/Salla:/);

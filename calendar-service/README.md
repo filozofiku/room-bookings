@@ -70,3 +70,5 @@ its **User accessing** deployment and existing scopes. Do not switch that projec
 to owner execution or anonymous calendar writes. Existing subscriptions, user
 selections and per-user triggers remain in place. Check the user's connected
 activity after redeployment; local tests alone do not prove live Google updates.
+
+Public Firestore source documents are shared through a best-effort 60-second script cache. Semester dates reused by several classes are fetched once within a check. Failures and missing bookings are not shared in the cache; cache expiry or eviction always falls back to fresh reads. Large documents bypass the shared cache. This cache is separate in the feed and user-owned sync projects and contains no private account data.

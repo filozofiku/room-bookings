@@ -1,4 +1,4 @@
-import {eventFor} from '../calendar-service/worker.js';
+import {eventFor,createEventReader} from '../calendar-service/worker.js';
 import {selection,selectionKey,synchronize} from './core.js';
 import {connectionPage} from './page.js';
 const PREFIX='activity:',CALENDAR='facultyCalendarId',HANDLER='syncFacultyCalendar';
@@ -15,13 +15,12 @@ function api(path,method='GET',body,allowed=[]){
  return response.getContentText()?JSON.parse(response.getContentText()):null;
 }
 const items=()=>Object.entries(props().getProperties()).filter(([key])=>key.startsWith(PREFIX)).map(([,value])=>JSON.parse(value));
-function sourceEvent(item){const cache=CacheService.getScriptCache(),key='public:'+selectionKey(item),cached=cache.get(key);if(cached)return JSON.parse(cached);const event=eventFor({[item.kind]:item.id});cache.put(key,JSON.stringify(event),60);return event;}
 const save=item=>props().setProperty(PREFIX+selectionKey(item),JSON.stringify(item));
 function locked(callback){const lock=LockService.getUserLock();if(!lock.tryLock(1000))throw Error('A synchronization is already running. Please try again shortly.');try{return callback();}finally{lock.releaseLock();}}
 function ensureTrigger(){if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===HANDLER))ScriptApp.newTrigger(HANDLER).timeBased().everyMinutes(5).create();}
 function removeTrigger(){ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()===HANDLER).forEach(t=>ScriptApp.deleteTrigger(t));}
 function syncItem(item,event){
- const result=synchronize({item,event:event||sourceEvent(item),calendarId:props().getProperty(CALENDAR),api,digest,save});
+ const result=synchronize({item,event,calendarId:props().getProperty(CALENDAR),api,digest,save});
  if(result.removed)props().deleteProperty(PREFIX+selectionKey(item));return result;
 }
 function calendarDetails(){
@@ -51,11 +50,12 @@ export function connect(value){return locked(()=>{
 export function sync(interactive=false){return locked(()=>{
  if(!props().getProperty(CALENDAR))return status();
  if(interactive)showCalendar(props().getProperty(CALENDAR));
+ const readEvent=createEventReader({fresh:interactive});
  const list=items();let failures=0;const start=Date.now();
  // Start at a rotating cursor so a slow source never starves later selections.
  const cursor=Number(props().getProperty('cursor')||0)%Math.max(1,list.length);let count=0;
  for(;count<list.length&&Date.now()-start<240000;count++){
-  try{const item=list[(cursor+count)%list.length];syncItem(item,interactive?eventFor({[item.kind]:item.id}):undefined);}
+  try{const item=list[(cursor+count)%list.length];syncItem(item,readEvent({[item.kind]:item.id}));}
   catch(error){failures++;props().setProperty('lastFailure',error.message||'Calendar synchronization failed.');props().setProperty('lastFailureStatus',String(error.status||''));if(error.status===401){removeTrigger();break;}}
  }
  props().setProperty('cursor',String((cursor+count)%Math.max(1,list.length)));
