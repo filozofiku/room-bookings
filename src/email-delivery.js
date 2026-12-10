@@ -10,7 +10,7 @@ export async function retryEmail(db,path,user){
 export async function loadEmailDeliveries(db,user,elevated){
  const notices=(await Promise.all(Object.keys(EMAIL_QUEUES).map(async name=>{
  const ref=collection(db,name),snapshot=await getDocs(elevated?ref:query(ref,where('booking.ownerUid','==',user.uid)));
- return snapshot.docs.map(d=>({...d.data(),path:`${name}/${d.id}`,kind:EMAIL_QUEUES[name]}));}))).flat();
+ return snapshot.docs.map(d=>({...d.data(),path:`${name}/${d.id}`,queue:name,eventKind:d.data().kind,kind:EMAIL_QUEUES[name]}));}))).flat();
  if(!elevated)return {notices,publicEvents:[]};
  const [deliveries,events,settings,subscriptions,weeks]=await Promise.all([getDocs(collection(db,'publicEventDeliveries')),getDocs(query(collection(db,'publicBookings'),where('isPublic','==',true))),getDoc(doc(db,'mailSettings','publicEvents')),getDocs(collection(db,'publicEventRecipients')),getDocs(collection(db,'publicEventWeeks'))]);
  const records=deliveries.docs.map(d=>({path:`publicEventDeliveries/${d.id}`,...d.data()}));

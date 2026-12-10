@@ -210,3 +210,11 @@ it enables sending. Saving replacement code does not itself resume the service.
 Do not clear budget, cursor or receipt properties to force a retry.
 
 Batch reports group delivery failures under sanitized `errorCodes`, including terminal missing-teacher mappings and errors before a delivery can be claimed. These counts do not expose recipient addresses or message contents, do not perform extra database reads and do not resend failed jobs.
+
+### Per-teacher delivery evidence
+
+The worker records `teacherRecipients` on private teacher-notification records, alongside the existing recipient receipts. It distinguishes delivered addresses, missing account mappings, self actions and teachers covered by the creator's separate notice. Resolution uses the same trusted account reads as sending; metadata is saved in existing receipt/finalization writes. Owner cancellation/modification notices also retain the actual `recipientEmail` accepted for sending.
+
+Reservation-management cards and the full notification list show these details. Elevated users see in-app alerts for failed teacher notices or pending/retrying/sending notices older than 15 minutes. Alert ages are computed from the existing status snapshot; the page shows when it was checked and provides Refresh. This adds no database polling, email alert recipients or triggers. Historical records are not requeued or rewritten; missing historical teacher/address associations are labelled incomplete.
+
+Deploy the matching Firestore rules before saving the rebuilt email worker, then publish the booking site. Preserve worker properties, budget state and triggers. Recipient metadata is private to the booking owner and elevated users; browser code never queries the private user directory.

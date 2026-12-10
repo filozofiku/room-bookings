@@ -14,7 +14,7 @@ test('email status privacy and restricted administrative retries',async()=>{
  try{
   for(const uid of ['owner','other','admin'])await seed('users/'+uid,{active:true,role:'teacher',canCancelAll:uid==='admin'});
   for(const name of ['teacherNotifications','cancellationNotifications','modificationNotifications','requestDecisions','requestNotifications']){
-   const path=name+'/notice';await seed(path,{booking:{ownerUid:'owner',title:'Private'},status:'failed',attempts:5});
+   const path=name+'/notice';await seed(path,{booking:{ownerUid:'owner',title:'Private'},status:'failed',attempts:5,...(name==='teacherNotifications'?{kind:'teacher-created'}:{})});
    await assertSucceeds(getDoc(doc(owner,path)));await assertFails(getDoc(doc(other,path)));await assertFails(getDoc(doc(anon,path)));
    await assertSucceeds(getDocs(query(collection(owner,name),where('booking.ownerUid','==','owner'))));
    await assertFails(updateDoc(doc(owner,path),{...patch,retryRequestedBy:'owner'}));
@@ -25,6 +25,14 @@ test('email status privacy and restricted administrative retries',async()=>{
    await assertSucceeds(updateDoc(doc(worker,path),{status:'sending',attempts:1}));
    await assertFails(updateDoc(doc(admin,path),patch));
    await assertSucceeds(updateDoc(doc(worker,path),{status:'sent'}));
+   if(name==='teacherNotifications'){
+    await assertSucceeds(updateDoc(doc(worker,path),{teacherRecipients:{t1:{emails:['teacher@uni-pr.edu'],self:false,missing:false,ownerEmails:[]}}}));
+    await assertFails(updateDoc(doc(owner,path),{teacherRecipients:{t1:{emails:['forged@example.test']}}}));
+   }
+   if(['cancellationNotifications','modificationNotifications'].includes(name)){
+    await assertSucceeds(updateDoc(doc(worker,path),{recipientEmail:'owner@uni-pr.edu'}));
+    await assertFails(updateDoc(doc(owner,path),{recipientEmail:'forged@example.test'}));
+   }
    await assertFails(updateDoc(doc(admin,path),patch));
   }
   await seed('mailSettings/publicEvents',{recipients:['private@example.test']});

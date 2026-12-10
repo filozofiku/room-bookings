@@ -104,11 +104,11 @@ export async function deliverCancellation(ref, {db, auth, send, now, timestamp, 
     }
     if(work.kind==='request-submitted'&&(await ref.get()).data()?.withdrawnAt){await finish({status:'skipped'});return;}
     await send({to:owner.email,...content,messageId:`<${work.kind==='request-submitted'?'request-submitted':work.outcome?'request-decision':work.before?'modification':'cancellation'}-${createHash('sha256').update(ref.id).digest('hex')}@filozofiku.github.io>`});
-    await finish({status:'sent',sentAt:timestamp(now())});
+    await finish({status:'sent',sentAt:timestamp(now()),...((work.before||work.cancelledBy)?{recipientEmail:owner.email.toLowerCase()}:{})});
   } catch(error) {
     if(error.code==='RESOURCE_EXHAUSTED')throw error;
     const terminal=error.code!=='worker-budget' && (['auth/user-not-found','missing-recipient','missing-teacher-recipient'].includes(error.code) || work.attempts>=5);
-    await finish({status:terminal?'failed':'retrying',...(error.code==='worker-budget'?{attempts:Math.max(0,work.attempts-1)}:{}),lastErrorCode:String(error.code || 'delivery-error').slice(0,80),lastAttemptAt:timestamp(now())});
+    await finish({status:terminal?'failed':'retrying',...(error.code==='worker-budget'?{attempts:Math.max(0,work.attempts-1)}:{}),lastErrorCode:String(error.code || 'delivery-error').slice(0,80),lastAttemptAt:timestamp(now()),...(error.teacherRecipients?{teacherRecipients:error.teacherRecipients}:{})});
     if(error.code==='worker-budget')throw error;
     if(!terminal) throw Error('cancellation-email-retry');
   }

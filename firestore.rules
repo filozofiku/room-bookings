@@ -442,7 +442,7 @@ service cloud.firestore {
       allow read: if mailWorker() || (approved() && (resource.data.booking.ownerUid == request.auth.uid || get(userPath()).data.get('canCancelAll',false)));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt'
+        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','recipientEmail'
       ]) && request.resource.data.status in ['sending','sent','retrying','failed'];
       allow delete: if false;
     }
@@ -579,7 +579,7 @@ service cloud.firestore {
       allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt','deliveryVersion'
+        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt','deliveryVersion','teacherRecipients'
       ]) && (resource.data.kind != 'teacher-modified' || request.resource.data.get('deliveryVersion',0) == 2) &&
         request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
       allow delete: if false;
@@ -600,7 +600,7 @@ service cloud.firestore {
       allow read: if mailWorker() || (approved() && (resource.data.booking.ownerUid == request.auth.uid || get(userPath()).data.get('canCancelAll',false)));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt'
+        'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','recipientEmail'
       ]) && request.resource.data.status in ['sending','sent','retrying','failed'];
       allow delete: if false;
     }

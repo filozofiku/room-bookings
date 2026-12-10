@@ -8,6 +8,8 @@ import {recordActivity} from './activity-events.js';
 import {notifyTeachers} from './teacher-notifications.js';
 import {parseStudentEmails} from './student-emails.js';
 import {loadEmailDeliveries,deliveryLabel,retryEmail} from './email-delivery.js';
+import {isTeacherNotice,reservationNotices,teacherNotificationAlerts,noticeAnchor} from './teacher-delivery-status.js';
+import {renderTeacherDelivery} from './teacher-delivery-view.js';
 import {calendarActions,calendarInstant} from './calendar-export.js';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { collection, doc, getDoc, getDocs, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
@@ -626,7 +628,23 @@ async function readMyBookings() {
   }
   filterReservations();renderManagement();
 }
-let emailViewGeneration=0;
+let emailViewGeneration=0,emailCheckedAt=null;
+function teacherDeliveryView(notice){return renderTeacherDelivery(notice,{notices:managementNotices,teachers:catalog?.teachers,translate:bt,statusLabel:deliveryLabel,formatTime:decisionTimestamp});}
+function renderEmailAlerts(){
+ const box=$('email-delivery-alerts'),list=$('email-alert-list');list.replaceChildren();
+ const alerts=managementView&&currentUser&&canCancelAll&&managementEmailLoaded?teacherNotificationAlerts(managementNotices):[];
+ box.hidden=!alerts.length;if(!alerts.length)return;
+ $('email-alert-summary').textContent=bt('Njoftime për mësimdhënësit: {failed} të dështuara · {overdue} në pritje mbi 15 minuta.',{failed:alerts.filter(a=>a.type==='failed').length,overdue:alerts.filter(a=>a.type==='overdue').length});
+ $('email-alert-checked').textContent=bt('Sipas kontrollit të fundit: {v0}. Rifreskoni statusin për përditësime.',{v0:decisionTimestamp(emailCheckedAt)});
+ for(const {notice,type} of alerts.slice(0,5)){
+  const item=document.createElement('li'),link=document.createElement('a');link.href='#'+noticeAnchor(notice);
+  link.textContent=(localizedText(notice.booking||{}).title||bt('Rezervim'))+' · '+bt(type==='failed'?'Dështuar':'Në pritje mbi 15 minuta');
+  link.onclick=()=>{$('email-delivery-section').open=true;requestAnimationFrame(()=>document.getElementById(noticeAnchor(notice))?.focus());};item.append(link);list.append(item);
+ }
+}
+// Age warnings use already-loaded records and make no database requests.
+setInterval(()=>{if(!document.hidden)renderEmailAlerts();},60000);
+$('refresh-email-alerts').onclick=()=>readEmailDelivery();
 async function readEmailDelivery(){
  const user=currentUser, elevated=canCancelAll, generation=++emailViewGeneration;
  if(!user)return;
@@ -634,7 +652,7 @@ async function readEmailDelivery(){
  try{
   const {notices,publicEvents}=await loadEmailDeliveries(db,user,elevated);
   if(currentUser?.uid!==user.uid||generation!==emailViewGeneration)return;
-  managementNotices=notices;managementEmailLoaded=true;renderManagement();
+  managementNotices=notices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
   const retryButton=(card,paths)=>{
    const button=document.createElement('button');button.type='button';button.textContent=bt('Riprovoni dërgimin');
    button.onclick=async()=>{button.disabled=true;let count=0;
@@ -644,9 +662,10 @@ async function readEmailDelivery(){
    };card.append(button);
   };
   for(const notice of notices.filter(n=>n.status!=='recorded').sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))){
-   const card=document.createElement('article');card.className='decision-card';
+   const card=document.createElement('article');card.className='decision-card';card.id=noticeAnchor(notice);card.tabIndex=-1;
    const heading=document.createElement('h3');heading.textContent=`${bt(notice.kind)} · ${localizedText(notice.booking||{}).title||bt('Rezervim')}`;
    const text=document.createElement('p');text.style.whiteSpace='pre-wrap';text.textContent=[bt("Statusi: {v0}",{v0:bt(deliveryLabel(notice.status))}),bt("Data e aktivitetit: {v0}",{v0:displayDate(notice.booking?.date)}),bt("Kërkuesi: {v0}",{v0:notice.booking?.creatorName||'—'}),bt("Krijuar: {v0}",{v0:decisionTimestamp(notice.createdAt)}),notice.sentAt?bt("Dërguar: {v0}",{v0:decisionTimestamp(notice.sentAt)}):'',notice.lastAttemptAt?bt("Përpjekja e fundit: {v0}",{v0:decisionTimestamp(notice.lastAttemptAt)}):'',notice.status==='failed'?bt('Dërgimi kërkon ndërhyrjen e administratorit.'):''].filter(Boolean).join('\n');card.append(heading,text);
+   if(isTeacherNotice(notice))card.append(teacherDeliveryView(notice));
    if(elevated&&notice.status==='failed')retryButton(card,[notice.path]);list.append(card);
   }
   for(const event of publicEvents.sort((a,b)=>b.booking.date.localeCompare(a.booking.date))){
@@ -703,10 +722,10 @@ function renderManagement(){
   for(const row of matches){
     row.card.hidden=false;
     row.card.querySelector(':scope > .management-email')?.remove();
-    const notices=managementNotices.filter(notice=>notice.reservationId===row.id||notice.path?.split('/').at(-1)===row.id);
+    const notices=reservationNotices(managementNotices,row.id);
     const details=document.createElement('details');details.className='management-email';const summary=document.createElement('summary');summary.textContent=bt('Statusi i njoftimeve me email');details.append(summary);
     if(!notices.length){const note=document.createElement('p');note.textContent=bt(managementEmailLoaded?'Nuk ka njoftime të regjistruara për këtë rezervim.':'Statusi i njoftimeve ende nuk është ngarkuar.');details.append(note);}
-    for(const notice of notices){const note=document.createElement('p');note.textContent=bt(notice.kind)+': '+bt(deliveryLabel(notice.status));details.append(note);}
+    for(const notice of notices){if(isTeacherNotice(notice)){details.open=true;details.append(teacherDeliveryView(notice));}else{const note=document.createElement('p');note.textContent=bt(notice.kind)+': '+bt(deliveryLabel(notice.status));details.append(note);}}
     row.card.append(details);results.append(row.card);
   }
   $('management-feedback').textContent=matches.length?bt('{count} rezervime ose kërkesa',{count:matches.length}):bt('Nuk ka rezervime ose kërkesa që përputhen me filtrat.');
@@ -1074,7 +1093,7 @@ $('refresh-availability').onclick=()=>readAvailability({force:true}).catch(e=>me
 for(const id of ['title','title-en','replacement-course'])$(id).addEventListener('input',renderBookingSummary);
 $('event-type').onchange = ()=>{updateParticipantRequirements();refreshSelectedAvailability();};
 $('stop-editing').onclick = ()=>{clearFormDraft();stopEditing();};
-$('email-delivery-section').addEventListener('toggle',()=>{if($('email-delivery-section').open)readEmailDelivery();});
+$('email-delivery-section').addEventListener('toggle',()=>{if($('email-delivery-section').open&&!managementEmailLoaded)readEmailDelivery();});
 $('refresh-email-delivery').onclick=readEmailDelivery;
 $('reservation-search').addEventListener('input',filterReservations);
 $('refresh-requests').onclick=()=>readRequests().catch(e=>message(errText(e),true));
@@ -1161,7 +1180,7 @@ function refreshLanguage(){
   Promise.all([readAvailability(),readMyBookings(),readRequests(),$('email-delivery-section').open?readEmailDelivery():Promise.resolve()]).catch(e=>message(errText(e),true));
  }
  $('description').oninput();$('description-en').oninput();
- showSavedDraft();renderManagement();
+ showSavedDraft();renderManagement();renderEmailAlerts();
  if(!$('booking-receipt').hidden&&lastReceipt)renderReceipt();
  if($('cancel-dialog').open&&cancellationPreviewData)$('cancel-question').textContent=bt('Ta anuloni rezervimin "{v0}" më {v1}?',{v0:localizedText(cancellationPreviewData).title,v1:displayDate(cancellationPreviewData.date)});
  if($('reservation-dialog').open&&confirmationData)renderConfirmation(confirmationData);
@@ -1170,7 +1189,7 @@ function refreshLanguage(){
 initLanguage(refreshLanguage);
 onAuthStateChanged(auth,async user => {
   if(!user&&currentUser)clearFormDraft();
-  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];managementEmailLoaded=false;
+  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];managementEmailLoaded=false;emailCheckedAt=null;$('email-delivery-alerts').hidden=true;$('email-alert-list').replaceChildren();
   $('management-results').replaceChildren();$('management-panel').hidden=true;$('management-owner').value='mine';
   draftReady=false;clearTimeout(draftTimer);draftDirty=false;
   $('saved-draft').hidden=true;$('draft-status').textContent='';$('copy-notice').hidden=true;

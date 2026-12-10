@@ -67,3 +67,22 @@ test('teacher edits include removed teachers and suppress superseded or cancelle
 test('a selected teacher who already receives the owner modification email gets one copy',async()=>{
  const f=modificationFixture();f.data().booking.ownerUid='teacher';await f.run();assert.equal(f.sent.length,0);assert.equal(f.data().status,'skipped');
 });
+
+test('per-teacher routes record exact addresses, self exclusions and missing mappings without extra writes',async()=>{
+ const f=fixture({kind:'teacher-created',source:'reservation',entityId:'booking-1'});
+ f.data().booking.teacherIds=['t1','tm','missing'];await f.run();
+ assert.deepEqual(f.data().teacherRecipients.t1.emails,['teacher@uni-pr.edu']);assert.equal(f.data().teacherRecipients.tm.self,true);
+ assert.equal(f.data().teacherRecipients.missing.missing,true);assert.equal(f.data().recipientSentAt['teacher@uni-pr.edu'].toMillis(),1000);
+ assert.equal(f.data().status,'failed');assert.equal(f.sent.length,1);
+});
+test('a failed send keeps resolved destinations, and retries keep the addresses already sent',async()=>{
+ const f=fixture();f.records.set('users/second',{role:'teacher',teacherIds:['t2'],email:'second@uni-pr.edu'});f.data().booking.teacherIds=['t1','t2'];
+ f.deps.send=async mail=>{if(mail.to==='second@uni-pr.edu')throw Error('temporary');f.sent.push(mail);};
+ await assert.rejects(f.run(),/retry/);assert.deepEqual(f.data().teacherRecipients.t2.emails,['second@uni-pr.edu']);
+ f.records.set('users/teacher',{role:'teacher',teacherIds:['t1'],email:'new@uni-pr.edu'});f.deps.send=async mail=>f.sent.push(mail);await f.run();
+ assert.deepEqual(f.data().teacherRecipients.t1.emails,['teacher@uni-pr.edu','new@uni-pr.edu']);assert.equal(f.sent.filter(m=>m.to==='teacher@uni-pr.edu').length,1);
+});
+test('owner coverage is recorded separately and never sends a duplicate teacher email',async()=>{
+ const f=fixture({source:'reservation',entityId:'booking-1'});f.data().booking.ownerUid='teacher';await f.run();
+ assert.deepEqual(f.data().teacherRecipients.t1.ownerEmails,['teacher@uni-pr.edu']);assert.deepEqual(f.data().teacherRecipients.t1.emails,[]);assert.equal(f.sent.length,0);
+});

@@ -2,6 +2,23 @@ import {EN,t,getLanguage,locale,roomLabel,initLanguage} from '../public-schedule
 import {englishTimetableLabel} from '../public-schedule/timetable-en.js';
 export {getLanguage,locale,initLanguage};
 export const BOOKING_EN={
+ "Njoftimet me email kërkojnë vëmendje":"Email notifications need attention",
+ "Njoftime për mësimdhënësit: {failed} të dështuara · {overdue} në pritje mbi 15 minuta.":"Teacher notifications: {failed} failed · {overdue} waiting over 15 minutes.",
+ "Sipas kontrollit të fundit: {v0}. Rifreskoni statusin për përditësime.":"As of the last check: {v0}. Refresh the status for updates.",
+ "Në pritje mbi 15 minuta":"Waiting over 15 minutes",
+ "Rezervim i ri":"New reservation",
+ "Ndryshim i rezervimit":"Reservation change",
+ "Anulim i aktivitetit":"Activity cancellation",
+ "Nuk kërkohet email për veprimet e veta.":"No email is required for your own actions.",
+ "Mungon lidhja me një llogari dhe email të mësimdhënësit.":"The teacher has no linked account and email address.",
+ "Emaili i marrësit nuk është regjistruar në historik.":"The recipient email was not recorded in the history.",
+ "Njoftimi nuk është më i zbatueshëm.":"The notification is no longer applicable.",
+ "Emaili i marrësit ende nuk është verifikuar.":"The recipient email has not been verified yet.",
+ "Historik i paplotë":"Incomplete history",
+ "Mbulohet nga njoftimi i krijuesit të rezervimit.":"Covered by the notification to the reservation creator.",
+ "Marrës të regjistruar në historik, pa lidhje individuale me mësimdhënësit: {v0}":"Recipients recorded in the history without individual teacher links: {v0}",
+ "“Dërguar” konfirmon pranimin nga shërbimi i emailit, jo mbërritjen në inbox.":"“Sent” confirms acceptance by the email service, not arrival in the inbox.",
+
  "Mësimdhënësi":"Teacher",
  "Zgjidhni mësimdhënësin":"Choose a teacher",
  "Zgjidhni mësimdhënësin për të parë mësimin e planifikuar.":"Choose a teacher to see their scheduled teaching.",

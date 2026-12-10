@@ -6,7 +6,7 @@ import {firestoreRest,timestamp} from '../mailer/firestore-rest.js';
 import {deliverCancellation} from '../mailer/cancellation-email.js';
 const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`);
 const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
-const {doc,setDoc,getDoc,getDocs,collection,writeBatch,serverTimestamp}=require('firebase/firestore');
+const {doc,setDoc,getDoc,getDocs,collection,writeBatch,serverTimestamp,updateDoc}=require('firebase/firestore');
 test('elevated teaching cancellations and delegated reservations require authentic private teacher notices',async()=>{
  const project='demo-teacher-notices',env=await initializeTestEnvironment({projectId:project,firestore:{rules:readFileSync('firestore.rules','utf8')}});await env.clearFirestore();
  const owner=env.authenticatedContext('owner',{name:'Owner'}).firestore(),manager=env.authenticatedContext('manager',{name:'Manager'}).firestore(),other=env.authenticatedContext('other',{name:'Other'}).firestore(),admin=env.authenticatedContext('admin',{name:'Admin'}).firestore(),anon=env.unauthenticatedContext().firestore();
@@ -58,6 +58,11 @@ test('elevated teaching cancellations and delegated reservations require authent
   for(const id of ['event__created','event__cancelled','class-notice']){await deliverCancellation(db.doc('teacherNotifications/'+id),deps);await deliverCancellation(db.doc('teacherNotifications/'+id),deps);}
   assert.equal(messages.length,2);assert(messages.every(m=>m.to==='other@uni-pr.edu'&&m.text.includes('anuluar nga Manager')));
   const worker=env.authenticatedContext('cancellation-mail-worker',{cancellationMailWorker:true}).firestore();
+  const tracked=(await getDoc(doc(worker,'teacherNotifications/class-notice'))).data();
+  assert.deepEqual(tracked.teacherRecipients.t1.emails,['other@uni-pr.edu']);
+  await assertFails(updateDoc(doc(manager,'teacherNotifications/class-notice'),{teacherRecipients:{t1:{emails:['forged@example.test']}}}));
+  await assertFails(updateDoc(doc(owner,'teacherNotifications/event__cancelled'),{teacherRecipients:{t1:{emails:['forged@example.test']}}}));
+  await assertFails(getDoc(doc(anon,'teacherNotifications/class-notice')));
   await assertFails(setDoc(doc(worker,'teacherNotifications/class-notice'),{actorName:'Forged'},{merge:true}));await assertFails(setDoc(doc(worker,'users/other'),{email:'evil@example.test'},{merge:true}));
  }finally{await env.cleanup();}
 });

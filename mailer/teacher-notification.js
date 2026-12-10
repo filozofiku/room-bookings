@@ -36,10 +36,14 @@ export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp
   const owner=['teacher-cancelled','teacher-modified'].includes(work.kind)&&work.source==='reservation'&&work.booking.ownerUid!==work.actorUid?
     (await db.doc(`users/${work.booking.ownerUid}`).get()).data():null;
   const skipEmails=new Set([actor.email,owner?.email].filter(Boolean).map(email=>email.toLowerCase()));
-  const recipients=new Set();let missing=false;
+  const recipients=new Set(),teacherRecipients={};let missing=false;
+  const delivered=[...(work.sentRecipients||[])],recipientSentAt={...(work.recipientSentAt||{})};
+  const complete=patch=>finish({...patch,teacherRecipients});
+  try{
   const teacherIds=[...new Set([...(work.booking.teacherIds||[]),...(work.kind==='teacher-modified'?work.before.teacherIds||[]:[])])];
   for(const id of teacherIds){
-    if(actor.teacherIds?.includes(id))continue;
+    const route=teacherRecipients[id]={emails:[...new Set((work.teacherRecipients?.[id]?.emails||[]).filter(email=>delivered.includes(email)))],ownerEmails:[],self:false,missing:false};
+    if(actor.teacherIds?.includes(id)){route.self=true;continue;}
     const accounts=await db.collection('users').where('teacherIds','array-contains',id).get();
     let found=false;
     for(const snapshot of accounts.docs){
@@ -47,11 +51,12 @@ export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp
       if(!account.email||!['teacher','admin'].includes(account.role))continue;
       found=true;
       const email=account.email.toLowerCase();
-      if(snapshot.id!==work.actorUid&&!(owner&&snapshot.id===work.booking.ownerUid)&&!skipEmails.has(email))recipients.add(email);
+      if(snapshot.id===work.actorUid||email===actor.email?.toLowerCase()){route.self=true;continue;}
+      if(owner&&(snapshot.id===work.booking.ownerUid||email===owner.email?.toLowerCase())){if(!route.ownerEmails.includes(email))route.ownerEmails.push(email);continue;}
+      if(!skipEmails.has(email)){recipients.add(email);if(!route.emails.includes(email))route.emails.push(email);}
     }
-    if(!found)missing=true;
+    if(!found){missing=true;route.missing=true;}
   }
-  const delivered=[...(work.sentRecipients||[])],recipientSentAt={...(work.recipientSentAt||{})};
   if(recipients.size){
     const [periods,room]=await Promise.all([db.collection('periods').get(),work.booking.roomId?db.doc(`rooms/${work.booking.roomId}`).get():null]);
     let content;
@@ -63,12 +68,13 @@ export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp
     }else content=teacherEmail(work,actorName,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
     for(const recipient of recipients){
       if(delivered.includes(recipient))continue;
-      if(!await current()){await finish({status:'skipped'});return;}
+      if(!await current()){await complete({status:'skipped'});return;}
       await send({to:recipient,...content,messageId:`<teacher-${createHash('sha256').update(ref.id+':'+recipient).digest('hex')}@filozofiku.github.io>`});
       delivered.push(recipient);recipientSentAt[recipient]=timestamp(now());
-      await finish({sentRecipients:[...delivered],recipientSentAt:{...recipientSentAt},leaseUntil:timestamp(now()+300000)});
+      await complete({sentRecipients:[...delivered],recipientSentAt:{...recipientSentAt},leaseUntil:timestamp(now()+300000)});
     }
   }
   if(missing)throw Object.assign(Error('missing-teacher-recipient'),{code:'missing-teacher-recipient'});
-  await finish(delivered.length?{status:'sent',sentAt:timestamp(now())}:{status:'skipped'});
+  await complete(delivered.length?{status:'sent',sentAt:timestamp(now())}:{status:'skipped'});
+  }catch(error){error.teacherRecipients=teacherRecipients;throw error;}
 }

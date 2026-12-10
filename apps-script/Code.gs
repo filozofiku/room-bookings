@@ -396,46 +396,70 @@ var UniversityMailer = (() => {
     const actorName = work.actorName || actor.bookingName || actor.displayName || actor.email || "p\xEBrdoruesi i autorizuar";
     const owner = ["teacher-cancelled", "teacher-modified"].includes(work.kind) && work.source === "reservation" && work.booking.ownerUid !== work.actorUid ? (await db.doc(`users/${work.booking.ownerUid}`).get()).data() : null;
     const skipEmails = new Set([actor.email, owner?.email].filter(Boolean).map((email) => email.toLowerCase()));
-    const recipients = /* @__PURE__ */ new Set();
+    const recipients = /* @__PURE__ */ new Set(), teacherRecipients = {};
     let missing = false;
-    const teacherIds = [.../* @__PURE__ */ new Set([...work.booking.teacherIds || [], ...work.kind === "teacher-modified" ? work.before.teacherIds || [] : []])];
-    for (const id of teacherIds) {
-      if (actor.teacherIds?.includes(id)) continue;
-      const accounts = await db.collection("users").where("teacherIds", "array-contains", id).get();
-      let found = false;
-      for (const snapshot of accounts.docs) {
-        const account2 = snapshot.data();
-        if (!account2.email || !["teacher", "admin"].includes(account2.role)) continue;
-        found = true;
-        const email = account2.email.toLowerCase();
-        if (snapshot.id !== work.actorUid && !(owner && snapshot.id === work.booking.ownerUid) && !skipEmails.has(email)) recipients.add(email);
-      }
-      if (!found) missing = true;
-    }
     const delivered = [...work.sentRecipients || []], recipientSentAt = { ...work.recipientSentAt || {} };
-    if (recipients.size) {
-      const [periods, room] = await Promise.all([db.collection("periods").get(), work.booking.roomId ? db.doc(`rooms/${work.booking.roomId}`).get() : null]);
-      let content;
-      if (work.kind === "teacher-modified") {
-        const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
-        content = modificationEmail({ ...work, modifierName: actorName }, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
-        content.subject = "Njoftim p\xEBr ndryshimin e aktivitetit tuaj";
-        content.text = content.text.replace(`Rezervimi juaj \xEBsht\xEB ndryshuar nga ${actorName}.`, `Aktiviteti juaj \xEBsht\xEB ndryshuar nga ${actorName}.`);
-      } else content = teacherEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
-      for (const recipient of recipients) {
-        if (delivered.includes(recipient)) continue;
-        if (!await current()) {
-          await finish({ status: "skipped" });
-          return;
+    const complete = (patch) => finish({ ...patch, teacherRecipients });
+    try {
+      const teacherIds = [.../* @__PURE__ */ new Set([...work.booking.teacherIds || [], ...work.kind === "teacher-modified" ? work.before.teacherIds || [] : []])];
+      for (const id of teacherIds) {
+        const route = teacherRecipients[id] = { emails: [...new Set((work.teacherRecipients?.[id]?.emails || []).filter((email) => delivered.includes(email)))], ownerEmails: [], self: false, missing: false };
+        if (actor.teacherIds?.includes(id)) {
+          route.self = true;
+          continue;
         }
-        await send({ to: recipient, ...content, messageId: `<teacher-${createHash("sha256").update(ref.id + ":" + recipient).digest("hex")}@filozofiku.github.io>` });
-        delivered.push(recipient);
-        recipientSentAt[recipient] = timestamp2(now());
-        await finish({ sentRecipients: [...delivered], recipientSentAt: { ...recipientSentAt }, leaseUntil: timestamp2(now() + 3e5) });
+        const accounts = await db.collection("users").where("teacherIds", "array-contains", id).get();
+        let found = false;
+        for (const snapshot of accounts.docs) {
+          const account2 = snapshot.data();
+          if (!account2.email || !["teacher", "admin"].includes(account2.role)) continue;
+          found = true;
+          const email = account2.email.toLowerCase();
+          if (snapshot.id === work.actorUid || email === actor.email?.toLowerCase()) {
+            route.self = true;
+            continue;
+          }
+          if (owner && (snapshot.id === work.booking.ownerUid || email === owner.email?.toLowerCase())) {
+            if (!route.ownerEmails.includes(email)) route.ownerEmails.push(email);
+            continue;
+          }
+          if (!skipEmails.has(email)) {
+            recipients.add(email);
+            if (!route.emails.includes(email)) route.emails.push(email);
+          }
+        }
+        if (!found) {
+          missing = true;
+          route.missing = true;
+        }
       }
+      if (recipients.size) {
+        const [periods, room] = await Promise.all([db.collection("periods").get(), work.booking.roomId ? db.doc(`rooms/${work.booking.roomId}`).get() : null]);
+        let content;
+        if (work.kind === "teacher-modified") {
+          const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
+          content = modificationEmail({ ...work, modifierName: actorName }, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
+          content.subject = "Njoftim p\xEBr ndryshimin e aktivitetit tuaj";
+          content.text = content.text.replace(`Rezervimi juaj \xEBsht\xEB ndryshuar nga ${actorName}.`, `Aktiviteti juaj \xEBsht\xEB ndryshuar nga ${actorName}.`);
+        } else content = teacherEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+        for (const recipient of recipients) {
+          if (delivered.includes(recipient)) continue;
+          if (!await current()) {
+            await complete({ status: "skipped" });
+            return;
+          }
+          await send({ to: recipient, ...content, messageId: `<teacher-${createHash("sha256").update(ref.id + ":" + recipient).digest("hex")}@filozofiku.github.io>` });
+          delivered.push(recipient);
+          recipientSentAt[recipient] = timestamp2(now());
+          await complete({ sentRecipients: [...delivered], recipientSentAt: { ...recipientSentAt }, leaseUntil: timestamp2(now() + 3e5) });
+        }
+      }
+      if (missing) throw Object.assign(Error("missing-teacher-recipient"), { code: "missing-teacher-recipient" });
+      await complete(delivered.length ? { status: "sent", sentAt: timestamp2(now()) } : { status: "skipped" });
+    } catch (error) {
+      error.teacherRecipients = teacherRecipients;
+      throw error;
     }
-    if (missing) throw Object.assign(Error("missing-teacher-recipient"), { code: "missing-teacher-recipient" });
-    await finish(delivered.length ? { status: "sent", sentAt: timestamp2(now()) } : { status: "skipped" });
   }
 
   // mailer/cancellation-email.js
@@ -554,11 +578,11 @@ var UniversityMailer = (() => {
         return;
       }
       await send({ to: owner.email, ...content, messageId: `<${work.kind === "request-submitted" ? "request-submitted" : work.outcome ? "request-decision" : work.before ? "modification" : "cancellation"}-${createHash("sha256").update(ref.id).digest("hex")}@filozofiku.github.io>` });
-      await finish({ status: "sent", sentAt: timestamp2(now()) });
+      await finish({ status: "sent", sentAt: timestamp2(now()), ...work.before || work.cancelledBy ? { recipientEmail: owner.email.toLowerCase() } : {} });
     } catch (error) {
       if (error.code === "RESOURCE_EXHAUSTED") throw error;
       const terminal = error.code !== "worker-budget" && (["auth/user-not-found", "missing-recipient", "missing-teacher-recipient"].includes(error.code) || work.attempts >= 5);
-      await finish({ status: terminal ? "failed" : "retrying", ...error.code === "worker-budget" ? { attempts: Math.max(0, work.attempts - 1) } : {}, lastErrorCode: String(error.code || "delivery-error").slice(0, 80), lastAttemptAt: timestamp2(now()) });
+      await finish({ status: terminal ? "failed" : "retrying", ...error.code === "worker-budget" ? { attempts: Math.max(0, work.attempts - 1) } : {}, lastErrorCode: String(error.code || "delivery-error").slice(0, 80), lastAttemptAt: timestamp2(now()), ...error.teacherRecipients ? { teacherRecipients: error.teacherRecipients } : {} });
       if (error.code === "worker-budget") throw error;
       if (!terminal) throw Error("cancellation-email-retry");
     }
