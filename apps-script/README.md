@@ -208,3 +208,5 @@ Keep `EMAIL_ENABLED=false`. Do **not** run `installMinuteTrigger` during mainten
 it enables sending. Saving replacement code does not itself resume the service.
 `checkConnection` sends no messages, but does make a small number of budgeted reads.
 Do not clear budget, cursor or receipt properties to force a retry.
+
+Batch reports group delivery failures under sanitized `errorCodes`, including terminal missing-teacher mappings and errors before a delivery can be claimed. These counts do not expose recipient addresses or message contents, do not perform extra database reads and do not resend failed jobs.

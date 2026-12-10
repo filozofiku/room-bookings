@@ -34,6 +34,10 @@ async function references(db,collection){
  const data=(await db.collection(collection).get()).docs.map(d=>({id:d.id,...d.data()}));
  cache.put(key,JSON.stringify(data),3600);return data;
 }
+function recordDeliveryError(report,error){
+ const code=['PERMISSION_DENIED','UNAUTHENTICATED','UNAVAILABLE','FAILED_PRECONDITION','ABORTED','INVALID_ARGUMENT','missing-teacher-recipient','missing-recipient','auth/user-not-found','delivery-in-progress','delivery-lease-lost'].includes(error.code)?error.code:/^cancellation-email-retry$/.test(error.message)?'delivery-retry':'DELIVERY_ERROR';
+ report.errors++;report.errorCodes||={};report.errorCodes[code]=(report.errorCodes[code]||0)+1;
+}
 export async function run(checkOnly=false){
  account();const props=PropertiesService.getScriptProperties();
  if(!checkOnly&&props.getProperty('EMAIL_ENABLED')!=='true'){console.log('Email worker paused.');return {paused:true};}
@@ -72,8 +76,8 @@ export async function run(checkOnly=false){
   };
   for(const ref of queue){
    if(exhausted()){report.deferred=true;break;}
-   try{await deliverCancellation(ref,{db,auth:{getUser:async uid=>(await db.doc('users/'+uid).get()).data()||{}},send,now:Date.now,timestamp,token:Utilities.getUuid()});if((await ref.get()).data()?.status==='failed')report.errors++;}
-   catch(error){if(['worker-budget','RESOURCE_EXHAUSTED'].includes(error.code))throw error;report.errors++;}
+   try{await deliverCancellation(ref,{db,auth:{getUser:async uid=>(await db.doc('users/'+uid).get()).data()||{}},send,now:Date.now,timestamp,token:Utilities.getUuid()});const result=(await ref.get()).data();if(result?.status==='failed')recordDeliveryError(report,{code:result.lastErrorCode});}
+   catch(error){if(['worker-budget','RESOURCE_EXHAUSTED'].includes(error.code))throw error;recordDeliveryError(report,error);}
   }
   if(scanQueues)props.setProperty('LAST_QUEUE_SCAN',String(Date.now()));
   if(week&&!exhausted()){
@@ -83,7 +87,7 @@ export async function run(checkOnly=false){
    for(let index=cursor;index<recipients.length;index++){
     if(exhausted()){report.deferred=true;break;}
     try{await deliverPublicWeek(week,recipients[index],{db,periods,rooms,catalog,send,now:Date.now,token:Utilities.getUuid()});}
-    catch(error){if(['worker-budget','RESOURCE_EXHAUSTED'].includes(error.code))throw error;report.errors++;}
+    catch(error){if(['worker-budget','RESOURCE_EXHAUSTED'].includes(error.code))throw error;recordDeliveryError(report,error);}
     if(initialPublic){props.setProperty('PUBLIC_CURSOR_WEEK',week.start);props.setProperty('PUBLIC_CURSOR',String(index+1));}
    }
    if(initialPublic&&!report.deferred)props.setProperty('PUBLIC_DONE_WEEK',week.start);

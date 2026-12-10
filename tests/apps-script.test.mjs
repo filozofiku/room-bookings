@@ -122,3 +122,21 @@ test('Apps Script sends selected teachers the creator room edit, once per revisi
  for(const text of ['Jon Konjufca','Më parë: Salla 02','Tani: Salla 108'])assert(mails[0].body.includes(text));
  f.setNow('2026-12-08T09:06:00Z');await f.context.runEmailWorker();assert.equal(f.sent.filter(m=>m.to==='teacher@uni-pr.edu').length,1);
 });
+
+test('batch diagnostics count sanitized failure codes without exposing recipient details',async()=>{
+ for(const [failure,expected] of [['PERMISSION_DENIED','PERMISSION_DENIED'],['recipient@example.test','DELIVERY_ERROR']]){
+  const f=fixture({now:'2026-12-10T09:00:00Z'});f.failures.set(':commit',failure);
+  await assert.rejects(f.context.runEmailWorker(),/Some notifications failed/);
+  const report=JSON.parse(f.props.get('LAST_RUN'));assert.equal(report.errorCodes[expected],2);assert.equal(report.sent,0);
+  assert(!JSON.stringify(report).includes('recipient@example.test'));assert.equal(f.records.get('cancellationNotifications/cancel').status,'pending');
+ }
+});
+
+test('terminal missing-teacher mappings appear in sanitized batch diagnostics on the first attempt',async()=>{
+ const f=fixture({now:'2026-12-10T09:00:00Z'}),booking={...f.booking,teacherIds:['unmapped']};
+ f.records.set('publicBookings/event',booking);
+ f.records.set('teacherNotifications/event__created',{kind:'teacher-created',source:'reservation',entityId:'event',actorUid:'owner',actorName:'Original Reserver',booking,reason:'',status:'pending'});
+ await assert.rejects(f.context.runEmailWorker(),/Some notifications failed/);
+ const report=JSON.parse(f.props.get('LAST_RUN'));assert.equal(report.errorCodes['missing-teacher-recipient'],1);assert.equal(report.errors,1);
+ const result=f.records.get('teacherNotifications/event__created');assert.equal(result.status,'failed');assert.equal(result.attempts,1);
+});

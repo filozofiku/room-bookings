@@ -777,6 +777,12 @@ ${recipient}`).digest("hex");
     cache.put(key, JSON.stringify(data), 3600);
     return data;
   }
+  function recordDeliveryError(report, error) {
+    const code = ["PERMISSION_DENIED", "UNAUTHENTICATED", "UNAVAILABLE", "FAILED_PRECONDITION", "ABORTED", "INVALID_ARGUMENT", "missing-teacher-recipient", "missing-recipient", "auth/user-not-found", "delivery-in-progress", "delivery-lease-lost"].includes(error.code) ? error.code : /^cancellation-email-retry$/.test(error.message) ? "delivery-retry" : "DELIVERY_ERROR";
+    report.errors++;
+    report.errorCodes || (report.errorCodes = {});
+    report.errorCodes[code] = (report.errorCodes[code] || 0) + 1;
+  }
   async function run(checkOnly = false) {
     account();
     const props = PropertiesService.getScriptProperties();
@@ -833,10 +839,11 @@ ${recipient}`).digest("hex");
         }
         try {
           await deliverCancellation(ref, { db, auth: { getUser: async (uid) => (await db.doc("users/" + uid).get()).data() || {} }, send, now: Date.now, timestamp, token: Utilities.getUuid() });
-          if ((await ref.get()).data()?.status === "failed") report.errors++;
+          const result = (await ref.get()).data();
+          if (result?.status === "failed") recordDeliveryError(report, { code: result.lastErrorCode });
         } catch (error) {
           if (["worker-budget", "RESOURCE_EXHAUSTED"].includes(error.code)) throw error;
-          report.errors++;
+          recordDeliveryError(report, error);
         }
       }
       if (scanQueues) props.setProperty("LAST_QUEUE_SCAN", String(Date.now()));
@@ -853,7 +860,7 @@ ${recipient}`).digest("hex");
             await deliverPublicWeek(week, recipients[index], { db, periods, rooms, catalog, send, now: Date.now, token: Utilities.getUuid() });
           } catch (error) {
             if (["worker-budget", "RESOURCE_EXHAUSTED"].includes(error.code)) throw error;
-            report.errors++;
+            recordDeliveryError(report, error);
           }
           if (initialPublic) {
             props.setProperty("PUBLIC_CURSOR_WEEK", week.start);
