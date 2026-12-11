@@ -4,7 +4,7 @@ export function renderTeacherDelivery(notice,{notices,teachers={},translate:t,st
  const section=document.createElement('section');section.className='teacher-delivery';
  const heading=document.createElement('h4');heading.textContent=t(actions[noticeEvent(notice)]||'Njoftim për mësimdhënësit')+(notice.createdAt?' · '+formatTime(notice.createdAt):'');section.append(heading);
  const list=document.createElement('ul');list.className='teacher-delivery-list';
- const rows=teacherDeliveryRows(notice,notices);
+ const rows=teacherDeliveryRows(notice,notices).filter(row=>row.reason!=='self');
  for(const row of rows){
   const item=document.createElement('li');item.dataset.teacherId=row.teacherId;item.dataset.deliveryStatus=row.status;
   const name=document.createElement('strong');name.textContent=teachers[row.teacherId]||row.teacherId;item.append(name);

@@ -7,10 +7,14 @@ const {ownerUid,...published}=booking;
 const store=new Map([
  ['users/staff',{active:true,role:'teacher',teacherIds:['self']}],['users/admin',{active:true,role:'teacher',canCancelAll:true}],['users/other',{active:true,role:'teacher'}],
  ['settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-12-07',endDate:'2026-12-09'}],
- ['resourceCatalog/current',{rooms:{r1:'Salla 014'},groups:{},teachers:{t1:'Teacher One',t2:'Teacher Two'}}],['rooms/r1',{name:'Salla 014'}],['periods/p1',{start:'08:00',end:'08:15'}],
+ ['resourceCatalog/current',{rooms:{r1:'Salla 014'},groups:{},teachers:{t1:'Teacher One',t2:'Teacher Two',self:'Staff Teacher'}}],['rooms/r1',{name:'Salla 014'}],['periods/p1',{start:'08:00',end:'08:15'}],
  ['calendarDays/2026-12-07',{bookingAllowed:true,fetActive:false}],['reservations/event',booking],['publicBookings/event',published],
  ['reservations/queued',{...booking,title:'Waiting reservation'}],
- ['teacherNotifications/event__created',{kind:'teacher-created',source:'reservation',entityId:'event',booking,actorUid:'staff',status:'failed',createdAt:{seconds:1796625600},lastErrorCode:'missing-teacher-recipient',teacherRecipients:{t1:{emails:['one@uni-pr.edu']},t2:{emails:[],missing:true}},sentRecipients:['one@uni-pr.edu'],recipientSentAt:{'one@uni-pr.edu':{seconds:1796625610}}}],
+ ['reservations/self',{...booking,title:'Self reservation',teacherIds:['self']}],
+ ['teacherNotifications/self__created',{kind:'teacher-created',source:'reservation',entityId:'self',booking:{...booking,title:'Self reservation',teacherIds:['self']},actorUid:'staff',status:'skipped',createdAt:{seconds:1796625600}}],
+ ['teacherNotifications/selfpending__created',{kind:'teacher-created',source:'reservation',entityId:'selfpending',booking:{...booking,title:'Pending self reservation',teacherIds:['self']},actorUid:'staff',status:'pending',createdAt:{seconds:1796626790}}],
+ ['teacherNotifications/knownself__created',{kind:'teacher-created',source:'reservation',entityId:'knownself',booking:{...booking,title:'Tracked self reservation',teacherIds:['self']},actorUid:'staff',status:'failed',teacherRecipients:{self:{self:true}},createdAt:{seconds:1796625600}}],
+ ['teacherNotifications/event__created',{kind:'teacher-created',source:'reservation',entityId:'event',booking:{...booking,teacherIds:['self','t1','t2']},actorUid:'staff',status:'failed',createdAt:{seconds:1796625600},lastErrorCode:'missing-teacher-recipient',teacherRecipients:{self:{self:true},t1:{emails:['one@uni-pr.edu']},t2:{emails:[],missing:true}},sentRecipients:['one@uni-pr.edu'],recipientSentAt:{'one@uni-pr.edu':{seconds:1796625610}}}],
  ['teacherNotifications/queued__created',{kind:'teacher-created',source:'reservation',entityId:'queued',booking:{...booking,title:'Waiting reservation'},actorUid:'staff',status:'pending',createdAt:{seconds:1796625600}}],
  ['teacherNotifications/fresh__created',{kind:'teacher-created',source:'reservation',entityId:'fresh',booking:{...booking,title:'Fresh reservation'},actorUid:'staff',status:'pending',createdAt:{seconds:1796626790}}]
 ]);window.testStore=store;window.testReads=[];
@@ -34,12 +38,17 @@ try{
  await page.goto('https://delivery.test/?section=my-reservations');
  const card=page.locator('[data-reservation-id=event]');await card.locator('.teacher-delivery').waitFor();
  assert.match(await card.textContent(),/Teacher One[\s\S]*one@uni-pr.edu[\s\S]*Dërguar/);
+ assert.equal(await card.locator('[data-teacher-id=self]').count(),0);
  assert.equal(await card.locator('[data-teacher-id=t1]').getAttribute('data-delivery-status'),'sent');assert.equal(await card.locator('[data-teacher-id=t2]').getAttribute('data-delivery-status'),'failed');
  assert.match(await card.locator('[data-teacher-id=t2]').textContent(),/Mungon lidhja/);assert.doesNotMatch(await card.textContent(),/Nuk ka njoftime të regjistruara/);
  assert.equal(await page.locator('#email-delivery-alerts').isVisible(),false);
+ assert.doesNotMatch(await page.locator('#email-delivery-list').textContent(),/Self reservation|Pending self reservation|Tracked self reservation/);
+ assert.equal(await page.locator('[data-reservation-id=self] .teacher-delivery').count(),0);
  let count=await page.evaluate(()=>window.testReads.length);await page.locator('#email-delivery-section').evaluate(e=>e.open=true);await page.waitForTimeout(50);assert.equal(await page.evaluate(()=>window.testReads.length),count,'opening loaded history uses cached results');
+ await page.evaluate(()=>{const n=window.testStore.get('teacherNotifications/selfpending__created');window.testStore.set('teacherNotifications/selfpending__created',{...n,status:'skipped'});});
  await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Admin',email:'admin@uni-pr.edu'}));await page.locator('#email-delivery-alerts:not([hidden])').waitFor();
  assert.match(await page.locator('#email-alert-summary').textContent(),/1 të dështuara · 1 në pritje/);
+ assert.doesNotMatch(await page.locator('#email-delivery-list').textContent(),/Self reservation|Pending self reservation|Tracked self reservation/);
  assert.equal(await page.locator('#email-alert-list a').count(),2);assert.doesNotMatch(await page.locator('#email-alert-list').textContent(),/Fresh reservation/);
  await page.locator('#email-alert-list a').filter({hasText:'Delegated reservation'}).click();assert.equal(await page.locator('#email-delivery-section').getAttribute('open'),'');
  assert.equal(await page.locator('#email-delivery-list .teacher-delivery [data-teacher-id=t1][data-delivery-status=sent]').count(),1);
@@ -47,7 +56,7 @@ try{
  await page.selectOption('#management-owner','everyone');await page.selectOption('#languagePicker','en');await page.locator('#email-delivery-alerts').getByText('Email notifications need attention',{exact:true}).waitFor();
  await page.locator('#email-delivery-list .teacher-delivery').first().getByText('New reservation',{exact:false}).waitFor();assert.match(await page.locator('#email-alert-summary').textContent(),/1 failed/);
  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow on mobile');await page.screenshot({path:'/tmp/fet-teacher-delivery-mobile.png',fullPage:true});
- await page.evaluate(()=>{const n=window.testStore.get('teacherNotifications/event__created');window.testStore.set('teacherNotifications/event__created',{...n,status:'sent',teacherRecipients:{t1:{emails:['one@uni-pr.edu']},t2:{emails:['two@uni-pr.edu']}},sentRecipients:['one@uni-pr.edu','two@uni-pr.edu'],recipientSentAt:{...n.recipientSentAt,'two@uni-pr.edu':{seconds:1796626810}},sentAt:{seconds:1796626810}})});
+ await page.evaluate(()=>{const n=window.testStore.get('teacherNotifications/event__created');window.testStore.set('teacherNotifications/event__created',{...n,status:'sent',teacherRecipients:{self:{self:true},t1:{emails:['one@uni-pr.edu']},t2:{emails:['two@uni-pr.edu']}},sentRecipients:['one@uni-pr.edu','two@uni-pr.edu'],recipientSentAt:{...n.recipientSentAt,'two@uni-pr.edu':{seconds:1796626810}},sentAt:{seconds:1796626810}})});
  await page.click('#refresh-email-alerts');await page.waitForFunction(()=>document.getElementById('email-alert-summary').textContent.includes('0 failed'));
  assert.equal(await page.locator('[data-reservation-id=event] [data-teacher-id=t2]').getAttribute('data-delivery-status'),'sent');
  await page.evaluate(()=>window.testAuth({uid:'other',displayName:'Other',email:'other@uni-pr.edu'}));await page.waitForFunction(()=>document.getElementById('email-delivery-feedback').textContent==='No notifications to display.');

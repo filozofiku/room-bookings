@@ -8,7 +8,7 @@ import {recordActivity} from './activity-events.js';
 import {notifyTeachers} from './teacher-notifications.js';
 import {parseStudentEmails} from './student-emails.js';
 import {loadEmailDeliveries,deliveryLabel,retryEmail} from './email-delivery.js';
-import {isTeacherNotice,reservationNotices,teacherNotificationAlerts,noticeAnchor} from './teacher-delivery-status.js';
+import {isTeacherNotice,reservationNotices,teacherNotificationAlerts,noticeAnchor,visibleEmailNotices} from './teacher-delivery-status.js';
 import {renderTeacherDelivery} from './teacher-delivery-view.js';
 import {calendarActions,calendarInstant} from './calendar-export.js';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
@@ -34,6 +34,7 @@ auth.languageCode = getLanguage();
 provider.setCustomParameters({hl:getLanguage(),prompt:'select_account'});
 let currentUser = null;
 let canCancelAll = false;
+let ownTeacherIds=[];
 let requiresApproval = false;
 let reportsController=null;
 let classesController=null;
@@ -652,7 +653,8 @@ async function readEmailDelivery(){
  try{
   const {notices,publicEvents}=await loadEmailDeliveries(db,user,elevated);
   if(currentUser?.uid!==user.uid||generation!==emailViewGeneration)return;
-  managementNotices=notices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
+  const visibleNotices=visibleEmailNotices(notices,{uid:user.uid,teacherIds:ownTeacherIds});
+  managementNotices=visibleNotices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
   const retryButton=(card,paths)=>{
    const button=document.createElement('button');button.type='button';button.textContent=bt('Riprovoni dërgimin');
    button.onclick=async()=>{button.disabled=true;let count=0;
@@ -661,7 +663,7 @@ async function readEmailDelivery(){
     }catch(e){feedback.textContent=bt("{v0} njoftime u vendosën në pritje. ",{v0:count})+errText(e);button.disabled=false;}
    };card.append(button);
   };
-  for(const notice of notices.filter(n=>n.status!=='recorded').sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))){
+  for(const notice of visibleNotices.filter(n=>n.status!=='recorded').sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))){
    const card=document.createElement('article');card.className='decision-card';card.id=noticeAnchor(notice);card.tabIndex=-1;
    const heading=document.createElement('h3');heading.textContent=`${bt(notice.kind)} · ${localizedText(notice.booking||{}).title||bt('Rezervim')}`;
    const text=document.createElement('p');text.style.whiteSpace='pre-wrap';text.textContent=[bt("Statusi: {v0}",{v0:bt(deliveryLabel(notice.status))}),bt("Data e aktivitetit: {v0}",{v0:displayDate(notice.booking?.date)}),bt("Kërkuesi: {v0}",{v0:notice.booking?.creatorName||'—'}),bt("Krijuar: {v0}",{v0:decisionTimestamp(notice.createdAt)}),notice.sentAt?bt("Dërguar: {v0}",{v0:decisionTimestamp(notice.sentAt)}):'',notice.lastAttemptAt?bt("Përpjekja e fundit: {v0}",{v0:decisionTimestamp(notice.lastAttemptAt)}):'',notice.status==='failed'?bt('Dërgimi kërkon ndërhyrjen e administratorit.'):''].filter(Boolean).join('\n');card.append(heading,text);
@@ -961,6 +963,7 @@ async function loadApp() {
   }
   setStaffAccess('authorized');
   canCancelAll = userSnap.data().canCancelAll === true;
+  ownTeacherIds=userSnap.data().teacherIds||[];
   requiresApproval = userSnap.data().requiresApproval === true;
   if(userSnap.data().bookingName)currentUser={uid:user.uid,email:user.email,displayName:userSnap.data().bookingName};
   $('reports-link').hidden=!canCancelAll;
@@ -1207,7 +1210,7 @@ onAuthStateChanged(auth,async user => {
     for(const id of DRAFT_FIELDS)$(id).value='';$('visibility').value='private';$('mode').value='physical';$('notification-options').open=false;
     lastReceipt=null;confirmationData=null;decisionPreviewData=null;$('booking-receipt').hidden=true;}
   currentUser = user;
-  canCancelAll = false;
+  canCancelAll = false;ownTeacherIds=[];
   requiresApproval = false;
   $('login').hidden = Boolean(user);
   $('logout').hidden = !user;

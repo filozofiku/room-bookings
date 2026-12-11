@@ -7,6 +7,23 @@ export const noticeAnchor=notice=>'email-notice-'+notice.path.replace(/[^a-zA-Z0
 export function noticeEvent(notice){
  return notice.eventKind||(/^teacher-/.test(notice.kind||'')?notice.kind:'');
 }
+// Skipped, receipt-free teacher jobs are internal no-op records. Older workers
+// did not persist their self-exclusion routes, so do not invent an email failure.
+export function visibleEmailNotices(notices,{uid,teacherIds=[]}={}){
+ return notices.filter(notice=>{
+  if(!isTeacherNotice(notice))return true;
+  if(notice.status==='sent'||notice.sentAt||notice.sentRecipients?.length||Object.keys(notice.recipientSentAt||{}).length)return true;
+  const ids=[...new Set([...(notice.booking?.teacherIds||[]),...(notice.before?.teacherIds||[])])];
+  const routes=Object.values(notice.teacherRecipients||{});
+  const external=routes.some(route=>route.emails?.length||route.ownerEmails?.length||route.missing);
+  if(notice.status==='skipped'&&!external)return false;
+  if(ids.length&&ids.every(id=>notice.teacherRecipients?.[id]?.self===true)&&!external)return false;
+  // The signed-in actor's already-loaded trusted profile can identify their own
+  // pending self-only job without a private-directory lookup or name matching.
+  if(['pending','retrying','sending'].includes(notice.status)&&uid&&notice.actorUid===uid&&ids.length&&ids.every(id=>teacherIds.includes(id))&&!external)return false;
+  return true;
+ });
+}
 export function reservationNotices(notices,id){
  return notices.filter(notice=>isTeacherNotice(notice)?notice.source==='reservation'&&notice.entityId===id:
   notice.reservationId===id||notice.path?.split('/').at(-1)===id);
@@ -46,7 +63,7 @@ export function teacherDeliveryRows(notice,notices=[]){
  return rows;
 }
 export function teacherNotificationAlerts(notices,now=Date.now()){
- return notices.filter(isTeacherNotice).flatMap(notice=>{
+ return visibleEmailNotices(notices).filter(isTeacherNotice).flatMap(notice=>{
   if(notice.status==='failed')return [{notice,type:'failed'}];
   const started=timestampMillis(notice.retryRequestedAt||notice.createdAt);
   return ['pending','retrying','sending'].includes(notice.status)&&Number.isFinite(started)&&now-started>=OVERDUE_NOTIFICATION_MS?[{notice,type:'overdue'}]:[];
