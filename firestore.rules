@@ -26,11 +26,12 @@ service cloud.firestore {
     }
     function elevated() { return get(userPath()).data.get('canCancelAll',false) == true; }
     function teacherNoticeRecorded(id,booking,action) {
-      let path=/databases/$(database)/documents/teacherNotifications/$(id + '__' + action);
+      let suffix=('classMove' in booking && action == 'created') ? 'moved' : action;
+      let path=/databases/$(database)/documents/teacherNotifications/$(id + '__' + suffix);
       return booking.get('teacherIds',[]).size() == 0 ||
         (existsAfter(path) && getAfter(path).data.createdAt == request.time &&
           getAfter(path).data.source == 'reservation' && getAfter(path).data.entityId == id &&
-          getAfter(path).data.kind == 'teacher-' + action);
+          getAfter(path).data.kind == 'teacher-' + suffix);
     }
     function teacherEditRecorded(id,before,after) {
       let path=/databases/$(database)/documents/teacherNotifications/$(id + '__edit__' + string(after.revision));
@@ -151,7 +152,7 @@ service cloud.firestore {
       let description = d.get('description','');
       let words = description.split('\\s+').removeAll(['']).size();
       let location = d.get('location','');
-      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','ownerUid','creatorName','createdAt','groupIds','teacherIds','eventType','isPublic','mode','onlineUrl','location','description','descriptionEn','revision','updatedAt','studentEmails','courseSource','replacementDate','lessonType','courseType']) &&
+      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','ownerUid','creatorName','createdAt','groupIds','teacherIds','eventType','isPublic','mode','onlineUrl','location','description','descriptionEn','revision','updatedAt','studentEmails','courseSource','replacementDate','lessonType','courseType','classMove']) &&
         validStudentEmails(d.get('studentEmails',[])) &&
         d.title is string && d.title.size() > 0 && (d.title.size() <= 120 || d.eventType == 'Zëvendësim i mësimit') &&
         d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
@@ -181,7 +182,34 @@ service cloud.firestore {
       let description = d.get('descriptionEn','');
       return title is string && title.size() <= 120 && description is string &&
         (description == '' || (d.isPublic && validEnglishDescription(description,title == '' ? d.title : title))) &&
-        (d.eventType != 'Zëvendësim i mësimit' || ((!specialRoom(d.roomId) || elevated()) && validReplacement(d,controls())));
+        (d.eventType != 'Zëvendësim i mësimit' || ((!specialRoom(d.roomId) || elevated()) && validReplacement(d,controls()))) &&
+        (!('classMove' in d) || validMoveMetadata(d));
+    }
+    function validMoveMetadata(d) {
+      let m=d.classMove;
+      let lesson=get(/databases/$(database)/documents/regularClasses/$(m.classId)).data;
+      return m is map && m.keys().hasOnly(['classId','originalDate','original','reason']) &&
+        m.classId is string && m.classId.matches('^class-[A-Za-z0-9_-]+$') &&
+        m.originalDate is string && m.originalDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        m.original == {'title':lesson.publicInfo.subject,'date':m.originalDate,'roomId':lesson.roomId,'roomName':lesson.publicInfo.get('room',''),'periodIds':lesson.periodIds,'teacherIds':lesson.teacherIds,'groupIds':lesson.groupIds} &&
+        m.reason is string && m.reason.trim().size() > 0 && m.reason.size() <= 500 &&
+        d.periodIds.size() == lesson.periodIds.size() && d.title == lesson.publicInfo.subject && d.teacherIds == lesson.teacherIds && d.groupIds == lesson.groupIds &&
+        d.eventType == 'Zëvendësim i mësimit' && d.mode == 'physical' && d.roomId != '' && d.isPublic == false &&
+        d.replacementDate == m.originalDate && !sameSchedule(d,m.original);
+    }
+    function mayPlanMove(d) {
+      let m=d.classMove;
+      let lesson=get(/databases/$(database)/documents/regularClasses/$(m.classId)).data;
+      let day=get(dayPath(m.originalDate)).data;
+      return m.originalDate >= controls().startDate && m.originalDate <= controls().endDate &&
+        day.fetActive == true && day.weekday == lesson.weekday && !(m.classId in day.get('cancelledClasses',{})) &&
+        (elevated() || lesson.teacherIds.hasAny(get(userPath()).data.get('teacherIds',[])));
+    }
+    function confirmedMove(id,d) {
+      let m=d.classMove;
+      let day=getAfter(dayPath(m.originalDate)).data;
+      return mayPlanMove(d) && day.classChangeAt == request.time && day.changedClassId == m.classId &&
+        day.cancelledClasses[m.classId].moveReservationId == id && day.cancelledClasses[m.classId].reason == m.reason;
     }
     function validEnglishDescription(description,title) {
       let words = description.split('\\s+').removeAll(['']).size();
@@ -275,10 +303,20 @@ service cloud.firestore {
         return !existsAfter(path) || !getAfter(path).data.bookings.keys().hasAny(lesson.keys);
       }
       function validEntry(entry,lesson,actor) {
-        return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId']) &&
+        return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId','moveReservationId']) &&
           entry.reason is string && entry.reason.trim().size() > 0 && entry.reason.size() <= 500 &&
           entry.by == actor && entry.at == request.time && entry.class == lesson.publicInfo &&
-          ((!elevated() && get(userPath()).data.get('teacherIds',[]).hasAll(lesson.teacherIds)) || regularNoticeRecorded(entry.notificationId));
+          ('moveReservationId' in entry ? movedEntry(entry) : ((!elevated() && get(userPath()).data.get('teacherIds',[]).hasAll(lesson.teacherIds)) || regularNoticeRecorded(entry.notificationId)));
+      }
+      function movedEntry(entry) {
+        let booking=getAfter(/databases/$(database)/documents/reservations/$(entry.moveReservationId)).data;
+        return booking.createdAt == request.time && booking.classMove.classId == request.resource.data.changedClassId &&
+          booking.classMove.originalDate == date && booking.classMove.reason == entry.reason &&
+          teacherNoticeRecorded(entry.moveReservationId,booking,'created');
+      }
+      function movedReservationGone(id) {
+        let entry=resource.data.cancelledClasses[id];
+        return !('moveReservationId' in entry) || !existsAfter(/databases/$(database)/documents/reservations/$(entry.moveReservationId));
       }
       function regularNoticeRecorded(id) {
         let notice=getAfter(/databases/$(database)/documents/teacherNotifications/$(id)).data;
@@ -303,7 +341,7 @@ service cloud.firestore {
           d.releasedKeys is list && d.releasedKeys.toSet().size() == d.releasedKeys.size() &&
           (id in after ? (!(id in before) && validEntry(after[id],lesson,d.classChangeBy) &&
             d.releasedKeys.toSet() == released.union(lesson.keys.toSet())) :
-            (id in before && d.releasedKeys.toSet() == released.difference(lesson.keys.toSet()) && restoreIsFree(lesson)));
+            (id in before && d.releasedKeys.toSet() == released.difference(lesson.keys.toSet()) && restoreIsFree(lesson) && movedReservationGone(id)));
       }
       allow update: if approved() && changeClass();
       allow create, delete: if false;
@@ -332,7 +370,7 @@ service cloud.firestore {
         return canBook(after.date) && mayCancel(before) && valid(after) &&
         activityRecorded(reservationId,'__edit__' + string(after.revision)) &&
         !requiresApproval() && (elevated() || (!(specialRoom(before.roomId) || specialRoom(after.roomId))) || sameSchedule(before,after)) &&
-        after.ownerUid == before.ownerUid && after.creatorName == before.creatorName &&
+        after.get('classMove',null) == before.get('classMove',null) && after.ownerUid == before.ownerUid && after.creatorName == before.creatorName &&
         after.createdAt == before.createdAt && after.updatedAt == request.time &&
         (!('studentEmails' in before) || 'studentEmails' in after) &&
         after.revision is int && after.revision == before.get('revision',0)+1 &&
@@ -350,10 +388,10 @@ service cloud.firestore {
     }
     match /reservationRequests/{id} {
       allow read: if approved() && (elevated() || resource.data.ownerUid == request.auth.uid);
-      allow create: if canBook(request.resource.data.date) && !elevated() && valid(request.resource.data) && validEventDetails(request.resource.data) &&
+      allow create: if canBook(request.resource.data.date) && !elevated() && valid(request.resource.data) &&
         activityRecorded(id,'__requested') &&
-        (requiresApproval() || specialRoom(request.resource.data.roomId)) && request.resource.data.ownerUid == request.auth.uid &&
-        request.resource.data.creatorName == bookingName() &&
+        (requiresApproval() || specialRoom(request.resource.data.roomId) || ('classMove' in request.resource.data && specialRoom(request.resource.data.classMove.original.roomId))) && request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.creatorName == bookingName() && (!('classMove' in request.resource.data) || mayPlanMove(request.resource.data)) &&
         request.resource.data.createdAt == request.time && !request.resource.data.keys().hasAny(['revision','updatedAt']) &&
         !exists(/databases/$(database)/documents/requestNotifications/$(id)) &&
         existsAfter(/databases/$(database)/documents/requestNotifications/$(id));
@@ -369,7 +407,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['reservationId','expectedRevision','booking','ownerUid','createdAt']) &&
           d.ownerUid == request.auth.uid && before.ownerUid == request.auth.uid &&
           d.expectedRevision == before.get('revision',0) && d.createdAt == request.time &&
-          valid(d.booking) && validEventDetails(d.booking) && d.booking.ownerUid == before.ownerUid && d.booking.creatorName == before.creatorName && d.booking.createdAt == before.createdAt &&
+          valid(d.booking) && d.booking.ownerUid == before.ownerUid && d.booking.creatorName == before.creatorName && d.booking.createdAt == before.createdAt &&
           (requiresApproval() || ((specialRoom(before.roomId) || specialRoom(d.booking.roomId)) && !sameSchedule(before,d.booking))) &&
           !exists(/databases/$(database)/documents/requestDecisions/$(id)) &&
           getAfter(/databases/$(database)/documents/requestNotifications/$(id)).data.booking == d.booking;
@@ -382,7 +420,7 @@ service cloud.firestore {
     match /requestNotifications/{id} {
       allow create: if approved() &&
         request.resource.data.keys().hasOnly(['booking','kind','status','createdAt']) &&
-        request.resource.data.kind == 'request-submitted' && request.resource.data.status == 'pending' &&
+        request.resource.data.kind == 'request-submitted' && request.resource.data.status == 'pending' && validEventDetails(request.resource.data.booking) &&
         request.resource.data.createdAt == request.time &&
         !exists(/databases/$(database)/documents/requestDecisions/$(id)) &&
         ((!exists(/databases/$(database)/documents/reservationRequests/$(id)) && request.resource.data.booking == getAfter(/databases/$(database)/documents/reservationRequests/$(id)).data) ||
@@ -399,6 +437,21 @@ service cloud.firestore {
       ]) && request.resource.data.status in ['sending','sent','retrying','failed','skipped'] &&
         (resource.data.get('withdrawnAt',null) == null || request.resource.data.status in ['sent','skipped']);
       allow delete: if false;
+    }
+    match /requestLinks/{id} {
+      allow get: if approved() && !exists(/databases/$(database)/documents/requestLinks/$(id));
+      function validLink(d) {
+        let first=get(/databases/$(database)/documents/requestNotifications/$(d.firstId)).data;
+        let second=get(/databases/$(database)/documents/requestNotifications/$(d.secondId)).data;
+        return d.keys().hasOnly(['firstId','secondId','ownerUid','createdBy','createdAt']) &&
+          d.firstId is string && d.firstId.matches('^[A-Za-z0-9_-]{1,150}$') && d.secondId is string && d.secondId.matches('^[A-Za-z0-9_-]{1,150}$') && d.firstId != d.secondId &&
+          id == d.firstId + '__' + d.secondId && d.ownerUid == first.booking.ownerUid && d.ownerUid == second.booking.ownerUid &&
+          (elevated() || d.ownerUid == request.auth.uid) && d.createdBy == request.auth.uid && d.createdAt == request.time;
+      }
+      allow read: if approved() && (elevated() || resource.data.ownerUid == request.auth.uid);
+      allow create: if approved() && validLink(request.resource.data);
+      allow delete: if approved() && (elevated() || resource.data.ownerUid == request.auth.uid);
+      allow update: if false;
     }
     match /requestDecisions/{id} {
       function validDecision() {
@@ -534,6 +587,14 @@ service cloud.firestore {
       allow delete: if false;
     }
     match /teacherNotifications/{id} {
+      function movedNotice(d) {
+        let path=/databases/$(database)/documents/reservations/$(d.entityId);
+        let booking=getAfter(path).data;
+        return d.source == 'reservation' && d.kind == 'teacher-moved' && !exists(path) &&
+          id == d.entityId + '__moved' && d.booking == booking &&
+          d.before.diff(booking.classMove.original).affectedKeys() == ['ownerUid'].toSet() && d.before.ownerUid == booking.ownerUid &&
+          d.actorUid == booking.ownerUid && d.actorName == booking.creatorName && d.reason == booking.classMove.reason;
+      }
       function modifiedNotice(d) {
         let path=/databases/$(database)/documents/reservations/$(d.entityId);
         return d.source == 'reservation' && d.kind == 'teacher-modified' &&
@@ -569,18 +630,18 @@ service cloud.firestore {
       }
       allow create: if approved() && controls().bookingOpen == true &&
         request.resource.data.keys().hasOnly(['kind','source','entityId','booking','before','actorUid','actorName','reason','createdAt','status']) &&
-        request.resource.data.kind in ['teacher-created','teacher-cancelled','teacher-modified'] &&
+        request.resource.data.kind in ['teacher-created','teacher-cancelled','teacher-modified','teacher-moved'] &&
         request.resource.data.createdAt == request.time && request.resource.data.status == 'pending' &&
         (request.resource.data.booking.teacherIds.size() > 0 ||
           (request.resource.data.kind == 'teacher-modified' && request.resource.data.before.get('teacherIds',[]).size() > 0)) &&
         request.resource.data.reason is string && request.resource.data.reason.size() <= 2000 &&
-        (request.resource.data.kind == 'teacher-modified' ? modifiedNotice(request.resource.data) :
+        (request.resource.data.kind == 'teacher-moved' ? movedNotice(request.resource.data) : request.resource.data.kind == 'teacher-modified' ? modifiedNotice(request.resource.data) :
           (!('before' in request.resource.data) && (request.resource.data.source == 'regular' ? regularNotice(request.resource.data) : reservationNotice(request.resource.data))));
       allow read: if mailWorker() || (approved() && (elevated() || resource.data.booking.ownerUid == request.auth.uid));
       allow update: if adminEmailRetry();
       allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
         'status','attempts','leaseToken','leaseUntil','sentAt','lastErrorCode','lastAttemptAt','sentRecipients','recipientSentAt','deliveryVersion','teacherRecipients'
-      ]) && (resource.data.kind != 'teacher-modified' || request.resource.data.get('deliveryVersion',0) == 2) &&
+      ]) && (resource.data.kind != 'teacher-modified' || request.resource.data.get('deliveryVersion',0) == 2) && (resource.data.kind != 'teacher-moved' || request.resource.data.get('deliveryVersion',0) == 3) &&
         request.resource.data.status in ['sending','sent','retrying','failed','skipped'];
       allow delete: if false;
     }
@@ -606,10 +667,10 @@ service cloud.firestore {
     }
     match /publicBookings/{id} {
       allow read: if true;
-      allow create: if approved() && validEventDetails(request.resource.data) &&
+      allow create: if approved() && validEventDetails(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
         mayCreate(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         publicMatches(id, getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow update: if approved() && validEventDetails(request.resource.data) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
+      allow update: if approved() && validEventDetails(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         // Publication is required atomically. Check the teacher queue here to
         // leave room for private student validation on the reservation write.
         teacherEditRecorded(id,get(/databases/$(database)/documents/reservations/$(id)).data,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
@@ -655,7 +716,7 @@ service cloud.firestore {
     // Immutable action records. Neither ordinary users nor managers can rewrite history.
     match /activityEvents/{id} {
       function matches(d,booking) {
-        return d.ownerUid == booking.ownerUid && d.title == booking.title && d.activityDate == booking.date && d.revision == booking.get('revision',0);
+        return d.ownerUid == booking.ownerUid && d.title == booking.title && d.activityDate == booking.date && d.revision == booking.get('revision',0) && (!('booking' in d) || d.booking == booking);
       }
       function created(d) {
         let path=/databases/$(database)/documents/reservations/$(d.entityId);
@@ -693,9 +754,9 @@ service cloud.firestore {
           decision.decidedBy == request.auth.uid && decision.createdAt == request.time &&
           decision.outcome == (d.kind == 'approved' ? 'approved' : 'rejected');
       }
-      allow read: if approved() && elevated();
-      allow create: if approved() && request.resource.data.keys().hasOnly(['kind','entityId','ownerUid','actorUid','occurredAt','activityDate','title','revision','method','requestedAt','source']) &&
-        request.resource.data.actorUid == request.auth.uid && request.resource.data.source == 'app' &&
+      allow read: if approved() && (elevated() || resource.data.ownerUid == request.auth.uid);
+      allow create: if approved() && request.resource.data.keys().hasOnly(['kind','entityId','ownerUid','actorUid','occurredAt','activityDate','title','revision','method','requestedAt','source','actorName','booking']) &&
+        request.resource.data.actorUid == request.auth.uid && (!('actorName' in request.resource.data) || request.resource.data.actorName == bookingName()) && request.resource.data.source == 'app' &&
         request.resource.data.occurredAt == request.time && request.resource.data.entityId is string &&
         request.resource.data.revision is int && request.resource.data.revision >= 0 &&
         (request.resource.data.kind == 'created' ? created(request.resource.data) :

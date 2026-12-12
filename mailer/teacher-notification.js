@@ -1,3 +1,5 @@
+import {reservationReference} from '../src/booking-reference.js';
+import {reservationTime} from '../src/booking-ui.js';
 import {createHash} from 'node:crypto';
 import {emailDate} from './email-format.js';
 import {modificationEmail} from './modification-email.js';
@@ -9,7 +11,7 @@ export function teacherEmail(work,actorName,periods,roomName){
   return {subject:cancelled?'Njoftim për anulimin e aktivitetit tuaj':'Njoftim për rezervimin e aktivitetit tuaj',text:[
     'Përshëndetje,','',
     cancelled?`Aktiviteti juaj është anuluar nga ${actorName}.`:`${actorName} ka bërë një rezervim duke ju zgjedhur si mësimdhënës.`,'',
-    `Aktiviteti: ${work.booking.title}`,`Data: ${emailDate(work.booking.date)}`,
+    ...(work.source==='reservation'&&work.entityId?[`Referenca e rezervimit: ${reservationReference(work.entityId)}`]:[]),`Aktiviteti: ${work.booking.title}`,`Data: ${emailDate(work.booking.date)}`,
     `Ora: ${slots[0].start}–${slots.at(-1).end}`,
     ...(work.booking.roomId?[`Salla: ${roomName||work.booking.roomId}`]:[]),
     ...(work.booking.location?[`Lokacioni: ${work.booking.location}`]:[]),
@@ -20,10 +22,17 @@ export function teacherEmail(work,actorName,periods,roomName){
   ].join('\n')};
 }
 
+export function teacherMovedEmail(work,actorName,periods,roomName){
+ const original=work.before||work.booking.classMove.original;
+ return {subject:'Njoftim për zhvendosjen e mësimit',text:['Përshëndetje,','',`Mësimi juaj është zhvendosur nga ${actorName}.`,'',`Referenca e rezervimit: ${reservationReference(work.entityId)}`,`Aktiviteti: ${work.booking.title}`,
+  `Më parë: ${emailDate(original.date)} · ${reservationTime(original.periodIds,periods)} · ${original.roomName||original.roomId}`,
+  `Tani: ${emailDate(work.booking.date)} · ${reservationTime(work.booking.periodIds,periods)} · ${roomName||work.booking.roomId}`,'','Arsyeja:',work.reason||work.booking.classMove.reason,'','Fakulteti Filozofik · Universiteti i Prishtinës','','Ky është një njoftim automatik. Ju lutemi, mos iu përgjigjni këtij emaili, sepse përgjigjet nuk do të lexohen.'].join('\n')};
+}
+
 export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp},finish){
   const current=async()=>{
     if(work.source==='regular')return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId===ref.id;
-    if(work.kind==='teacher-modified'){
+    if(['teacher-modified','teacher-moved'].includes(work.kind)){
       const booking=(await db.doc(`publicBookings/${work.entityId}`).get()).data();
       return !!booking&&(booking.revision||0)===(work.booking.revision||0);
     }
@@ -60,7 +69,8 @@ export async function deliverTeacherNotification(ref,work,{db,send,now,timestamp
   if(recipients.size){
     const [periods,room]=await Promise.all([db.collection('periods').get(),work.booking.roomId?db.doc(`rooms/${work.booking.roomId}`).get():null]);
     let content;
-    if(work.kind==='teacher-modified'){
+    if(work.kind==='teacher-moved')content=teacherMovedEmail(work,actorName,periods.docs.map(p=>({id:p.id,...p.data()})),room?.data()?.name);
+    else if(work.kind==='teacher-modified'){
       const [rooms,catalog]=await Promise.all([db.collection('rooms').get(),db.doc('resourceCatalog/current').get()]);
       content=modificationEmail({...work,modifierName:actorName},periods.docs.map(p=>({id:p.id,...p.data()})),rooms.docs.map(r=>({id:r.id,...r.data()})),catalog.data()||{});
       content.subject='Njoftim për ndryshimin e aktivitetit tuaj';

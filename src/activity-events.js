@@ -10,8 +10,8 @@ export function activityEventId(kind,id,revision=0) {
 export function recordActivity(tx,db,kind,id,booking,user,{method='',requestedAt=null}={}) {
   const revision=booking.revision||0;
   tx.set(doc(db,'activityEvents',activityEventId(kind,id,revision)),{
-    kind,entityId:id,ownerUid:booking.ownerUid||user.uid,actorUid:user.uid,
+    kind,entityId:id,ownerUid:booking.ownerUid||user.uid,actorUid:user.uid,actorName:user.displayName||'Mësimdhënës',
     occurredAt:serverTimestamp(),activityDate:booking.date,title:booking.title,
-    revision,method,requestedAt,source:'app'
+    revision,method,requestedAt,source:'app',booking
   });
 }

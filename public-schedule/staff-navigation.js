@@ -1,8 +1,9 @@
 // Navigation reflects verified account access; Firestore still enforces permissions.
 export const hasStaffAccess = profile => profile?.active === true && ['teacher', 'admin'].includes(profile.role);
 
-export function setStaffNavigation(authorized, email = '') {
+export function setStaffNavigation(authorized, email = '', elevated = false) {
   for (const node of document.querySelectorAll('[data-staff-only]')) node.hidden = !authorized;
+  for (const node of document.querySelectorAll('[data-elevated-only]')) node.hidden = !(authorized && elevated);
   for (const node of document.querySelectorAll('[data-staff-entry]')) node.hidden = authorized;
   for (const node of document.querySelectorAll('[data-staff-identity]')) node.textContent = authorized ? email : '';
 }
@@ -30,7 +31,8 @@ export async function connectStaffNavigation(config) {
     if (!user) return;
     try {
       const profile = await getDoc(doc(db, 'users', user.uid));
-      if (current === generation) setStaffNavigation(profile.exists() && hasStaffAccess(profile.data()), user.email || '');
+      const data = profile.exists() ? profile.data() : null;
+      if (current === generation) setStaffNavigation(hasStaffAccess(data), user.email || '', data?.canCancelAll === true);
     } catch { /* Leave the staff entrance available if access cannot be verified. */ }
   });
 }

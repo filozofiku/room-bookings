@@ -54,6 +54,8 @@ export function createClassCancellationPage(db,user,profile,settings,bt,getLangu
     const cancellationReason=day.cancelledClasses?.[lesson.id]?.reason;
     if(cancelled&&cancellationReason){const note=document.createElement('p');note.className='class-cancellation-reason';note.textContent=`${bt('Arsyeja e anulimit')}: ${cancellationReason}`;card.append(note);}
     card.append(status,button);
+    if(!cancelled){const move=document.createElement('a');move.className='makeup-link';move.textContent=bt('Zhvendosni mësimin');move.href=location.pathname+'?'+new URLSearchParams({section:'booking',move:lesson.id,'original-date':date});card.append(move);}
+    if(cancelled&&day.cancelledClasses[lesson.id].moveReservationId){status.textContent=bt('Mësim i zhvendosur');const moved=document.createElement('a');moved.className='makeup-link';moved.href=location.pathname+'?'+new URLSearchParams({section:'my-reservations',reference:'R-'+day.cancelledClasses[lesson.id].moveReservationId});moved.textContent=bt('Hapni rezervimin zëvendësues');card.append(moved);}
     if(cancelled){const makeup=document.createElement('a');makeup.className='makeup-link';makeup.textContent=bt('Planifikoni zëvendësimin e mësimit');
       makeup.href=location.pathname+'?'+new URLSearchParams({makeup:lesson.id,'original-date':date,section:'booking'});card.append(makeup);}
     section.append(card);

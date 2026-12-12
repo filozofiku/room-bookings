@@ -26,6 +26,7 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
     if(!day?.fetActive || String(day.weekday)!==lesson.weekday || date<control.data().startDate || date>control.data().endDate)throw new BookingError('Kjo orë mësimore nuk është e planifikuar për datën e zgjedhur.');
     const cancelledClasses={...day.cancelledClasses};
     if(Boolean(cancelledClasses[classId])===cancelled)return;
+    if(!cancelled&&cancelledClasses[classId]?.moveReservationId&&(await tx.get(doc(db,'reservations',cancelledClasses[classId].moveReservationId))).exists())throw new BookingError('Anuloni fillimisht rezervimin zëvendësues për ta rikthyer mësimin origjinal.');
     if(!cancelled && lesson.keys.some(key=>occupancy.data()?.bookings?.[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
     const released=new Set(day.releasedKeys||[]);
     const by=lesson.teacherIds.find(id=>teacherIds.includes(id))||lesson.teacherIds[0];

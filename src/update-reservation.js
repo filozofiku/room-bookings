@@ -36,7 +36,7 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   const newLocks=before.date===data.date?oldLocks:{...(newSnap.data()?.bookings||{})};
   const conflict=conflictMessage(data,newLocks,weekly?.data()?.busyKeys||[],day.releasedKeys||[]);
   if(conflict)throw new BookingError(conflict);
-  const booking={...data,studentEmails:recipients,ownerUid:before.ownerUid,creatorName:before.creatorName,createdAt:before.createdAt,revision:expectedRevision+1,updatedAt:serverTimestamp()};
+  const booking={...data,...(before.classMove?{classMove:before.classMove}:{}),studentEmails:recipients,ownerUid:before.ownerUid,creatorName:before.creatorName,createdAt:before.createdAt,revision:expectedRevision+1,updatedAt:serverTimestamp()};
   const {ownerUid,studentEmails,...published}=booking;
   if(recipients.length || (before.studentEmails??students.data()?.recipients??[]).length)tx.set(doc(db,'studentChangeNotifications',`${id}__edit__${booking.revision}`),{reservationId:id,booking,before,recipients,kind:'students',eventAction:'modified',status:recipients.length?'pending':'skipped',createdAt:serverTimestamp()});
   tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);

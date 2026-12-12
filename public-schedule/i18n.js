@@ -1,5 +1,6 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+"Zhvendosur":"Moved","Arsyeja e zhvendosjes":"Reason for moving","Mësimi origjinal":"Original class","Mësimi është zhvendosur. Shihni rezervimin zëvendësues në orar.":"This class has moved. See the replacement booking on the timetable.","Shihni rezervimin zëvendësues":"View replacement booking","Kërkesat për miratim":"Approval requests",
  "Në vijim":"Up next",
  "Orari im":"My schedule",
  "Ruani grupin, mësimdhënësin ose sallën që përdorni shpesh. Zgjedhjet ruhen në këtë pajisje.":"Save the group, teacher or room you use often. Your choices are saved on this device.",

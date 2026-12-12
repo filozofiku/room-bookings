@@ -1,5 +1,5 @@
 import {teacherDeliveryRows,noticeEvent} from './teacher-delivery-status.js';
-const actions={'teacher-created':'Rezervim i ri','teacher-modified':'Ndryshim i rezervimit','teacher-cancelled':'Anulim i aktivitetit'};
+const actions={'teacher-created':'Rezervim i ri','teacher-modified':'Ndryshim i rezervimit','teacher-cancelled':'Anulim i aktivitetit','teacher-moved':'Zhvendosje e mësimit'};
 export function renderTeacherDelivery(notice,{notices,teachers={},translate:t,statusLabel,formatTime}){
  const section=document.createElement('section');section.className='teacher-delivery';
  const heading=document.createElement('h4');heading.textContent=t(actions[noticeEvent(notice)]||'Njoftim për mësimdhënësit')+(notice.createdAt?' · '+formatTime(notice.createdAt):'');section.append(heading);

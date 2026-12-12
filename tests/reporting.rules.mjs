@@ -33,7 +33,7 @@ test('reporting: elevated access, immutable audit logs, atomic operations and sc
   await assertSucceeds(create('roomless'));await assertSucceeds(create('sixteen',{patch:{roomId:room,periodIds:periods.slice(0,16).map(p=>p.id)}}));
   await assertSucceeds(getDocs(collection(manager,'activityEvents')));
   for(const context of [teacher,other,inactive,anon,fakeWorker,worker]){
-   await assertFails(getDocs(collection(context,'activityEvents')));await assertFails(getDoc(doc(context,'activityEvents','roomless__created')));
+   await assertFails(getDocs(collection(context,'activityEvents')));if(context===teacher)await assertSucceeds(getDoc(doc(context,'activityEvents','roomless__created')));else await assertFails(getDoc(doc(context,'activityEvents','roomless__created')));
    await assertFails(getDocs(collection(context,'trafficDaily')));await assertFails(getDoc(doc(context,'reportSettings','traffic')));await assertFails(getDocs(collection(context,'timetableImports')));
   }
   await assertFails(setDoc(doc(manager,'activityEvents','roomless__created'),{kind:'created'}));await assertFails(deleteDoc(doc(manager,'activityEvents','roomless__created')));

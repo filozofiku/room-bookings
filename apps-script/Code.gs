@@ -224,6 +224,14 @@ var UniversityMailer = (() => {
     return db;
   }
 
+  // src/booking-reference.js
+  var valid = (id) => typeof id === "string" && /^[A-Za-z0-9_-]{1,150}$/.test(id);
+  var requestReference = (id) => valid(id) ? "K-" + id : "";
+  var reservationReference = (id) => valid(id) ? "R-" + id : "";
+  function requestLink(id) {
+    return "https://filozofiku.github.io/room-bookings/?section=requests&request=" + encodeURIComponent(id);
+  }
+
   // src/student-emails.js
   function parseStudentEmails(value) {
     const emails = value.trim().split(/[\s,;:]+/).filter(Boolean).map((email) => email.toLowerCase());
@@ -232,26 +240,36 @@ var UniversityMailer = (() => {
     return [...new Set(emails)];
   }
 
+  // src/booking-ui.js
+  function reservationTime(ids, periods) {
+    const selected = ids.map((id) => periods.find((p) => p.id === id));
+    if (!selected.length || selected.some((p) => !p)) return "Ora nuk \xEBsht\xEB e disponueshme";
+    selected.sort((a, b) => a.start.localeCompare(b.start));
+    return `${selected[0].start}\u2013${selected.at(-1).end}`;
+  }
+
   // mailer/request-submitted-email.js
   var REQUEST_REVIEWER_EMAIL = "arsim.sinani@uni-pr.edu";
-  function requestSubmittedEmail(booking, periods, roomName) {
-    const selected = booking.periodIds.map((id) => periods.find((p) => p.id === id));
+  function requestSubmittedEmail(booking, periods, roomName, id) {
+    const selected = booking.periodIds.map((id2) => periods.find((p) => p.id === id2));
     if (!selected.length || selected.some((p) => !p)) throw Error("missing-periods");
     selected.sort((a, b) => a.start.localeCompare(b.start));
-    return { descriptionSections: [{ label: "P\xEBrshkrimi:", text: booking.description || "" }], subject: "K\xEBrkes\xEB e re p\xEBr rezervim", text: [
+    return { descriptionSections: [{ label: "P\xEBrshkrimi:", text: booking.description || "" }], subject: "K\xEBrkes\xEB e re p\xEBr rezervim" + (id ? " \xB7 " + requestReference(id) : ""), text: [
       "P\xEBrsh\xEBndetje,",
       "",
       "\xCBsht\xEB paraqitur nj\xEB k\xEBrkes\xEB e re p\xEBr rezervim q\xEB k\xEBrkon miratim.",
       "",
+      ...id ? ["Referenca e k\xEBrkes\xEBs: " + requestReference(id), ""] : [],
       `Aktiviteti: ${booking.title}`,
       `Lloji: ${booking.eventType}`,
       ...booking.roomId ? [`Salla: ${roomName || booking.roomId}`] : [],
       `Data: ${emailDate(booking.date)}`,
       `Ora: ${selected[0].start}\u2013${selected.at(-1).end}`,
+      ...booking.classMove ? ["", `M\xEBsimi origjinal: ${emailDate(booking.classMove.originalDate)} \xB7 ${reservationTime(booking.classMove.original.periodIds, periods)} \xB7 ${booking.classMove.original.roomName || booking.classMove.original.roomId}`, `Arsyeja e zhvendosjes: ${booking.classMove.reason}`, "M\xEBsimi origjinal mbetet n\xEB fuqi deri n\xEB miratimin e zhvendosjes."] : [],
       ...booking.description ? ["", "P\xEBrshkrimi:", booking.description] : [],
       "",
       "P\xEBr t\xEB par\xEB gjendjen aktuale dhe p\xEBr ta miratuar ose refuzuar k\xEBrkes\xEBn, hyni n\xEB aplikacion dhe hapni rubrik\xEBn \u201CK\xEBrkesat p\xEBr miratim\u201D:",
-      "https://filozofiku.github.io/room-bookings/?section=requests",
+      id ? requestLink(id) : "https://filozofiku.github.io/room-bookings/?section=requests",
       "",
       "K\xEBrkesa mund t\xEB jet\xEB shqyrtuar nd\xEBrkoh\xEB nga nj\xEB p\xEBrdorues tjet\xEBr me t\xEB drejta miratimi.",
       "",
@@ -263,9 +281,9 @@ var UniversityMailer = (() => {
   }
 
   // mailer/request-decision-email.js
-  function requestDecisionEmail(work, periods, roomName) {
+  function requestDecisionEmail(work, periods, roomName, id) {
     if (!["approved", "rejected"].includes(work.outcome)) throw Error("invalid-request-decision");
-    const selected = work.booking.periodIds.map((id) => periods.find((p) => p.id === id));
+    const selected = work.booking.periodIds.map((id2) => periods.find((p) => p.id === id2));
     if (!selected.length || selected.some((p) => !p)) throw Error("missing-periods");
     selected.sort((a, b) => a.start.localeCompare(b.start));
     const approved = work.outcome === "approved";
@@ -274,6 +292,7 @@ var UniversityMailer = (() => {
       text: [
         "P\xEBrsh\xEBndetje,",
         "",
+        ...id ? ["Referenca e k\xEBrkes\xEBs: " + requestReference(id), ...approved || work.reservationId ? ["Referenca e rezervimit: " + reservationReference(work.reservationId || id)] : [], ""] : [],
         approved ? "Ju njoftojm\xEB se k\xEBrkesa juaj p\xEBr rezervim \xEBsht\xEB miratuar. Rezervimi \xEBsht\xEB krijuar dhe \xEBsht\xEB publikuar n\xEB orar." : "Ju njoftojm\xEB se k\xEBrkesa juaj p\xEBr rezervim \xEBsht\xEB refuzuar. K\xEBrkesa \xEBsht\xEB fshir\xEB dhe nuk \xEBsht\xEB krijuar rezervim.",
         "",
         `Aktiviteti: ${work.booking.title}`,
@@ -281,6 +300,7 @@ var UniversityMailer = (() => {
         `Ora: ${selected[0].start}\u2013${selected.at(-1).end}`,
         ...work.booking.roomId ? [`Salla: ${roomName || work.booking.roomId}`] : [],
         "",
+        ...work.booking.classMove ? [`M\xEBsimi origjinal: ${emailDate(work.booking.classMove.originalDate)} \xB7 ${reservationTime(work.booking.classMove.original.periodIds, periods)} \xB7 ${work.booking.classMove.original.roomName || work.booking.classMove.original.roomId}`, `Arsyeja e zhvendosjes: ${work.booking.classMove.reason}`, approved ? "M\xEBsimi origjinal u zhvendos dhe rezervimi z\xEBvend\xEBsues \xEBsht\xEB konfirmuar." : "M\xEBsimi origjinal mbetet n\xEB fuqi.", ""] : [],
         `${approved ? "Miratuar" : "Refuzuar"} nga: ${work.deciderName}`,
         "",
         "Arsyeja e vendimit:",
@@ -294,14 +314,6 @@ var UniversityMailer = (() => {
         "Ky \xEBsht\xEB nj\xEB njoftim automatik. Ju lutemi, mos iu p\xEBrgjigjni k\xEBtij emaili, sepse p\xEBrgjigjet nuk do t\xEB lexohen."
       ].join("\n")
     };
-  }
-
-  // src/booking-ui.js
-  function reservationTime(ids, periods) {
-    const selected = ids.map((id) => periods.find((p) => p.id === id));
-    if (!selected.length || selected.some((p) => !p)) return "Ora nuk \xEBsht\xEB e disponueshme";
-    selected.sort((a, b) => a.start.localeCompare(b.start));
-    return `${selected[0].start}\u2013${selected.at(-1).end}`;
   }
 
   // mailer/modification-email.js
@@ -327,6 +339,7 @@ var UniversityMailer = (() => {
       "",
       `Rezervimi juaj \xEBsht\xEB ndryshuar nga ${work.modifierName || "administratori"}.`,
       "",
+      ...work.reservationId || work.entityId ? [`Referenca e rezervimit: ${reservationReference(work.reservationId || work.entityId)}`, ""] : [],
       "Ndryshimet:",
       ...changes,
       "T\xEB dh\xEBnat pas ndryshimit:",
@@ -366,6 +379,7 @@ var UniversityMailer = (() => {
       "",
       cancelled ? `Aktiviteti juaj \xEBsht\xEB anuluar nga ${actorName}.` : `${actorName} ka b\xEBr\xEB nj\xEB rezervim duke ju zgjedhur si m\xEBsimdh\xEBn\xEBs.`,
       "",
+      ...work.source === "reservation" && work.entityId ? [`Referenca e rezervimit: ${reservationReference(work.entityId)}`] : [],
       `Aktiviteti: ${work.booking.title}`,
       `Data: ${emailDate(work.booking.date)}`,
       `Ora: ${slots[0].start}\u2013${slots.at(-1).end}`,
@@ -379,10 +393,30 @@ var UniversityMailer = (() => {
       "Ky \xEBsht\xEB nj\xEB njoftim automatik. Ju lutemi, mos iu p\xEBrgjigjni k\xEBtij emaili, sepse p\xEBrgjigjet nuk do t\xEB lexohen."
     ].join("\n") };
   }
+  function teacherMovedEmail(work, actorName, periods, roomName) {
+    const original = work.before || work.booking.classMove.original;
+    return { subject: "Njoftim p\xEBr zhvendosjen e m\xEBsimit", text: [
+      "P\xEBrsh\xEBndetje,",
+      "",
+      `M\xEBsimi juaj \xEBsht\xEB zhvendosur nga ${actorName}.`,
+      "",
+      `Referenca e rezervimit: ${reservationReference(work.entityId)}`,
+      `Aktiviteti: ${work.booking.title}`,
+      `M\xEB par\xEB: ${emailDate(original.date)} \xB7 ${reservationTime(original.periodIds, periods)} \xB7 ${original.roomName || original.roomId}`,
+      `Tani: ${emailDate(work.booking.date)} \xB7 ${reservationTime(work.booking.periodIds, periods)} \xB7 ${roomName || work.booking.roomId}`,
+      "",
+      "Arsyeja:",
+      work.reason || work.booking.classMove.reason,
+      "",
+      "Fakulteti Filozofik \xB7 Universiteti i Prishtin\xEBs",
+      "",
+      "Ky \xEBsht\xEB nj\xEB njoftim automatik. Ju lutemi, mos iu p\xEBrgjigjni k\xEBtij emaili, sepse p\xEBrgjigjet nuk do t\xEB lexohen."
+    ].join("\n") };
+  }
   async function deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish) {
     const current = async () => {
       if (work.source === "regular") return (await db.doc(`calendarDays/${work.booking.date}`).get()).data()?.cancelledClasses?.[work.entityId]?.notificationId === ref.id;
-      if (work.kind === "teacher-modified") {
+      if (["teacher-modified", "teacher-moved"].includes(work.kind)) {
         const booking = (await db.doc(`publicBookings/${work.entityId}`).get()).data();
         return !!booking && (booking.revision || 0) === (work.booking.revision || 0);
       }
@@ -436,7 +470,8 @@ var UniversityMailer = (() => {
       if (recipients.size) {
         const [periods, room] = await Promise.all([db.collection("periods").get(), work.booking.roomId ? db.doc(`rooms/${work.booking.roomId}`).get() : null]);
         let content;
-        if (work.kind === "teacher-modified") {
+        if (work.kind === "teacher-moved") content = teacherMovedEmail(work, actorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+        else if (work.kind === "teacher-modified") {
           const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
           content = modificationEmail({ ...work, modifierName: actorName }, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
           content.subject = "Njoftim p\xEBr ndryshimin e aktivitetit tuaj";
@@ -463,8 +498,8 @@ var UniversityMailer = (() => {
   }
 
   // mailer/cancellation-email.js
-  function cancellationEmail(booking, reason, periods, roomName, actorName = "administratori") {
-    const selected = booking.periodIds.map((id) => periods.find((p) => p.id === id));
+  function cancellationEmail(booking, reason, periods, roomName, actorName = "administratori", id = "") {
+    const selected = booking.periodIds.map((id2) => periods.find((p) => p.id === id2));
     if (!selected.length || selected.some((p) => !p)) throw Error("missing-periods");
     selected.sort((a, b) => a.start.localeCompare(b.start));
     return {
@@ -474,6 +509,7 @@ var UniversityMailer = (() => {
         "",
         `Ju njoftojm\xEB se rezervimi juaj \xEBsht\xEB anuluar nga ${actorName}.`,
         "",
+        ...id ? [`Referenca e rezervimit: ${reservationReference(id)}`] : [],
         `Aktiviteti: ${booking.title}`,
         `Data: ${emailDate(booking.date)}`,
         `Ora: ${selected[0].start}\u2013${selected.at(-1).end}`,
@@ -501,7 +537,7 @@ var UniversityMailer = (() => {
       }
       if (data.status === "sending" && data.leaseUntil.toMillis() > now()) throw Error("delivery-in-progress");
       const attempts = (data.attempts || 0) + 1;
-      tx.update(ref, { status: "sending", attempts, leaseToken: token, leaseUntil: timestamp2(now() + 3e5), ...data.kind === "teacher-modified" ? { deliveryVersion: 2 } : {} });
+      tx.update(ref, { status: "sending", attempts, leaseToken: token, leaseUntil: timestamp2(now() + 3e5), ...data.kind === "teacher-modified" ? { deliveryVersion: 2 } : data.kind === "teacher-moved" ? { deliveryVersion: 3 } : {} });
       return { ...data, attempts };
     });
     if (!work) return;
@@ -511,7 +547,7 @@ var UniversityMailer = (() => {
       tx.update(ref, patch);
     });
     try {
-      if (["teacher-created", "teacher-cancelled", "teacher-modified"].includes(work.kind)) {
+      if (["teacher-created", "teacher-cancelled", "teacher-modified", "teacher-moved"].includes(work.kind)) {
         await deliverTeacherNotification(ref, work, { db, send, now, timestamp: timestamp2 }, finish);
         return;
       }
@@ -535,9 +571,13 @@ var UniversityMailer = (() => {
           await finish({ status: "skipped" });
           return;
         }
-        content = { descriptionSections: [{ label: "P\xEBrshkrimi:", text: work.booking.description || "" }], subject: "Njoftim p\xEBr rezervimin e sall\xEBs", text: ["P\xEBrsh\xEBndetje,", "", "Ju njoftojm\xEB p\xEBr rezervimin e ri:", `Aktiviteti: ${work.booking.title}`, `Data: ${emailDate(work.booking.date)}`, `Ora: ${slots[0].start}\u2013${slots.at(-1).end}`, ...work.booking.roomId ? [`Salla: ${room?.data()?.name || work.booking.roomId}`] : [], ...work.booking.location ? [`Lokacioni: ${work.booking.location}`] : [], ...work.booking.onlineUrl ? [`Linku i ngjarjes online: ${work.booking.onlineUrl}`] : [], ...work.booking.description ? ["", "P\xEBrshkrimi:", work.booking.description] : [], "", "Fakulteti Filozofik \xB7 Universiteti i Prishtin\xEBs"].join("\n") };
+        content = { descriptionSections: [{ label: "P\xEBrshkrimi:", text: work.booking.description || "" }], subject: "Njoftim p\xEBr rezervimin e sall\xEBs", text: ["P\xEBrsh\xEBndetje,", "", "Ju njoftojm\xEB p\xEBr rezervimin e ri:", `Referenca e rezervimit: ${reservationReference(work.reservationId || ref.id)}`, `Aktiviteti: ${work.booking.title}`, `Data: ${emailDate(work.booking.date)}`, `Ora: ${slots[0].start}\u2013${slots.at(-1).end}`, ...work.booking.roomId ? [`Salla: ${room?.data()?.name || work.booking.roomId}`] : [], ...work.booking.location ? [`Lokacioni: ${work.booking.location}`] : [], ...work.booking.onlineUrl ? [`Linku i ngjarjes online: ${work.booking.onlineUrl}`] : [], ...work.booking.description ? ["", "P\xEBrshkrimi:", work.booking.description] : [], "", "Fakulteti Filozofik \xB7 Universiteti i Prishtin\xEBs"].join("\n") };
+        if (work.booking.classMove && !work.eventAction) {
+          content = teacherMovedEmail({ booking: work.booking, entityId: work.reservationId || ref.id }, work.booking.creatorName, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+          content.text = content.text.replace("M\xEBsimi juaj \xEBsht\xEB zhvendosur", "M\xEBsimi i m\xEBposht\xEBm \xEBsht\xEB zhvendosur");
+        }
         if (work.eventAction === "cancelled") {
-          content = cancellationEmail(work.booking, work.reason || "", periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+          content = cancellationEmail(work.booking, work.reason || "", periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, "administratori", work.reservationId || ref.id);
           content.text = content.text.replace("Ju njoftojm\xEB se rezervimi juaj \xEBsht\xEB anuluar nga administratori.", "Ju njoftojm\xEB se aktiviteti i m\xEBposht\xEBm \xEBsht\xEB anuluar.");
           if (!work.reason) content.text = content.text.replace("Arsyeja e anulimit:\n\n", "");
           content.subject = "Njoftim p\xEBr anulimin e aktivitetit";
@@ -563,15 +603,15 @@ var UniversityMailer = (() => {
         await finish({ status: "sent", sentAt: timestamp2(now()) });
         return;
       } else if (work.kind === "request-submitted") {
-        content = requestSubmittedEmail(work.booking, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+        content = requestSubmittedEmail(work.booking, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, ref.id);
       } else if (work.outcome) {
-        content = requestDecisionEmail(work, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name);
+        content = requestDecisionEmail(work, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, ref.id);
       } else if (work.before) {
         const [rooms, catalog] = await Promise.all([db.collection("rooms").get(), db.doc("resourceCatalog/current").get()]);
         content = modificationEmail(work, periods.docs.map((p) => ({ id: p.id, ...p.data() })), rooms.docs.map((r) => ({ id: r.id, ...r.data() })), catalog.data() || {});
       } else {
         const actor = work.cancelledBy ? (await db.doc(`users/${work.cancelledBy}`).get()).data() : null;
-        content = cancellationEmail(work.booking, work.reason, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, work.cancellerName || actor?.bookingName || actor?.displayName || actor?.email || "administratori");
+        content = cancellationEmail(work.booking, work.reason, periods.docs.map((p) => ({ id: p.id, ...p.data() })), room?.data()?.name, work.cancellerName || actor?.bookingName || actor?.displayName || actor?.email || "administratori", ref.id);
       }
       if (work.kind === "request-submitted" && (await ref.get()).data()?.withdrawnAt) {
         await finish({ status: "skipped" });

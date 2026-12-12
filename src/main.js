@@ -5,6 +5,10 @@ const reportsView=requestedSection==='reports';
 const classesView=requestedSection==='class-cancellations';
 import {isReplacement,requiresPrivateVisibility,timetableCourses,coursesForGroups,validReplacementDate} from './replacement-courses.js';
 import {recordActivity} from './activity-events.js';
+import {classMoveOriginal,submitClassMove} from './class-moves.js';
+import {requestReference,reservationReference,referenceId} from './booking-reference.js';
+import {historyView,renderApprovalInbox} from './workflow-view.js';
+import {linkRequests,unlinkRequests} from './request-links.js';
 import {notifyTeachers} from './teacher-notifications.js';
 import {parseStudentEmails} from './student-emails.js';
 import {loadEmailDeliveries,deliveryLabel,retryEmail} from './email-delivery.js';
@@ -50,8 +54,9 @@ let availabilityState = null;
 let availabilityGeneration = 0;
 let availabilityErrorMessage = '';
 let lastConflictMessage = '';
-let reservationCards=[],requestCards=[],decisionCards=[],managementNotices=[],managementEmailLoaded=false;
-let editing = null;
+let reservationCards=[],requestCards=[],decisionCards=[],managementNotices=[],historyNotices=[],requestLinks=[],managementEmailLoaded=false;
+const activityHistoryCache=new Map();let cancelledHistoryRows=[],cancelledHistoryTruncated=false,cancelledHistoryScope=null;
+let editing = null,movingClass=null;
 let draftReady=false,draftDirty=false,draftTimer=null,applyingForm=false;
 let confirmationData=null,decisionPreviewData=null,cancellationPreviewData=null,lastReceipt=null;
 const errText = error=>bt(errorText(error));
@@ -63,7 +68,7 @@ function message(text, isError = false) {
 function setStaffAccess(state) {
   staffAccessState=state;
   const authorized=state==='authorized';
-  setStaffNavigation(authorized,currentUser?.email||'');
+  setStaffNavigation(authorized,currentUser?.email||'',canCancelAll);
   $('staff-access').hidden=authorized;
   $('booking-help-panel').hidden=!authorized||managementView||reportsView||classesView;
   $('login').hidden=Boolean(currentUser);
@@ -80,7 +85,7 @@ function setStaffAccess(state) {
   };
   $('staff-access-status').textContent=bt(status[state]||'');
   const entry=document.querySelector('a[data-staff-entry]');
-  if(authorized)entry.removeAttribute('aria-current');
+  if(authorized){entry.removeAttribute('aria-current');if(requestedSection==='requests'){document.querySelector('[data-my-reservations]').removeAttribute('aria-current');document.querySelector(canCancelAll?'[data-approval-inbox]':'[data-my-reservations]').setAttribute('aria-current','page');}}
   else entry.setAttribute('aria-current','page');
 }
 function selectedPeriodIds() {
@@ -93,7 +98,9 @@ function prepareReservation(period) {
     return hours * 60 + mins;
   };
   const from = periods.findIndex(p => p.id === period.id);
-  const target = minutes(period.start) + 90;
+  if(movingClass&&from+movingClass.lesson.periodIds.length>periods.length)return bookingMessage(bt('Kohëzgjatja duhet të mbetet e njëjtë me mësimin origjinal.'),true);
+  const duration=movingClass?minutes(periods.find(p=>p.id===movingClass.lesson.periodIds.at(-1)).end)-minutes(periods.find(p=>p.id===movingClass.lesson.periodIds[0]).start):90;
+  const target = minutes(period.start) + duration;
   const candidates = periods.slice(from, from + MAX_PERIODS);
   const through = candidates.filter(p => minutes(p.end) <= target).at(-1) || period;
   $('from').value = period.id;
@@ -106,12 +113,13 @@ function prepareReservation(period) {
 }
 function renderConfirmation(data) {
   const dialog = $('reservation-dialog');
-  const requestOnly=requiresApproval||!canCancelAll&&(editing?needsReapproval(editing.data,data):isSpecialRoom(data.roomId));
-  $('reservation-heading').textContent=editing?bt('Konfirmoni ndryshimet'):requestOnly?bt('Konfirmoni kërkesën për rezervim'):bt('Konfirmoni rezervimin');
+  const requestOnly=bookingNeedsApproval(data);
+  $('reservation-heading').textContent=movingClass?bt('Konfirmoni zhvendosjen'):editing?bt('Konfirmoni ndryshimet'):requestOnly?bt('Konfirmoni kërkesën për rezervim'):bt('Konfirmoni rezervimin');
   dialog.querySelector('[value=confirm]').textContent=editing?bt('Konfirmo ndryshimet'):requestOnly?bt('Dërgo kërkesën'):bt('Konfirmo rezervimin');
   const summary = $('reservation-summary');
   summary.replaceChildren();
   const fields = [
+    ...(movingClass?[[bt('Mësimi origjinal'),displayDate(movingClass.originalDate)+' · '+reservationTime(movingClass.lesson.periodIds,periods)+' · '+historyField('roomId',movingClass.lesson)],[bt('Arsyeja'),$('class-move-reason').value.trim()]]:[]),
     [bt('Titulli'),localizedText(data).title], [bt('Lloji i aktivitetit'),bt(data.eventType)],
     [bt('Data'),displayDate(data.date)], [bt('Ora'),reservationTime(data.periodIds,periods)],
     [bt('Salla'),displayRoom(rooms.find(room=>room.id===data.roomId)?.name || bt('Pa sallë'))],
@@ -203,7 +211,7 @@ function renderAvailability() {
     status.className='error';status.textContent=bt('Rezervimet janë të mbyllura për këtë datë.');return;
   }
   let booking;try{booking=selectedBooking();}catch(e){status.className='error';status.textContent=errText(e);return;}
-  const model=availabilityModel({...state,editing});
+  const model=availabilityModel({...state,editing,moving:movingClass});
   const conflicts=bookingConflicts(booking,model);
   const blocked=restrictedMakeupRoom(booking,canCancelAll);
   status.textContent=bt(blocked?MAKEUP_ROOM_NOTICE:conflicts.length?'Ka përplasje në intervalin e zgjedhur.':'Burimet e zgjedhura janë të lira sipas kontrollit të fundit.');
@@ -255,7 +263,7 @@ function renderRoomSlots() {
   $('slots').replaceChildren();
   if(!state||state.date!==$('date').value||state.status!=='ready')return;
   if(!roomId){$('slots').textContent=bt('Pa sallë të përzgjedhur.');return;}
-  const model=availabilityModel({...state,editing});
+  const model=availabilityModel({...state,editing,moving:movingClass});
   occupied=new Map(periods.map(p=>[p.id,!state.day.bookingAllowed?'closed':model.busy.has(`${roomId}__${p.id}`)?
     (state.locks[`${roomId}__${p.id}`]&&!(editing?.data.date===state.date&&state.locks[`${roomId}__${p.id}`]===editing.id)?'booking':'fet'):null]));
   for(const p of periods){
@@ -356,12 +364,14 @@ function formValues(){
   return {fields:Object.fromEntries(DRAFT_FIELDS.map(id=>[id,$(id).value])),groups:selectedGroups(),teachers:[...$('teachers').querySelectorAll('input:checked')].map(input=>input.value)};
 }
 function saveFormDraft(){
+  if(movingClass)return;
   clearTimeout(draftTimer);
   if(!draftReady||!draftDirty||!currentUser||applyingForm)return;
   const saved=writeDraft(currentUser.uid,{values:formValues(),edit:editing?{id:editing.id,revision:editing.revision}:null});
   $('draft-status').textContent=bt(saved?'Drafti u ruajt në këtë pajisje. Ndryshimet në emailat e studentëve nuk ruhen në draft.':'Drafti nuk mund të ruhet në këtë shfletues.');
 }
 function showSavedDraft(){
+ if(movingClass)return;
   const draft=readDraft(currentUser?.uid);
   $('saved-draft').hidden=!draft||draftDirty;
   $('saved-draft-message').textContent=bt(draft?.edit?'Keni një draft redaktimi të paruajtur. Dëshironi ta riktheni?':'Keni një rezervim të papërfunduar në këtë pajisje. Dëshironi ta riktheni?');
@@ -411,6 +421,25 @@ function duplicateBooking(data){
   $('copy-notice').hidden=false;$('copy-notice').textContent=bt('Po krijoni një kopje të re. Zgjidhni datën dhe kontrolloni burimet. Emailat e studentëve nuk u kopjuan; emaili javor është çaktivizuar derisa ta zgjidhni përsëri.');
   draftDirty=true;saveFormDraft();$('date-calendar').scrollIntoView({block:'center'});
 }
+function bookingNeedsApproval(data){return requiresApproval||!canCancelAll&&(movingClass?(isSpecialRoom(movingClass.lesson.roomId)||isSpecialRoom(data.roomId)):editing?needsReapproval(editing.data,data):isSpecialRoom(data.roomId));}
+async function applyClassMoveLink(profile){
+ const params=new URLSearchParams(location.search),id=params.get('move'),originalDate=params.get('original-date');if(!id)return;
+ if(!/^class-[A-Za-z0-9_-]+$/.test(id)||!/^\d{4}-\d{2}-\d{2}$/.test(originalDate||''))throw new BookingError('Lidhja e zhvendosjes nuk është e vlefshme.');
+ const uid=currentUser.uid;const [lessonSnap,daySnap]=await Promise.all([getDoc(doc(db,'regularClasses',id)),getDoc(doc(db,'calendarDays',originalDate))]);if(currentUser?.uid!==uid)return;
+ const lesson=lessonSnap.data(),day=daySnap.data();
+ if(!lesson||(!canCancelAll&&!lesson.teacherIds.some(t=>profile.teacherIds?.includes(t)))||!day?.fetActive||day.cancelledClasses?.[id]||String(day.weekday)!==lesson.weekday)throw new BookingError('Mësimi origjinal ka ndryshuar ose është anuluar. Rifreskoni dhe provoni përsëri.');
+ const course=coursesForGroups(courses,lesson.groupIds).find(course=>course.title===lesson.publicInfo.subject);if(!course)throw new BookingError('Lënda nuk u gjet në orarin zyrtar. Kontaktoni administratorin.');
+ stopEditing();movingClass={classId:id,originalDate,lesson};
+ const tag=String(lesson.tag||'').toLowerCase();
+ applyFormValues({fields:{date:originalDate,room:lesson.roomId,from:lesson.periodIds[0],through:lesson.periodIds.at(-1),'event-type':'Zëvendësim i mësimit',mode:'physical',visibility:'private','replacement-course':course.title,'replacement-date':originalDate,'replacement-lesson-type':tag.includes('ushtr')?'exercises':'lecture','replacement-course-type':tag.includes('zgjedh')?'elective':'obligatory'},groups:lesson.groupIds,teachers:lesson.teacherIds});
+ $('class-move-source').hidden=false;$('class-move-reason').required=true;$('room').querySelector('option[value=""]').disabled=true;
+ $('class-move-original').textContent=lesson.publicInfo.subject+' · '+displayDate(originalDate)+' · '+reservationTime(lesson.periodIds,periods)+' · '+historyField('roomId',lesson);
+ for(const input of document.querySelectorAll('#groups input,#teachers input'))input.disabled=true;
+ for(const key of ['event-type','replacement-course','replacement-date','mode','visibility','through'])$(key).disabled=true;
+ $('booking-heading').textContent=bt('Zhvendosni mësimin');await readAvailability({force:true});
+}
+function clearClassMove(){movingClass=null;if($('room').querySelector('option[value=""]'))$('room').querySelector('option[value=""]').disabled=false;$('class-move-source').hidden=true;$('class-move-reason').required=false;$('class-move-reason').value='';for(const input of document.querySelectorAll('#groups input,#teachers input'))input.disabled=false;for(const key of ['event-type','replacement-course','replacement-date','mode','visibility','through'])$(key).disabled=false;}
+$('stop-class-move').onclick=()=>{location.href=location.pathname+'?section=class-cancellations';};
 async function applyMakeupLink(profile){
   const params=new URLSearchParams(location.search),id=params.get('makeup'),original=params.get('original-date');
   if(!id)return;
@@ -434,23 +463,23 @@ for(const eventName of ['input','change'])$('booking-form').addEventListener(eve
 });
 window.addEventListener('pagehide',saveFormDraft);
 function updateRequestHint() {
-  const special=requiresApproval||!canCancelAll&&(isSpecialRoom($('room').value)||isSpecialRoom(editing?.data.roomId));
+  const special=bookingNeedsApproval({roomId:$('room').value});
   const blocked=restrictedMakeupRoom({roomId:$('room').value,eventType:$('event-type').value},canCancelAll);
   $('makeup-room-notice').hidden=canCancelAll||!isSpecialRoom($('room').value);
   $('makeup-room-notice').textContent=bt(MAKEUP_ROOM_NOTICE);
   $('request-hint').hidden=!special||blocked;
-  $('request-hint').textContent=requiresApproval
+  $('request-hint').textContent=movingClass?bt('Mësimi origjinal mbetet në fuqi deri në konfirmimin e rezervimit zëvendësues. Nëse kërkohet miratim, nuk ndryshon deri në miratim.'):requiresApproval
     ? bt('Çdo rezervim dhe ndryshim nga kjo llogari kërkon miratim. Kërkesat, me ose pa sallë, shfaqen në orar vetëm pas miratimit. Deri atëherë, rezervimi ekzistues mbetet në fuqi.')
     : editing
     ? bt('Vetëm ndryshimi i sallës, datës ose orës kërkon miratim. Të dhënat e tjera mund të ruhen menjëherë. Deri në miratim, rezervimi ekzistues mbetet në fuqi.')
     : bt('Kjo sallë kërkon miratim. Kërkesa nuk e zë sallën dhe nuk shfaqet në orarin publik deri në miratim.');
-  $('booking-submit').textContent=editing?bt('Ruani ndryshimet'):special?bt('Dërgoni kërkesën për rezervim'):bt('Bëni rezervimin');
+  $('booking-submit').textContent=movingClass?bt(special?'Dërgoni kërkesën për zhvendosje':'Zhvendosni mësimin'):editing?bt('Ruani ndryshimet'):special?bt('Dërgoni kërkesën për rezervim'):bt('Bëni rezervimin');
   const submit=$('booking-submit');
   submit.disabled=blocked||submit.dataset.saving==='true';
 }
 function statusBadge(kind){
  const badge=document.createElement('strong');badge.className='reservation-status status-'+kind;
- badge.textContent={confirmed:bt('E konfirmuar'),pending:bt('Në pritje të miratimit'),rejected:bt('E refuzuar'),withdrawn:bt('E tërhequr')}[kind];return badge;
+ badge.textContent={confirmed:bt('E konfirmuar'),pending:bt('Në pritje të miratimit'),rejected:bt('E refuzuar'),withdrawn:bt('E tërhequr'),cancelled:bt('Anuluar')}[kind];return badge;
 }
 function bookingCalendar(id,data){
  const slots=periods.filter(p=>data.periodIds.includes(p.id)).sort((a,b)=>a.start.localeCompare(b.start));
@@ -462,6 +491,7 @@ function requestDetails(data) {
     bt("Grupet: {v0}",{v0:data.groupIds.map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup')}),
     bt("Mësimdhënësit: {v0}",{v0:data.teacherIds.map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')}),
     bt("Emaili javor: {v0} · {v1}",{v0:data.isPublic?bt('Po'):bt('Jo'),v1:data.mode==='online'?bt('Online'):bt('Fizik')})];
+  if(data.classMove)lines.push(bt('Mësimi origjinal')+': '+displayDate(data.classMove.originalDate)+' · '+reservationTime(data.classMove.original.periodIds,periods)+' · '+data.classMove.original.roomName,bt('Arsyeja')+': '+data.classMove.reason);
   if(data.replacementDate)lines.push(bt('Data e mësimit që zëvendësohet')+': '+displayDate(data.replacementDate));
   lines.push(...replacementDetails(data).map(([label,value])=>bt(label)+': '+bt(value)));
   if(data.studentEmails?.length)lines.push(bt('Studentë për njoftim')+': '+data.studentEmails.join('; '));
@@ -473,7 +503,7 @@ function requestDetails(data) {
 function confirmRequestDecision(data,outcome) {
   decisionPreviewData=data;
   $('request-decision-heading').textContent=outcome==='approved'?bt('Miratoni kërkesën'):bt('Refuzoni kërkesën');
-  $('request-decision-summary').textContent=requestDetails(data);
+  $('request-decision-summary').textContent=(data.requestId?requestReference(data.requestId)+'\n':'')+requestDetails(data);
   $('request-decision-reason').value='';$('request-decision-error').textContent='';
   const dialog=$('request-decision-dialog');dialog.returnValue='back';
   return new Promise(resolve=>{
@@ -523,8 +553,9 @@ async function readRequests() {
   if(!currentUser)return;
   const requestUser=currentUser.uid;
   const own=path=>canCancelAll?collection(db,path):query(collection(db,path),where(path==='requestDecisions'?'booking.ownerUid':'ownerUid','==',currentUser.uid));
-  const [pending,editPending,decisions]=await Promise.all([getDocs(own('reservationRequests')),getDocs(own('reservationEditRequests')),getDocs(own('requestDecisions'))]);
+  const [pending,editPending,decisions,links]=await Promise.all([getDocs(own('reservationRequests')),getDocs(own('reservationEditRequests')),getDocs(own('requestDecisions')),getDocs(own('requestLinks'))]);
   if(currentUser?.uid!==requestUser)return;
+  requestLinks=links.docs.map(d=>({id:d.id,...d.data()}));
   const requests=[...pending.docs,...editPending.docs.map(d=>({id:d.id,edit:true,data:()=>({...d.data().booking,createdAt:d.data().createdAt,reservationId:d.data().reservationId,withdrawnAt:d.data().withdrawnAt})}))];
   requestCards=[];decisionCards=[];
   $('requests-heading').textContent=canCancelAll?bt('Kërkesat për miratim'):bt('Kërkesat e mia');
@@ -532,17 +563,18 @@ async function readRequests() {
   if(!requests.length)wrapper.textContent=bt('Nuk ka kërkesa në pritje.');
   for(const item of requests.sort((a,b)=>a.data().date.localeCompare(b.data().date))){
     const data=item.data(),card=document.createElement('div');card.className='request-card';card.dataset.requestId=item.id;card.append(statusBadge(data.withdrawnAt?'withdrawn':'pending'));
+    const reference=document.createElement('p');reference.className='booking-reference';reference.textContent=requestReference(item.id);card.append(reference);
     const details=document.createElement('p');details.style.whiteSpace='pre-wrap';details.textContent=(item.edit?bt('Kërkesë për ndryshimin e rezervimit. Rezervimi ekzistues mbetet në fuqi.')+'\n':'')+requestDetails(data)+'\n'+bt(data.withdrawnAt?'E tërhequr':'Në pritje të miratimit');
     if(managementView){
       const title=document.createElement('h3');title.textContent=localizedText(data).title;
       const when=document.createElement('p');when.textContent=displayDate(data.date)+' · '+reservationTime(data.periodIds,periods)+' · '+displayRoom(rooms.find(room=>room.id===data.roomId)?.name||bt('Pa sallë'));
-      const disclosure=document.createElement('details'),summary=document.createElement('summary');summary.textContent=bt('Hollësitë e aktivitetit');disclosure.append(summary,details);card.append(title,when,disclosure);
+      const disclosure=document.createElement('details'),summary=document.createElement('summary');summary.textContent=bt('Hollësitë e aktivitetit');disclosure.append(summary,details);const requester=document.createElement('p');requester.textContent=bt('Kërkuesi: {v0}',{v0:data.creatorName||bt('Emri nuk është regjistruar')});card.append(title,when,requester,disclosure);
     }else card.append(details);
     const feedback=document.createElement('p');feedback.setAttribute('role','status');feedback.style.whiteSpace='pre-wrap';
     if(canCancelAll&&!data.withdrawnAt)for(const [outcome,label] of [['approved',bt('Miratoni')],['rejected',bt('Refuzoni')]]){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.className=outcome==='rejected'?'danger':'';
       button.onclick=async()=>{
-        const reason=await confirmRequestDecision(data,outcome);if(reason===null)return;
+        const reason=await confirmRequestDecision({...data,requestId:item.id},outcome);if(reason===null)return;
         card.querySelectorAll('button').forEach(b=>b.disabled=true);
         try{
           await (item.edit?decideReservationEditRequest:decideReservationRequest)(db,item.id,outcome,reason,currentUser);
@@ -561,13 +593,14 @@ async function readRequests() {
       };card.append(withdraw);
     }
     const timeline=document.createElement('p');timeline.className='management-timeline';timeline.textContent=bt('Kërkesa u dërgua më')+': '+decisionTimestamp(data.createdAt)+(data.withdrawnAt?' · '+bt('E tërhequr')+': '+decisionTimestamp(data.withdrawnAt):'');card.append(timeline);
+    const link=document.createElement('button');link.type='button';link.className='secondary';link.textContent=bt('Lidhni me një kërkesë tjetër');link.onclick=()=>chooseRelatedRequest(item.id);card.append(link);
     card.append(feedback);wrapper.append(card);
     requestCards.push({id:item.id,kind:item.edit?'edit':'request',data,card});
   }
   const history=$('request-decisions');history.replaceChildren();
   if(!decisions.docs.length)history.textContent=bt('Ende nuk ka vendime për kërkesat.');
   for(const item of decisions.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0))){
-    const card=decisionCard(item.data());history.append(card);decisionCards.push({id:item.id,kind:'decision',data:item.data().booking,decision:item.data(),card});
+    const card=decisionCard(item.data());const ref=document.createElement('p');ref.className='booking-reference';ref.textContent=requestReference(item.id);card.prepend(ref);history.append(card);decisionCards.push({id:item.id,kind:'decision',data:item.data().booking,decision:item.data(),card});
   }
   renderManagement();
 }
@@ -654,7 +687,7 @@ async function readEmailDelivery(){
   const {notices,publicEvents}=await loadEmailDeliveries(db,user,elevated);
   if(currentUser?.uid!==user.uid||generation!==emailViewGeneration)return;
   const visibleNotices=visibleEmailNotices(notices,{uid:user.uid,teacherIds:ownTeacherIds});
-  managementNotices=visibleNotices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
+  historyNotices=notices;managementNotices=visibleNotices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
   const retryButton=(card,paths)=>{
    const button=document.createElement('button');button.type='button';button.textContent=bt('Riprovoni dërgimin');
    button.onclick=async()=>{button.disabled=true;let count=0;
@@ -686,16 +719,50 @@ function confirmWithdrawal(data){
   dialog.returnValue='back';dialog.showModal();
   return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true}));
 }
+function requestRows(){return requestCards.map(r=>({id:r.id,booking:r.data,createdAt:r.data.createdAt,withdrawnAt:r.data.withdrawnAt,reservationId:r.data.reservationId}));}
+function decisionRows(){return decisionCards.map(r=>({id:r.id,...r.decision}));}
+function historyField(key,data){
+ if(key==='date'||key==='replacementDate')return data[key]?displayDate(data[key]):'—';
+ if(key==='isPublic')return bt(data.isPublic?'Po':'Jo');if(key==='studentEmails')return(data.studentEmails||[]).join('; ')||'—';
+ if(key==='eventType')return bt(data.eventType||'—');
+ if(key==='lessonType')return bt({lecture:'Ligjëratë',exercises:'Ushtrime'}[data.lessonType]||'—');if(key==='courseType')return bt({obligatory:'Obligative',elective:'Zgjedhore'}[data.courseType]||'—');if(key==='periodIds')return reservationTime(data.periodIds||[],periods);
+ if(key==='roomId')return displayRoom(rooms.find(r=>r.id===data.roomId)?.name||bt('Pa sallë'));
+ if(key==='teacherIds'||key==='groupIds')return(data[key]||[]).map(id=>(key==='teacherIds'?catalog.teachers:catalog.groups)?.[id]||id).join(', ')||'—';
+ if(key==='mode')return bt(data.mode==='online'?'Online':'Fizik');return data[key]||'—';
+}
+function bookingHistory(row){
+ const id=row.decision?.reservationId||row.data.reservationId||row.id,uid=currentUser.uid;
+ return historyView(id,{booking:row.kind==='reservation'?row.data:undefined,notices:historyNotices,requests:requestRows(),decisions:decisionRows()},
+ {t:bt,time:decisionTimestamp,field:historyField,reference:((['request','edit'].includes(row.kind)&&!row.data.reservationId)||(row.kind==='decision'&&row.decision.outcome!=='approved'&&!row.decision.reservationId))?requestReference(row.id):reservationReference(id),load:async()=>{if(!activityHistoryCache.has(id)){const {loadActivityHistory}=await import('./activity-history-store.js');activityHistoryCache.set(id,loadActivityHistory(db,id,currentUser,canCancelAll).catch(error=>{activityHistoryCache.delete(id);throw error;}));}const result=await activityHistoryCache.get(id);if(currentUser?.uid!==uid)throw Error('Account changed');return result;}});
+}
+function renderInbox(){
+ if(!currentUser||!canCancelAll)return;$('approval-inbox-panel').hidden=false;
+ for(const row of requestCards){row.card.querySelector(':scope > .booking-history')?.remove();row.card.append(bookingHistory(row));}
+ renderApprovalInbox({list:$('approval-list'),feedback:$('approval-feedback'),requests:requestRows(),decisions:decisionRows(),links:requestLinks,cards:new Map(requestCards.map(r=>[r.id,r.card])),sort:$('approval-sort').value,search:$('approval-search').value,today:todayDate(),t:bt,time:decisionTimestamp,when:data=>displayDate(data.date)+' · '+reservationTime(data.periodIds,periods)+' · '+historyField('roomId',data),onUnlink:async id=>{try{await unlinkRequests(db,id);await readRequests();}catch(error){message(errText(error),true);}}});
+}
+async function chooseRelatedRequest(id){
+ const rows=[...requestRows(),...decisionRows()].map(r=>({...r,booking:r.booking||r.data})),first=rows.find(r=>r.id===id);if(!first)return;
+ const others=rows.filter(r=>r.id!==id&&r.booking.ownerUid===first.booking.ownerUid);
+ if(!others.length){message(bt('Nuk ka kërkesa të tjera të të njëjtit kërkues.'),true);return;}
+ $('request-link-first').textContent=requestReference(id)+' · '+first.booking.title;
+ $('request-link-second').replaceChildren();for(const other of others){const option=document.createElement('option');option.value=other.id;option.textContent=requestReference(other.id)+' · '+other.booking.title+' · '+displayDate(other.booking.date)+' · '+reservationTime(other.booking.periodIds,periods);$('request-link-second').append(option);}
+ const dialog=$('request-link-dialog');dialog.returnValue='back';dialog.showModal();
+ dialog.addEventListener('close',async()=>{if(dialog.returnValue!=='confirm')return;try{await linkRequests(db,id,$('request-link-second').value,currentUser);await readRequests();}catch(error){message(errText(error),true);}},{once:true});
+}
+$('approval-sort').onchange=renderInbox;$('approval-search').oninput=renderInbox;$('approval-refresh').onclick=()=>refreshManagement();
 function renderManagement(){
   if(!managementView||!currentUser)return;
+  if(requestedSection==='requests'&&canCancelAll){$('management-panel').hidden=true;renderInbox();return;}
+  $('approval-inbox-panel').hidden=true;
   $('management-panel').hidden=false;$('management-scope-field').hidden=!canCancelAll;
   const everyone=canCancelAll&&$('management-owner').value==='everyone';
   $('unified-heading').textContent=bt(everyone?'Të gjitha rezervimet':'Rezervimet e mia');
   $('management-scope').textContent=bt(everyone?'Shfaqen kërkesat dhe rezervimet e të gjithë përdoruesve.':'Shfaqen vetëm kërkesat, njoftimet dhe rezervimet tuaja.');
-  const byId=new Map(reservationCards.map(row=>[row.id,row]));
-  for(const row of reservationCards){row.card.querySelector('.management-extra')?.remove();row.extra=document.createElement('div');row.extra.className='management-extra';
-    const timeline=document.createElement('p');timeline.className='management-timeline';timeline.textContent=bt('E konfirmuar')+' · '+decisionTimestamp(row.data.createdAt)+(row.data.updatedAt?' · '+bt('Ndryshuar')+': '+decisionTimestamp(row.data.updatedAt):'');row.extra.append(timeline);row.card.append(row.extra);row.pending=false;}
-  const rows=[...reservationCards];
+  const baseRows=[...reservationCards,...cancelledHistoryRows];
+  const byId=new Map(baseRows.map(row=>[row.id,row]));
+  for(const row of baseRows){row.card.querySelector('.management-extra')?.remove();row.extra=document.createElement('div');row.extra.className='management-extra';
+    const timeline=document.createElement('p');timeline.className='management-timeline';timeline.textContent=bt(row.kind==='cancelled'?'Anuluar':'E konfirmuar')+' · '+decisionTimestamp(row.kind==='cancelled'?row.event.occurredAt:row.data.createdAt)+(row.data.updatedAt?' · '+bt('Ndryshuar')+': '+decisionTimestamp(row.data.updatedAt):'');row.extra.append(timeline);row.card.append(row.extra);row.pending=false;}
+  const rows=[...baseRows];
   for(const row of requestCards){
     const original=row.kind==='edit'?byId.get(row.data.reservationId):null;
     if(original){const wrapper=document.createElement(row.data.withdrawnAt?'details':'div');wrapper.className=row.data.withdrawnAt?'management-history':'pending-change';
@@ -713,32 +780,51 @@ function renderManagement(){
     const pending=row.pending||(['request','edit'].includes(row.kind)&&!row.data.withdrawnAt);
     const active=row.kind==='reservation'||pending;
     const futureChange=requestCards.some(request=>request.data.reservationId===row.id&&!request.data.withdrawnAt&&request.data.date>=today);
-    if(filter==='pending'&&!pending||filter==='upcoming'&&(!active||row.data.date<today&&!futureChange)||filter==='past'&&row.data.date>=today)return false;
+    if(filter==='cancelled'&&row.kind!=='cancelled'||filter==='pending'&&!pending||filter==='upcoming'&&(!active||row.data.date<today&&!futureChange)||filter==='past'&&row.data.date>=today)return false;
     const related=[row.data,...requestCards.filter(request=>request.data.reservationId===row.id).map(request=>request.data),
       ...decisionCards.filter(decision=>(decision.decision.reservationId||decision.id)===row.id).map(decision=>decision.data)];
-    const terms=related.flatMap(data=>[data.title,data.titleEn,data.date,displayDate(data.date),data.creatorName,rooms.find(room=>room.id===data.roomId)?.name,
-      ...(data.groupIds||[]).map(id=>catalog.groups[id]),...(data.teacherIds||[]).map(id=>catalog.teachers[id]),data.eventType]).join(' ');
+    const terms=[row.id,requestReference(row.id),reservationReference(row.id),...related.flatMap(data=>[data.title,data.titleEn,data.date,displayDate(data.date),data.creatorName,rooms.find(room=>room.id===data.roomId)?.name,
+      ...(data.groupIds||[]).map(id=>catalog.groups[id]),...(data.teacherIds||[]).map(id=>catalog.teachers[id]),data.eventType])].join(' ');
     return words.every(word=>normalizeSearch(terms).includes(word));
   }).sort((a,b)=>filter==='past'?b.data.date.localeCompare(a.data.date):a.data.date.localeCompare(b.data.date));
   const results=$('management-results');results.replaceChildren();
   for(const row of matches){
     row.card.hidden=false;
-    row.card.querySelector(':scope > .management-email')?.remove();
+    row.card.querySelector(':scope > .management-email')?.remove();row.card.querySelector(':scope > .booking-history')?.remove();row.card.querySelector(':scope > .booking-reference')?.remove();
+    const ref=document.createElement('p');ref.className='booking-reference';ref.textContent=['reservation','cancelled'].includes(row.kind)?reservationReference(row.id):requestReference(row.id);row.card.prepend(ref);
     const notices=reservationNotices(managementNotices,row.id);
     const details=document.createElement('details');details.className='management-email';const summary=document.createElement('summary');summary.textContent=bt('Statusi i njoftimeve me email');details.append(summary);
     if(!notices.length){const note=document.createElement('p');note.textContent=bt(managementEmailLoaded?'Nuk ka njoftime të regjistruara për këtë rezervim.':'Statusi i njoftimeve ende nuk është ngarkuar.');details.append(note);}
     for(const notice of notices){if(isTeacherNotice(notice)){details.open=true;details.append(teacherDeliveryView(notice));}else{const note=document.createElement('p');note.textContent=bt(notice.kind)+': '+bt(deliveryLabel(notice.status));details.append(note);}}
-    row.card.append(details);results.append(row.card);
+    row.card.append(details,bookingHistory(row));results.append(row.card);
   }
-  $('management-feedback').textContent=matches.length?bt('{count} rezervime ose kërkesa',{count:matches.length}):bt('Nuk ka rezervime ose kërkesa që përputhen me filtrat.');
+  $('management-feedback').textContent=(matches.length?bt('{count} rezervime ose kërkesa',{count:matches.length}):bt('Nuk ka rezervime ose kërkesa që përputhen me filtrat.'))+(filter==='cancelled'&&cancelledHistoryTruncated?' '+bt('Shfaqen deri në 100 anulime të regjistruara.'): '');
 }
 async function refreshManagement(){
-  $('refresh-management').disabled=true;
-  try{await Promise.all([readMyBookings(),readRequests(),readEmailDelivery()]);}
+  activityHistoryCache.clear();cancelledHistoryScope=null;$('refresh-management').disabled=true;
+  try{await Promise.all([readMyBookings(),readRequests(),readEmailDelivery()]);if($('management-status').value==='cancelled')await readCancelledHistory();}
   catch(error){message(errText(error),true);}
   finally{$('refresh-management').disabled=false;}
 }
-for(const id of ['management-status','management-owner'])$(id).onchange=renderManagement;
+async function readCancelledHistory(){
+ const user=currentUser,everyone=canCancelAll&&$('management-owner').value==='everyone',scope=user.uid+':'+everyone;
+ if(cancelledHistoryScope===scope)return renderManagement();
+ $('management-feedback').textContent=bt('Duke ngarkuar…');
+ const {loadCancelledHistory}=await import('./activity-history-store.js');const result=await loadCancelledHistory(db,user,everyone);
+ if(currentUser?.uid!==user.uid||everyone!==(canCancelAll&&$('management-owner').value==='everyone'))return;
+ cancelledHistoryScope=scope;cancelledHistoryTruncated=result.truncated;
+ cancelledHistoryRows=result.events.map(event=>{
+  const data=event.booking||{title:event.title,date:event.activityDate,ownerUid:event.ownerUid,periodIds:[],teacherIds:[],groupIds:[],roomId:''};
+  const card=document.createElement('div');card.className='request-card';card.dataset.cancelledId=event.entityId;
+  const heading=document.createElement('h3');heading.textContent=localizedText(data).title;
+  const info=document.createElement('p');info.textContent=[displayDate(data.date),data.periodIds?.length?reservationTime(data.periodIds,periods):'',data.roomId?historyField('roomId',data):''].filter(Boolean).join(' · ');
+  card.append(statusBadge('cancelled'),heading,info);return {id:event.entityId,kind:'cancelled',data,card,event};
+ });renderManagement();
+}
+for(const id of ['management-status','management-owner'])$(id).onchange=()=>{
+ if($('management-status').value==='cancelled')readCancelledHistory().catch(error=>message(errText(error),true));
+ else renderManagement();
+};
 $('management-search').oninput=renderManagement;$('refresh-management').onclick=refreshManagement;
 function normalizeSearch(value){return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
 let archiveBeforeSearch=null;
@@ -767,7 +853,7 @@ function bookingMessage(text, isError = false) {
 }
 function renderReceipt(){
  if(!lastReceipt)return;
- const {id,data,requestOnly}=lastReceipt,receipt=$('booking-receipt');receipt.replaceChildren(statusBadge(requestOnly?'pending':'confirmed'));
+ const {id,data,requestOnly}=lastReceipt,receipt=$('booking-receipt');receipt.replaceChildren(statusBadge(requestOnly?'pending':'confirmed'));const ref=document.createElement('p');ref.className='booking-reference';ref.textContent=requestOnly?requestReference(id):reservationReference(id);receipt.append(ref);
  const summary=document.createElement('p');summary.style.whiteSpace='pre-wrap';summary.textContent=requestDetails(data);receipt.append(summary);
  const next=document.createElement('p');next.textContent=bt(requestOnly&&lastReceipt.editRequest?'Kërkesa për ndryshim u dërgua për miratim. Rezervimi ekzistues mbetet në fuqi.':requestOnly&&requiresApproval?'Kërkesa shfaqet në orar vetëm pas miratimit nga një përdorues me autorizim.':requestOnly?'Kërkesa do të shqyrtohet nga një përdorues me autorizim. Salla ende nuk është rezervuar. Për vendimin do të njoftoheni me email; dërgimi mund të vonohet.':'Rezervimi shfaqet në orarin zyrtar. Mund ta redaktoni ose anuloni te “Rezervimet e mia”.');receipt.append(next);
  if(!requestOnly)receipt.append(bookingCalendar(id,data));receipt.hidden=false;
@@ -827,30 +913,31 @@ async function createReservation(event) {
   if(edit && Object.entries(data).every(([key,value])=>JSON.stringify(value)===JSON.stringify(edit.data[key] ?? (Array.isArray(value)?[]:typeof value==='boolean'?false:'')))) {
     return bookingMessage(bt('Nuk keni bërë ndryshime.'));
   }
-  const requestOnly=requiresApproval||!canCancelAll&&(edit?needsReapproval(edit.data,data):isSpecialRoom(roomId));
+  if(movingClass){const reason=$('class-move-reason').value.trim();if(!reason||reason.length>500)return bookingMessage(bt('Jepni arsyen e zhvendosjes (deri në 500 karaktere).'),true);data.classMove={classId:movingClass.classId,originalDate:movingClass.originalDate,original:classMoveOriginal(movingClass.lesson,movingClass.originalDate),reason};}
+  const requestOnly=bookingNeedsApproval(data);
   const ownerUid=currentUser.uid;
   const reservationRef = doc(collection(db,'reservations'));
   const publicRef = doc(db,'publicBookings',reservationRef.id);
   const occupancyRef = doc(db,'eventDays',date);
-  let confirmed=false;
+  let confirmed=false,savedId=edit?.id||reservationRef.id,moveResult=null;
   try {
     $('booking-submit').dataset.saving='true';
     $('booking-submit').disabled = true;
     const checked=await readAvailability({force:true});
     if(!checked||data.date!==$('date').value)throw new BookingError('Përzgjedhja ndryshoi. Kontrolloni të dhënat dhe provoni përsëri.');
     if(!checked.day.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
-    const model=availabilityModel({...checked,editing:edit});
+    const model=availabilityModel({...checked,editing:edit,moving:movingClass});
     const advisoryConflict=conflictMessage(data,Object.fromEntries([...model.busy].map(key=>[key,'busy'])),[]);
     if(advisoryConflict)throw new BookingError(advisoryConflict);
     if(!await confirmReservation({...data,studentEmails}))return;
     confirmed=true;
     if(currentUser?.uid!==ownerUid)throw new BookingError(bt('Llogaria ndryshoi. Provoni përsëri.'));
-    if(edit&&requestOnly){
-      await submitReservationEditRequest(db,edit.id,edit.revision,data,currentUser);
+    if(movingClass){moveResult=await submitClassMove(db,data,currentUser);savedId=moveResult.id;}else if(edit&&requestOnly){
+      savedId=await submitReservationEditRequest(db,edit.id,edit.revision,data,currentUser);
     }else if(edit) {
       await updateReservation(db,edit.id,edit.revision,data,currentUser);
     } else if(requestOnly) {
-      await submitReservationRequest(db,data,currentUser,studentEmails);
+      savedId=await submitReservationRequest(db,data,currentUser,studentEmails);
     } else await runTransaction(db, async tx => {
       // Read all relevant documents first; writes must follow all transaction reads.
       // Reading settings also makes a concurrent administrative import fail/retry safely.
@@ -888,7 +975,8 @@ async function createReservation(event) {
     $('description').oninput();
     if(edit)stopEditing();
     bookingMessage(edit&&requestOnly?bt('Kërkesa për ndryshim u dërgua për miratim. Rezervimi ekzistues mbetet në fuqi.'):edit ? (edit.data.ownerUid===ownerUid?bt('Rezervimi u ndryshua me sukses.'):bt('Rezervimi u ndryshua. Njoftimi me email është në pritje të dërgimit.')) : requestOnly?bt('Kërkesa u dërgua për miratim. Salla ende nuk është rezervuar.'):bt('Rezervimi u krijua me sukses.'));
-    lastReceipt={id:edit?.id||reservationRef.id,data:{...data,creatorName:currentUser.displayName||''},requestOnly,editRequest:Boolean(edit&&requestOnly)};
+    if(moveResult){clearClassMove();history.replaceState(null,'',location.pathname+'?section=booking');bookingMessage(bt(moveResult.requestOnly?'Kërkesa për zhvendosje u dërgua. Mësimi origjinal mbetet në fuqi deri në miratim.':'Mësimi u zhvendos. Rezervimi zëvendësues u konfirmua.'));}
+    lastReceipt={id:savedId,data:{...data,creatorName:currentUser.displayName||''},requestOnly:moveResult?.requestOnly??requestOnly,editRequest:Boolean(edit&&requestOnly)};
     renderReceipt();$('booking-receipt').focus();
     await Promise.all([readAvailability({force:true}),readMyBookings(),readRequests()]);
   } catch (e) {
@@ -926,7 +1014,7 @@ async function cancelReservation(id, reason = '') {
   });
 }
 function openLinkedSection(){
- if(managementView){$('management-status').value=requestedSection==='requests'?'pending':'upcoming';return;}
+ if(managementView){const ref=new URLSearchParams(location.search).get('reference');if(referenceId(ref))$('management-search').value=ref;const target=new URLSearchParams(location.search).get('request');if(target)$('approval-search').value=target;$('management-status').value=requestedSection==='requests'?'pending':'upcoming';return;}
 
  const params=new URLSearchParams(location.search);
  const target=params.get('section')==='requests'?'requests-section':params.get('section')==='booking'||['date','room','start','end'].some(key=>params.has(key))?'booking-section':null;
@@ -961,12 +1049,13 @@ async function loadApp() {
     setStaffAccess('denied');
     return;
   }
-  setStaffAccess('authorized');
   canCancelAll = userSnap.data().canCancelAll === true;
   ownTeacherIds=userSnap.data().teacherIds||[];
+  document.querySelector('[data-approval-inbox]').hidden=!canCancelAll;
+  if(requestedSection==='requests'){document.querySelector('header h1').textContent=bt(canCancelAll?'Kërkesat për miratim':'Kërkesat e mia');document.title=document.querySelector('header h1').textContent+' | '+bt('Universiteti i Prishtinës');}
   requiresApproval = userSnap.data().requiresApproval === true;
   if(userSnap.data().bookingName)currentUser={uid:user.uid,email:user.email,displayName:userSnap.data().bookingName};
-  $('reports-link').hidden=!canCancelAll;
+  setStaffAccess('authorized');
   if(reportsView){
     $('booking-help').closest('section').hidden=true;
     if(!canCancelAll){message(bt('Raportet janë të disponueshme vetëm për përdoruesit me autorizim të lartë.'),true);return;}
@@ -1035,6 +1124,7 @@ async function loadApp() {
   openLinkedSection();
   applyBookingLink();
   await applyMakeupLink(userSnap.data());
+  await applyClassMoveLink(userSnap.data());
   if(generation!==authenticationGeneration)return;
   draftReady=true;draftDirty=false;showSavedDraft();
   await Promise.all([readAvailability({force:true}), readMyBookings(), readRequests(),managementView?readEmailDelivery():Promise.resolve()]);
@@ -1137,7 +1227,7 @@ $('description-en').oninput = () => {
 function updateLocationField(){ $('location-field').hidden=$('mode').value!=='physical'||$('room').value!==''; }
 $('mode').onchange = () => { $('online-field').hidden = $('mode').value !== 'online';updateLocationField(); };
 updateLocationField();
-for (const id of ['from','through']) $(id).addEventListener('change', () => { $('selection-hint').textContent = '';refreshSelectedAvailability(); });
+for (const id of ['from','through']) $(id).addEventListener('change', () => { if(movingClass&&id==='from'){const start=periods.findIndex(p=>p.id===$('from').value);$('through').value=periods[start+movingClass.lesson.periodIds.length-1]?.id||'';} $('selection-hint').textContent = '';refreshSelectedAvailability(); });
 for(const id of ['requests-section','reservations-section'])$(id).hidden=true;
 $('email-delivery-section').hidden=!managementView;
 if(managementView){
@@ -1148,6 +1238,7 @@ if(managementView){
  document.title='Rezervimet e mia | Universiteti i Prishtinës';
  for(const link of document.querySelectorAll('.rail-links a'))link.removeAttribute('aria-current');
  document.querySelector('[data-my-reservations]').setAttribute('aria-current','page');
+ if(requestedSection==='requests'){document.querySelector('header h1').textContent='Kërkesat për miratim';document.title='Kërkesat për miratim | Universiteti i Prishtinës';}
 }
 if(classesView){
  $('booking-help-panel').hidden=true;
@@ -1164,6 +1255,7 @@ if(reportsView){
  $('reports-link').setAttribute('aria-current','page');
 }
 function refreshLanguage(){
+ if(managementView){const heading=requestedSection==='requests'?(canCancelAll?'Kërkesat për miratim':'Kërkesat e mia'):'Rezervimet e mia';document.querySelector('header h1').textContent=bt(heading);document.title=bt(heading)+' | '+bt('Universiteti i Prishtinës');}
  auth.languageCode=getLanguage();provider.setCustomParameters({hl:getLanguage(),prompt:'select_account'});
  if(classesView){setStaffAccess(staffAccessState);$('reports-link').hidden=!canCancelAll;classesController?.render();return;}
  dateCalendar.render();
@@ -1177,7 +1269,7 @@ function refreshLanguage(){
  for(const id of ['message','booking-message','selection-hint','cancel-question','cancel-error','request-decision-heading','request-decision-error','email-delivery-feedback','edit-notice','draft-status','copy-notice'])$(id).textContent=bt($(id).textContent);
  if(reportsView){reportsController?.render();return;}
  if(currentUser&&settings?.bookingOpen){
-  $('booking-heading').textContent=bt(editing?'Redaktoni rezervimin':'Rezervoni një aktivitet');
+  $('booking-heading').textContent=bt(movingClass?'Zhvendosni mësimin':editing?'Redaktoni rezervimin':'Rezervoni një aktivitet');
   $('management-scope').textContent=bt(canCancelAll?'Shfaqen kërkesat dhe rezervimet e të gjithë përdoruesve.':'Shfaqen vetëm kërkesat, njoftimet dhe rezervimet tuaja.');
   updateRequestHint();
   Promise.all([readAvailability(),readMyBookings(),readRequests(),$('email-delivery-section').open?readEmailDelivery():Promise.resolve()]).catch(e=>message(errText(e),true));
@@ -1187,12 +1279,12 @@ function refreshLanguage(){
  if(!$('booking-receipt').hidden&&lastReceipt)renderReceipt();
  if($('cancel-dialog').open&&cancellationPreviewData)$('cancel-question').textContent=bt('Ta anuloni rezervimin "{v0}" më {v1}?',{v0:localizedText(cancellationPreviewData).title,v1:displayDate(cancellationPreviewData.date)});
  if($('reservation-dialog').open&&confirmationData)renderConfirmation(confirmationData);
- if($('request-decision-dialog').open&&decisionPreviewData)$('request-decision-summary').textContent=requestDetails(decisionPreviewData);
+ if($('request-decision-dialog').open&&decisionPreviewData)$('request-decision-summary').textContent=(decisionPreviewData.requestId?requestReference(decisionPreviewData.requestId)+'\n':'')+requestDetails(decisionPreviewData);
 }
 initLanguage(refreshLanguage);
 onAuthStateChanged(auth,async user => {
   if(!user&&currentUser)clearFormDraft();
-  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];managementEmailLoaded=false;emailCheckedAt=null;$('email-delivery-alerts').hidden=true;$('email-alert-list').replaceChildren();
+  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];historyNotices=[];requestLinks=[];activityHistoryCache.clear();cancelledHistoryRows=[];cancelledHistoryScope=null;cancelledHistoryTruncated=false;managementEmailLoaded=false;emailCheckedAt=null;$('approval-inbox-panel').hidden=true;$('approval-list').replaceChildren();$('email-delivery-alerts').hidden=true;$('email-alert-list').replaceChildren();
   $('management-results').replaceChildren();$('management-panel').hidden=true;$('management-owner').value='mine';
   draftReady=false;clearTimeout(draftTimer);draftDirty=false;
   $('saved-draft').hidden=true;$('draft-status').textContent='';$('copy-notice').hidden=true;
@@ -1209,7 +1301,7 @@ onAuthStateChanged(auth,async user => {
   if(currentUser?.uid!==user?.uid){
     for(const id of DRAFT_FIELDS)$(id).value='';$('visibility').value='private';$('mode').value='physical';$('notification-options').open=false;
     lastReceipt=null;confirmationData=null;decisionPreviewData=null;$('booking-receipt').hidden=true;}
-  currentUser = user;
+  clearClassMove();currentUser = user;
   canCancelAll = false;ownTeacherIds=[];
   requiresApproval = false;
   $('login').hidden = Boolean(user);

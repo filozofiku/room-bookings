@@ -3,8 +3,8 @@ import {MAX_PERIODS} from './booking-ui.js';
 
 // The advisory check uses the same locks and released-class keys as saving.
 // Only the reservation being edited is excluded, and only on its original date.
-export function availabilityModel({date, day, locks = {}, busyKeys = [], editing}) {
-  const released = new Set(day?.releasedKeys || []);
+export function availabilityModel({date, day, locks = {}, busyKeys = [], editing, moving}) {
+  const released = new Set([...(day?.releasedKeys||[]),...(moving&&moving.originalDate===date?moving.lesson.keys:[])]);
   const busy = new Set(day?.fetActive ? busyKeys.filter(key => !released.has(key)) : []);
   for (const [key, owner] of Object.entries(locks)) {
     if (!editing || editing.data.date !== date || owner !== editing.id) busy.add(key);

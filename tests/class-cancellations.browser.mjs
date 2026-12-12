@@ -101,5 +101,13 @@ try{
  const restored={...cancelled,cancelledClasses:{},releasedKeys:[]};await publicPage.evaluate(s=>window.report(s),{...state,day:restored,days:{'2026-11-26':restored}});assert.equal(await publicPage.locator('#todayNow .cancelled-class').count(),0);assert.equal(await publicPage.locator('#todayRooms a').count(),0);
  assert.doesNotMatch(await publicPage.locator('#modalDetails').textContent(),/Updated reason|Arsyeja e anulimit/);await publicPage.click('#closeDialog');
  const legacy={...cancelled,cancelledClasses:{'class-1':{...cancelled.cancelledClasses['class-1']}}};delete legacy.cancelledClasses['class-1'].reason;await publicPage.evaluate(s=>window.report(s),{...state,day:legacy,days:{'2026-11-26':legacy}});assert.equal(await publicPage.locator('#todayNow .cancelled-class').count(),1);assert.equal(await publicPage.locator('#todayNow .cancellation-reason').count(),0);
+
+ const moved={...cancelled,cancelledClasses:{'class-1':{...cancelled.cancelledClasses['class-1'],moveReservationId:'replacement',reason:'Move to Room 2'}}};
+ const replacement={id:'replacement',title:'Course',date:'2026-11-26',room:'Room 2',slots:[{start:'08:00',end:'08:30'}],groups:['Group 1'],teachers:['Teacher'],eventType:'Zëvendësim i mësimit',mode:'physical',classMove:{originalDate:'2026-11-26',original:{roomName:'Room 1'},reason:'Move to Room 2'}};
+ await publicPage.evaluate(s=>window.report(s),{...state,day:moved,days:{'2026-11-26':moved},rows:[replacement]});
+ await publicPage.locator('#todayNow .cancelled-class').click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Zhvendosur/);assert.match(await publicPage.locator('#modalDetails').textContent(),/Arsyeja e zhvendosjes/);
+ await publicPage.getByRole('button',{name:'Shihni rezervimin zëvendësues',exact:true}).click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Room 2.*Mësimi origjinal.*Room 1/);
+ await publicPage.click('#closeDialog');await publicPage.selectOption('#languagePicker','en');await publicPage.locator('#todayNow .cancelled-class').click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Moved/);assert.match(await publicPage.locator('#modalDetails').textContent(),/Reason for moving/);
+ await publicPage.getByRole('button',{name:'View replacement booking',exact:true}).click();assert.match(await publicPage.locator('#modalDetails').textContent(),/Original class/);
  assert.deepEqual(errors,[]);console.log('Dated cancellation and restoration, account scoping, conflicts, live updates, public hatching, room availability, translations, and mobile layout passed.');
 }finally{await browser.close();}

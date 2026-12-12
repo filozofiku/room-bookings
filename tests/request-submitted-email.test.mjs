@@ -32,3 +32,7 @@ test('a withdrawn request does not send a queued reviewer notification',async()=
  const deps={db:{runTransaction:async callback=>callback({get:async()=>({exists:true,data:()=>data}),update:(ref,patch)=>data={...data,...patch}})},send:async()=>sent++,now:()=>1000,timestamp:ms=>({toMillis:()=>ms}),token:'lease'};
  await deliverCancellation(ref,deps);assert.equal(data.status,'skipped');assert.equal(sent,0);
 });
+
+test('request reference identifies the exact immutable submission and opens that request',()=>{
+ const email=requestSubmittedEmail(booking,periods,'Salla 127','request-123');assert.match(email.subject,/K-request-123/);assert.match(email.text,/Referenca e kërkesës: K-request-123/);assert.match(email.text,/section=requests&request=request-123/);
+});

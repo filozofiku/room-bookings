@@ -86,3 +86,19 @@ test('owner coverage is recorded separately and never sends a duplicate teacher 
  const f=fixture({source:'reservation',entityId:'booking-1'});f.data().booking.ownerUid='teacher';await f.run();
  assert.deepEqual(f.data().teacherRecipients.t1.ownerEmails,['teacher@uni-pr.edu']);assert.deepEqual(f.data().teacherRecipients.t1.emails,[]);assert.equal(f.sent.length,0);
 });
+
+function movementFixture(){
+ const f=fixture({kind:'teacher-moved',source:'reservation',entityId:'booking-1'});
+ f.data().before={title:'Course',date:'2026-12-07',roomId:'r1',roomName:'Room 1',periodIds:['p1'],teacherIds:['t1']};
+ f.data().booking={...f.data().booking,date:'2026-12-08',roomId:'r2',teacherIds:['tm','t1'],classMove:{original:f.data().before,reason:'Room repair'}};
+ f.data().reason='Room repair';f.records.set('rooms/r2',{name:'Room 2'});return f;
+}
+test('a confirmed move produces one old-to-new notification, skips the mover and records delivery version 3',async()=>{
+ const f=movementFixture();await f.run();await f.run();assert.equal(f.sent.length,1);assert.equal(f.sent[0].to,'teacher@uni-pr.edu');assert.equal(f.data().deliveryVersion,3);
+ for(const value of ['zhvendosur nga Arta Manager','Më parë: 7 dhjetor 2026','Tani: 8 dhjetor 2026','Room 1','Room 2','Room repair','R-booking-1'])assert(f.sent[0].text.includes(value),value);
+ assert.equal(f.data().teacherRecipients.tm.self,true);assert.equal(f.data().status,'sent');
+});
+test('moving your own class needs no teacher email, and superseded moves are not sent',async()=>{
+ const self=movementFixture();self.data().booking.teacherIds=['tm'];await self.run();assert.equal(self.sent.length,0);assert.equal(self.data().status,'skipped');
+ const stale=movementFixture();stale.records.set('publicBookings/booking-1',{revision:1});await stale.run();assert.equal(stale.sent.length,0);assert.equal(stale.data().status,'skipped');
+});

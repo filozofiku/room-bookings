@@ -1,3 +1,4 @@
+import {reservationReference} from '../src/booking-reference.js';
 import {emailDate} from './email-format.js';
 import {reservationTime} from '../src/booking-ui.js';
 export function modificationEmail(work,periods,rooms,catalog){
@@ -15,7 +16,7 @@ export function modificationEmail(work,periods,rooms,catalog){
  const descriptionSections=[...(work.before.description!==work.booking.description && work.before.description?[{label:'Përshkrimi i mëparshëm:',text:work.before.description}]:[]),...(work.booking.description?[{label:'Përshkrimi:',text:work.booking.description}]:[])];
  return {descriptionSections,subject:'Njoftim për ndryshimin e rezervimit',text:[
   'Përshëndetje,','',`Rezervimi juaj është ndryshuar nga ${work.modifierName||'administratori'}.`,'',
-  'Ndryshimet:',...changes,'Të dhënat pas ndryshimit:',...after.filter(([,value])=>value).map(([label,value])=>`${label}: ${value}`),'',
+  ...(work.reservationId||work.entityId?[`Referenca e rezervimit: ${reservationReference(work.reservationId||work.entityId)}`,'']:[]),'Ndryshimet:',...changes,'Të dhënat pas ndryshimit:',...after.filter(([,value])=>value).map(([label,value])=>`${label}: ${value}`),'',
   ...(work.before.description!==work.booking.description?['Përshkrimi i aktivitetit u ndryshua.','']:[]),
   ...descriptionSections.flatMap(s=>[s.label,s.text,'']),
   'Orari: https://filozofiku.github.io/#orari/reservations/te-gjitha','',

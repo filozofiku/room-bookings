@@ -32,3 +32,12 @@ for(const outcome of ['approved','rejected']){
 test('invalid outcomes do not generate a misleading email',()=>{
  assert.throws(()=>requestDecisionEmail({booking,outcome:'unknown'},periods,'Salla 127'),/invalid-request-decision/);
 });
+
+test('decisions preserve their request reference and distinguish edit requests from the reservation',()=>{
+ const email=requestDecisionEmail({booking,outcome:'approved',reason,deciderName:'Manager',reservationId:'original'},periods,'Salla 127','proposal');
+ assert.match(email.text,/K-proposal/);assert.match(email.text,/R-original/);
+});
+
+test('a rejected new request never implies that a reservation was confirmed',()=>{
+ const email=requestDecisionEmail({booking,outcome:'rejected',reason,deciderName:'Manager'},periods,'Salla 127','rejected');assert.match(email.text,/K-rejected/);assert.doesNotMatch(email.text,/Referenca e rezervimit:/);
+});

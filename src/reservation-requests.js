@@ -1,3 +1,4 @@
+import {prepareClassMove,commitClassMove} from './class-moves.js';
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {slotKeys,conflictMessage,needsReapproval} from './booking-resources.js';
 import {BookingError} from './booking-ui.js';
@@ -36,6 +37,7 @@ export async function decideReservationRequest(db,id,outcome,reason,user){
   if(data.withdrawnAt)throw new BookingError('Kërkesa është tërhequr nga kërkuesi.');
   const students=await tx.get(doc(db,'studentNotifications',id));
   if(outcome==='approved'){
+   const moveState=data.classMove?await prepareClassMove(tx,db,data,user):null;
    const control=await tx.get(doc(db,'settings','control'));
    const day=await tx.get(doc(db,'calendarDays',data.date));
    const existing=await tx.get(doc(db,'reservations',id));
@@ -45,11 +47,11 @@ export async function decideReservationRequest(db,id,outcome,reason,user){
    const occupancyRef=doc(db,'eventDays',data.date),occupancy=await tx.get(occupancyRef);
    const weekly=day.data().fetActive?await tx.get(doc(db,'weeklyResources',String(day.data().weekday))):null;
    const locks={...(occupancy.data()?.bookings||{})};
-   const conflict=conflictMessage(data,locks,weekly?.data()?.busyKeys||[],day.data()?.releasedKeys||[]);
+   const conflict=conflictMessage(data,locks,weekly?.data()?.busyKeys||[],[...(day.data()?.releasedKeys||[]),...(moveState&&data.date===data.classMove.originalDate?moveState.lesson.keys:[])]);
    if(conflict)throw new BookingError(conflict);
    const booking={...data,createdAt:serverTimestamp()}, {ownerUid,studentEmails,...published}=booking;
    tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
-   notifyTeachers(tx,db,id,booking,booking.ownerUid,'created');
+   if(moveState)commitClassMove(tx,db,id,booking,user,moveState);else notifyTeachers(tx,db,id,booking,booking.ownerUid,'created');
    recordActivity(tx,db,'created',id,booking,user,{method:'approved'});
    const keys=slotKeys(data);keys.forEach(key=>locks[key]=id);
    if(keys.length)tx.set(occupancyRef,{bookings:locks,changedReservationId:id});
