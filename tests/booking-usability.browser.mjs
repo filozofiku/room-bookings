@@ -11,6 +11,7 @@ const store=new Map([
  ['users/staff',{active:true,role:'teacher'}],
  ['settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-12-07',endDate:'2026-12-09'}],
  ['resourceCatalog/current',{groups:{g1:'Grupi 1'},teachers:{t1:'Teacher One'},rooms:{r1:'Salla 014',r2:'Salla 015',r_9c3ca97a27ce:'Salla 102'}}],
+ ['weeklyRooms/1__r1',{weekday:'1',roomId:'r1',activities:{p01:{subject:'Political science',groupIds:['g1']}}}],
  ['rooms/r1',{name:'Salla 014'}],['rooms/r2',{name:'Salla 015'}],['rooms/r_9c3ca97a27ce',{name:'Salla 102'}],
  ...['2026-12-07','2026-12-08','2026-12-09'].map(date=>['calendarDays/'+date,{weekday:1,bookingAllowed:true,fetActive:true}]),
  ['weeklyResources/1',{busyKeys:[]}],['eventDays/2026-12-07',{bookings:{r1__p01:'other'}}],
@@ -109,6 +110,32 @@ try{
  await page.locator('#title').focus();
  assert(await page.locator('#booking-live-summary').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<innerHeight}),'summary remains visible while filling details');
  await page.screenshot({path:'/tmp/booking-usability-mobile.png'});
+ // A direct make-up reservation must include the same complete snapshot in
+ // its audit and teacher notice; the rules compare it with the saved booking.
+ await page.setViewportSize({width:1360,height:950});
+ await page.selectOption('#event-type','Zëvendësim i mësimit');
+ await page.selectOption('#replacement-course','Political science');
+ await page.fill('#replacement-date','2026-12-07');
+ await page.selectOption('#replacement-lesson-type','lecture');
+ await page.selectOption('#replacement-course-type','obligatory');
+ await page.selectOption('#from','p03');await page.selectOption('#through','p11');
+ await page.locator('#notification-options > summary').click();
+ await page.fill('#student-emails','student@student.uni-pr.edu');
+ await page.click('#booking-submit');await page.waitForSelector('#reservation-dialog[open]');
+ await page.click('#reservation-dialog [value=confirm]');
+ await page.waitForFunction(()=>!document.getElementById('booking-submit').disabled);
+ assert.match(await page.locator('#booking-message').textContent(),/created successfully/);
+ const saved=await page.evaluate(()=>[...window.testStore.entries()].find(([path])=>path.startsWith('reservations/')));
+ assert(saved,'the make-up reservation was saved');
+ const [path,booking]=saved,id=path.split('/')[1];
+ assert.equal(booking.periodIds.length,9);
+ assert(booking.createdAt,'the reservation has a creation timestamp');
+ for(const path of [`activityEvents/${id}__created`,`teacherNotifications/${id}__created`,`studentNotifications/${id}`]){
+  const snapshot=await page.evaluate(path=>window.testStore.get(path).booking,path);
+  assert.deepEqual(snapshot,booking,`${path} contains the complete reservation including createdAt`);
+ }
+ const {ownerUid,studentEmails,...publicBooking}=booking;
+ assert.deepEqual(await page.evaluate(path=>window.testStore.get(path),`publicBookings/${id}`),publicBooking,'publication excludes private owner and student addresses');
  assert.deepEqual(errors,[]);
- console.log('Booking usability passed: labels, ordered form, live summary, room/time alternatives, participant conflicts, stale responses, offline/closed dates, preflight and transaction races, mobile layout.');
+ console.log('Booking usability passed: labels, ordered form, live summary, room/time alternatives, participant conflicts, stale responses, offline/closed dates, preflight and transaction races, mobile layout, complete creation snapshots and publication privacy.');
 }finally{await browser.close();}
