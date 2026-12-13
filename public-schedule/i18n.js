@@ -1,5 +1,6 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+ "Udhëzuesi":"Guide",
 "Kërkoni në të gjitha oraret":"Search all schedules",
 "Lënda, mësimdhënësi, grupi ose salla":"Course, teacher, group or room",
 "P.sh. Psikologji edukimi, emri ose 127":"E.g. course title, name or 127",
