@@ -161,3 +161,8 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 .student-email-subscriptions .tool-btn{margin:4px 4px 4px 0;white-space:normal}
 .student-email-subscriptions p{overflow-wrap:anywhere}
 .student-email-subscriptions label small{display:block;font-weight:400}
+.student-email-state{font-weight:700;border:1px solid var(--line);border-radius:8px;padding:12px;background:#f6f7fa}
+.student-email-subscriptions[data-subscription-state=ineligible] .student-email-state,.student-email-subscriptions #studentEmailStatus[role=alert]{color:#8a1420;background:#fff0f1;border:1px solid #e3a2a8;border-radius:8px;padding:12px}
+.student-email-subscriptions[data-subscription-state=active] .student-email-state{color:#125233;background:#edf8f1;border-color:#a4d1b5}
+#studentEmailIdentity{font-weight:600}
+#studentEmailDraftHint{font-size:.9rem}

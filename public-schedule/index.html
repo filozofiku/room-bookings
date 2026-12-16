@@ -202,13 +202,15 @@
       <summary>Njoftime me email</summary>
       <p>Abonohuni në një ose më shumë përzgjedhje. Do të merrni email për anulime, zhvendosje, ndryshime dhe rezervime të reja, edhe kur nuk e keni hapur faqen.</p>
       <p>Vetëm me llogari të verifikuar @student.uni-pr.edu. Heqja e një përzgjedhjeje nga kjo pajisje nuk e ndal abonimin; menaxhojeni këtu.</p>
+      <p id="studentEmailState" class="student-email-state" role="status" aria-live="polite"></p>
       <p id="studentEmailIdentity"></p>
+      <p id="studentEmailStatus" role="status" aria-live="polite"></p>
+      <p id="studentEmailDraftHint"></p>
       <button type="button" class="tool-btn" id="studentEmailLogin" disabled>Hyni me emailin studentor</button>
       <button type="button" class="tool-btn" id="studentEmailLogout" hidden>Dilni nga llogaria studentore</button>
       <fieldset id="studentEmailChoices" aria-label="Përzgjedhjet për njoftime"></fieldset>
       <button type="button" class="tool-btn" id="studentEmailSave" hidden>Ruani abonimin</button>
       <button type="button" class="tool-btn" id="studentEmailStop" hidden>Ndaloni të gjitha njoftimet</button>
-      <p id="studentEmailStatus" role="status" aria-live="polite"></p>
     </details>
     <details id="scheduleChanges" class="card filters schedule-changes" hidden><summary>Ndryshimet që nga vizita e fundit<span id="scheduleChangesCount"></span></summary><p>Krahasimi përfshin javën e zgjedhur dhe oraret e ruajtura në këtë pajisje. Vizita e parë krijon pikën fillestare të krahasimit. Ndryshimet ruhen derisa t’i shënoni si të lexuara.</p><p id="scheduleChangesStatus" role="status"></p><p id="scheduleChangesStorage" role="status"></p><ol id="scheduleChangesList"></ol><button id="moreScheduleChanges" class="tool-btn" type="button" hidden>Shfaqni më shumë ndryshime</button> <button id="acknowledgeScheduleChanges" class="tool-btn" type="button" hidden>Shënoni si të lexuara</button></details>
     <div id="academicFilters" class="card filters">
