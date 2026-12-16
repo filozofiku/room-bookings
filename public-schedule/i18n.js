@@ -1,6 +1,7 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
  "Njoftime me email":"Email notifications",
+ "Zgjidhni oraret ose aktivitetet, pastaj hyni me emailin studentor për të ruajtur abonimin.":"Choose schedules or activities, then sign in with your student email to save your subscription.",
  "Abonohuni në një ose më shumë përzgjedhje. Do të merrni email për anulime, zhvendosje, ndryshime dhe rezervime të reja, edhe kur nuk e keni hapur faqen.":"Subscribe to one or more selections. Receive emails about cancellations, moves, changes and new reservations, even when this page is closed.",
  "Vetëm me llogari të verifikuar @student.uni-pr.edu. Heqja e një përzgjedhjeje nga kjo pajisje nuk e ndal abonimin; menaxhojeni këtu.":"Only verified @student.uni-pr.edu accounts can subscribe. Removing a selection from this device does not stop its subscription; manage it here.",
  "Hyni me emailin studentor":"Sign in with your student email",

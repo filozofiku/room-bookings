@@ -2,7 +2,7 @@ import {isStudentEmail,subscriptionKey,subscriptionSelections,identifySubscribed
 
 // Firebase is loaded only when the visitor opens email subscriptions.
 export function createStudentSubscriptions({root,context,t,label,connect=connectStudentAccount}){
- let api,user=null,current=null,busy=false,message='',loaded=false;
+ let api,user=null,current=null,busy=false,connecting=false,message='',loaded=false,accountGeneration=0;
  const chosen=new Set();
  const $=id=>root.querySelector('#'+id);
  function render(){
@@ -16,7 +16,7 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
   $('studentEmailChoices').hidden=items.size===0;
   for(const item of items.values()){
    const key=subscriptionKey(item);
-   const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=chosen.has(key);input.disabled=busy||!user||!loaded;
+   const row=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=chosen.has(key);input.disabled=busy;
    input.onchange=()=>input.checked?chosen.add(key):chosen.delete(key);
    const title=document.createElement('span');title.textContent=label(item);
    if(item.kind==='activities'){
@@ -26,23 +26,41 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
    row.append(input,title);$('studentEmailChoices').append(row);
   }
   for(const id of ['studentEmailLogin','studentEmailSave','studentEmailStop','studentEmailLogout'])$(id).disabled=busy||!loaded;
+  $('studentEmailLogin').disabled=busy||!api;
   $('studentEmailLogout').disabled=busy||!api;
   $('studentEmailSave').disabled=busy||!loaded||!user;
   $('studentEmailStatus').textContent=t(message);
  }
  async function task(work){busy=true;render();try{await work();}catch{message='Njoftimet nuk u ruajtën. Provoni përsëri.';}finally{busy=false;render();}}
  async function accountChanged(value){
-  user=null;current=null;chosen.clear();loaded=false;render();
+  const accepted=value&&isStudentEmail(value.email)&&value.emailVerified?value:null;
+  if(loaded&&accepted&&user?.uid===accepted.uid){user=accepted;render();return;}
+  const generation=++accountGeneration;
+  // Keep a visitor's draft on first sign-in; discard the previous student's
+  // account selections when signing out or switching student accounts.
+  if(user&&user.uid!==accepted?.uid)chosen.clear();
+  user=null;current=null;loaded=false;render();
   if(value&&(!isStudentEmail(value.email)||!value.emailVerified)){message='Përdorni një llogari të verifikuar @student.uni-pr.edu.';loaded=true;render();return;}
   user=value;
-  try{if(user){const uid=user.uid;const result=await api.read(uid);if(user?.uid!==uid)return;current=result;for(const entry of subscriptionSelections(current))chosen.add(entry.key);message=current?.active?'Abonimi është aktiv. Do të merrni email për ndryshimet e përzgjedhura.':'Zgjidhni oraret ose aktivitetet për njoftime.';}else message='Hyni me emailin tuaj studentor për t’u abonuar.';loaded=true;}
-  catch{message='Njoftimet nuk u ngarkuan. Mbyllni dhe rihapni këtë pjesë për të provuar përsëri.';}
+  try{if(user){const result=await api.read(user.uid);if(generation!==accountGeneration)return;current=result;
+   for(const entry of subscriptionSelections(current)){
+    // Server selections may include stable class IDs absent from a local draft.
+    for(const key of chosen){const item=JSON.parse(key);if(item.kind===entry.item.kind&&item.name===entry.item.name)chosen.delete(key);}
+    chosen.add(entry.key);
+   }
+   message=current?.active?'Abonimi është aktiv. Do të merrni email për ndryshimet e përzgjedhura.':'Zgjidhni oraret ose aktivitetet për njoftime.';
+  }else message='Zgjidhni oraret ose aktivitetet, pastaj hyni me emailin studentor për të ruajtur abonimin.';loaded=true;}
+  catch{if(generation===accountGeneration)message='Njoftimet nuk u ngarkuan. Mbyllni dhe rihapni këtë pjesë për të provuar përsëri.';}
   finally{render();}
  }
  root.addEventListener('toggle',async()=>{
   if(!root.open)return;
-  if(api){await accountChanged(api.currentUser());return;}
-  await task(async()=>{api=await connect();api.watch(accountChanged);});
+  if(api){if(!loaded)await accountChanged(api.currentUser());return;}
+  if(connecting)return;
+  connecting=true;
+  try{api=await connect();api.watch(accountChanged);}
+  catch{message='Njoftimet nuk u ngarkuan. Mbyllni dhe rihapni këtë pjesë për të provuar përsëri.';}
+  finally{connecting=false;render();}
  });
  $('studentEmailLogin').onclick=()=>task(async()=>{message='';await api.login();});
  $('studentEmailLogout').onclick=()=>task(async()=>{await api.logout();});
