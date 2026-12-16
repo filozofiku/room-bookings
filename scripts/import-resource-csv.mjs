@@ -43,6 +43,14 @@ function prepare(snapshots) {
   compare('weeklyResources',new Map(parsed.weekly.map((d,i)=>[String(i),d])));
   compare('weeklyRooms',parsed.weeklyRooms,true);
   compare('regularClasses',parsed.regularClasses,true);
+  // Keep every official timetable edit, including removals, in the same commit.
+  const oldClasses=map(data.regularClasses);
+  for(const id of new Set([...oldClasses.keys(),...parsed.regularClasses.keys()])){
+    const before=oldClasses.get(id)||null,after=parsed.regularClasses.get(id)||null;
+    if(!isDeepStrictEqual(before,after))set(`scheduleChangeEvents/${importId}__${id}`,{
+      source:'timetable',entityId:id,before,after,action:'updated',occurredAt:admin.firestore.Timestamp.now(),status:'pending'
+    });
+  }
   compare('calendarDays',calendar);
   const existingRooms=map(data.rooms);
   compare('rooms',new Map(Object.entries(parsed.catalog.rooms).map(([id,name])=>[id,{...existingRooms.get(id),name}])));
@@ -57,6 +65,9 @@ function prepare(snapshots) {
     const {ownerUid,studentEmails,...published}=update.after;
     set(`reservations/${update.id}`,update.after);
     set(`publicBookings/${update.id}`,published);
+    const {ownerUid:previousOwner,studentEmails:previousEmails,...previousPublic}=update.before;
+    set(`scheduleChangeEvents/${importId}__${update.id}`,{source:'reservation',entityId:update.id,
+      before:previousPublic,after:published,action:'edited',occurredAt:update.after.updatedAt,status:'pending'});
     set(`activityEvents/${importId}__${update.id}__import`,{
       kind:'adjusted',entityId:update.id,ownerUid:update.before.ownerUid,actorUid:'timetable-import',
       occurredAt:update.after.updatedAt,activityDate:update.before.date,title:update.before.title,

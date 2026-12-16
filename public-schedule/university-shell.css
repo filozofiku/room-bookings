@@ -126,6 +126,38 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 #staff-access-status{color:var(--ink-soft)}
 #staff-access-identity{font-size:13px;overflow-wrap:anywhere}
 .staff-access-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.student-search-results li{display:flex;align-items:stretch;gap:10px;margin:8px 0}
+.personal-setup{padding:30px;margin-bottom:24px;border:1px solid #e4c9cb;border-radius:18px;background:linear-gradient(125deg,#fff,#fcf1f1)}
+.personal-setup h2{font-size:28px;line-height:1.2;letter-spacing:-.025em;margin:10px 0 12px;color:var(--ink)}
+.personal-step{margin:0;font-size:12px;font-weight:700;color:var(--accent)}
+.personal-intro{max-width:760px;margin:0 0 24px;color:var(--ink-soft);font-size:15px}
+.personal-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.personal-choices button{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid #e4d7d8;border-radius:12px;background:white;color:var(--ink);padding:20px 16px;min-height:168px;font:inherit;gap:8px}
+.personal-choices button strong{font-size:15px}.personal-choices button>span:last-child{font-size:12px;color:var(--muted);line-height:1.5}
+.personal-choice-symbol{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--tint);color:var(--accent);margin-bottom:4px}.personal-choice-symbol svg{width:24px;height:24px}
+.personal-choices button:hover,.personal-choices button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.personal-individual{margin:18px 0 0;padding:8px 0;background:transparent;border:0;color:var(--accent);font:inherit;font-size:13px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.personal-individual[aria-pressed=true]{font-weight:700}.personal-second-step{margin-top:18px;padding-top:18px;border-top:1px solid #e8d6d8}
+.personal-empty{text-align:center;border:1px dashed #cdd0d9;border-radius:16px;padding:36px 24px;background:#fafafd;margin:24px 0}
+.personal-empty>span{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#eef0f5;color:var(--ink-soft);font-size:28px;margin:0 auto 14px}
+.personal-empty>span svg{width:24px;height:24px}
+.personal-empty h2{font-size:20px;margin:0 0 8px}.personal-empty p{max-width:520px;margin:0 auto;color:var(--muted);font-size:14px}
+.personal-calendar #scheduleSearchPanel{border-left:4px solid var(--accent)}
+#personalReservationWeek{max-width:270px;margin:16px 0 20px}
+@media(max-width:1100px){.personal-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.personal-setup{padding:22px 18px}.personal-setup h2{font-size:24px}.personal-intro{font-size:14px}.personal-choices{gap:10px}.personal-choices button{padding:15px 12px;min-height:165px}.personal-choices button strong{font-size:14px}.personal-choices button>span:last-child{font-size:12px}}
+.student-search-results li>button:first-child{flex:1;min-width:0;margin:0}
+.student-search-results li>.search-add{width:auto;flex:0 0 170px;margin:0;text-align:center;align-self:center;background:var(--tint);color:var(--accent);font-weight:600}
+.student-search-results li>.search-add:disabled{background:#f5f5f8;color:var(--muted);cursor:default}
+@media(max-width:600px){.student-search-results li{flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}.student-search-results li>button:first-child,.student-search-results li>.search-add{flex-basis:100%;width:100%}.student-search-results li>.search-add{min-height:44px}}
 .staff-public-note{padding-top:20px;border-top:1px solid var(--line);color:var(--ink-soft)}
 @media(min-width:801px){.sidebar-collapsed .rail-staff-heading,.sidebar-collapsed .rail-staff-note,.sidebar-collapsed .rail-account{display:none}.sidebar-collapsed [data-staff-entry],.sidebar-collapsed [data-staff-only]:first-of-type{border-top-color:var(--line)}}
 @media(max-width:800px){a[data-staff-entry]{grid-column:1/-1}.rail-staff-heading,.rail-staff-note,.rail-account{grid-column:1/-1}.rail-staff-heading{margin-top:4px;padding-top:12px}.rail-account{display:flex;align-items:center;justify-content:space-between;gap:12px}.rail-account [data-staff-identity]{margin:0}.rail-staff-note{margin-bottom:4px}#staff-access h2{font-size:21px}}
+
+.student-email-subscriptions summary{cursor:pointer;font-weight:700}
+.student-email-subscriptions fieldset{border:0;padding:12px 0;margin:0;display:grid;gap:12px;min-width:0}
+.student-email-subscriptions fieldset label{display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
+.student-email-subscriptions input[type=checkbox]{width:18px;min-width:18px;height:18px;margin:2px 0}
+.student-email-subscriptions .tool-btn{margin:4px 4px 4px 0;white-space:normal}
+.student-email-subscriptions p{overflow-wrap:anywhere}
+.student-email-subscriptions label small{display:block;font-weight:400}

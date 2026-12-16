@@ -41,7 +41,7 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   if(recipients.length || (before.studentEmails??students.data()?.recipients??[]).length)tx.set(doc(db,'studentChangeNotifications',`${id}__edit__${booking.revision}`),{reservationId:id,booking,before,recipients,kind:'students',eventAction:'modified',status:recipients.length?'pending':'skipped',createdAt:serverTimestamp()});
   tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
   notifyTeacherModification(tx,db,id,before,booking,user);
-  recordActivity(tx,db,'edited',id,booking,user);
+  recordActivity(tx,db,'edited',id,booking,user,{before});
   const newKeys=slotKeys(booking);newKeys.forEach(key=>newLocks[key]=id);
   if(before.date!==data.date && oldKeys.length)tx.set(oldRef,{bookings:oldLocks,changedReservationId:id});
   if(newKeys.length || (before.date===data.date && oldKeys.length))tx.set(newRef,{bookings:newLocks,changedReservationId:id});

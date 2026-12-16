@@ -1,5 +1,11 @@
 ## Personal schedules and booking workflows
 
+Students can subscribe to selected schedules and activities under **Orari im →
+Njoftime me email**, using a verified `@student.uni-pr.edu` account. Notifications
+cover cancellations, moves, reservations and timetable changes. See
+[student email subscriptions](docs/student-email-subscriptions.md) for delivery,
+privacy, deployment and validation details.
+
 Visitors can save groups, teachers and rooms under “My schedule”, choose a default,
 and filter Today to their saved groups and teachers. Shared whole-year classes are
 matched through the subgroup’s own timetable. Saved choices and the week/list view

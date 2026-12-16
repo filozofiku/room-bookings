@@ -5,6 +5,7 @@ import config from '../public-schedule/firebase-config.js';
 import {firestoreRest,timestamp} from './firestore-rest.js';
 import {preparePublicWeek,deliverPublicWeek} from './public-event-email.js';
 import {deliverCancellation} from './cancellation-email.js';
+import {processScheduleChanges} from './schedule-change-email.js';
 const mode=process.argv[2] || 'check';
 if(!['check','check-public','send','verify-smtp'].includes(mode))throw Error('Expected check, check-public, send or verify-smtp');
 const refreshToken=process.env.CANCELLATION_FIREBASE_REFRESH_TOKEN;
@@ -54,6 +55,10 @@ try {
   }catch{errors++;}
  }
  console.log(`Processed ${queue.length} notifications; ${errors} need a retry or attention.`);
+ await processScheduleChanges({db,token:randomUUID(),send:async mail=>{
+  const result=await transport.sendMail({...mail,html:emailHtml(mail.text),from:'zzha.filozofik@uni-pr.edu'});
+  if(!result.accepted?.length)throw Error('smtp-not-accepted');
+ }});
  if(publicWork?.week){
   let sent=0,failed=0,deferred=false;
   const deadline=Date.now()+7*60*1000;

@@ -3,6 +3,7 @@ import {emailHtml} from '../../mailer/email-format.js';
 import config from '../../public-schedule/firebase-config.js';
 import {firestoreRest,timestamp} from '../../mailer/firestore-rest.js';
 import {deliverCancellation} from '../../mailer/cancellation-email.js';
+import {processScheduleChanges} from '../../mailer/schedule-change-email.js';
 import {deliverPublicWeek,preparePublicWeek,publicEventWeek} from '../../mailer/public-event-email.js';
 const SENDER='zzha.filozofik@uni-pr.edu';
 const HANDLER='runEmailWorker';
@@ -80,6 +81,7 @@ export async function run(checkOnly=false){
    catch(error){if(['worker-budget','RESOURCE_EXHAUSTED'].includes(error.code))throw error;recordDeliveryError(report,error);}
   }
   if(scanQueues)props.setProperty('LAST_QUEUE_SCAN',String(Date.now()));
+  if(scanQueues&&!exhausted())await processScheduleChanges({db,send,now:Date.now,token:Utilities.getUuid(),exhausted});
   if(week&&!exhausted()){
    const rooms=await references(db,'rooms'),catalog=(await db.doc('resourceCatalog/current').get()).data()||{};
    const recipients=initialPublic?(settings.recipients||[]):[...new Set(retries)].filter(r=>settings.recipients.includes(r));

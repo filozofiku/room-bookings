@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
-import {encode,decode} from '../mailer/firestore-rest.js';import {deliveryId} from '../mailer/public-event-email.js';
+import {encode,decode,timestamp} from '../mailer/firestore-rest.js';import {deliveryId} from '../mailer/public-event-email.js';
 function fixture({quota=100,email='zzha.filozofik@uni-pr.edu',enabled=true,now='2026-11-16T07:00:00Z'}={}){
  const props=new Map([['FIREBASE_REFRESH_TOKEN','secret-test'],['EMAIL_ENABLED',String(enabled)]]),cache=new Map(),sent=[],triggers=[],calls=[],failures=new Map();let version=0,locked=false;
  const booking={ownerUid:'owner',creatorName:'Teacher',date:'2026-11-16',periodIds:['p1'],title:'Panel',roomId:'',groupIds:[],teacherIds:[],isPublic:true,mode:'online',onlineUrl:'https://example.test/event',description:'Përshkrim'};
@@ -36,6 +36,15 @@ function fixture({quota=100,email='zzha.filozofik@uni-pr.edu',enabled=true,now='
  });vm.runInContext(readFileSync('apps-script/Code.gs','utf8'),context);
  return {context,records,sent,props,triggers,booking,calls,failures,setNow:value=>now=value};
 }
+test('Apps Script sends student schedule changes independently of the public digest, once per change',async()=>{
+ const f=fixture(),started=Date.parse('2026-11-16T06:00:00Z');
+ const selected={kind:'activities',name:'booking',title:'Panel',booking:true,id:'event',date:'2026-11-16',source:{kind:'reservations',name:'all'},lesson:{d:0,start:'13:00',end:'13:15',t:'Panel',a:'',r:'',p:'',g:''}};
+ f.records.set('scheduleSubscriptions/student',{email:'ana@student.uni-pr.edu',active:true,createdAt:timestamp(started),updatedAt:timestamp(started),selections:{[JSON.stringify(selected)]:timestamp(started)}});
+ f.records.set('scheduleChangeEvents/change',{source:'reservation',entityId:'event',action:'cancelled',before:f.booking,after:null,occurredAt:timestamp(started+1000),status:'pending'});
+ await f.context.runEmailWorker();assert.equal(f.sent.filter(mail=>mail.to==='ana@student.uni-pr.edu').length,1);
+ assert.equal(f.records.get('scheduleChangeEvents/change').status,'sent');
+ f.props.set('LAST_QUEUE_SCAN','0');await f.context.runEmailWorker();assert.equal(f.sent.filter(mail=>mail.to==='ana@student.uni-pr.edu').length,1);
+});
 test('connection check sends nothing and preserves pending records',async()=>{const f=fixture();const report=await f.context.checkConnection();assert.equal(report.mode,'check');assert.equal(f.sent.length,0);assert.equal(f.records.get('requestNotifications/request').status,'pending');assert(!f.records.has('publicEventWeeks/2026-11-16'));});
 test('request priority, shared receipts, public delivery IDs, and repeat suppression',async()=>{const f=fixture();await f.context.runEmailWorker();assert.equal(f.sent[0].to,'arsim.sinani@uni-pr.edu');assert(f.sent.every(m=>m.htmlBody.includes('<html lang="sq">')));assert(f.sent.every(m=>!m.body.includes('Kërkuesi:')&&!m.body.includes('Rezervuar nga:')));assert.equal(f.sent.length,3);assert.equal(f.records.get('publicEventDeliveries/'+deliveryId('2026-11-16','staff@example.test')).status,'sent');assert.equal(f.records.get('cancellationNotifications/cancel').status,'sent');f.props.set('LAST_PUBLIC_SCAN','0');await f.context.runEmailWorker();assert.equal(f.sent.length,3);});
 test('paused or quota-exhausted workers do not claim notifications',async()=>{for(const options of [{enabled:false},{quota:0}]){const f=fixture(options);await f.context.runEmailWorker();assert.equal(f.sent.length,0);assert.equal(f.records.get('requestNotifications/request').status,'pending');}});
@@ -76,7 +85,8 @@ test('a public batch whose events are cancelled before handoff sends no digest',
 test('24 hours of idle worker ticks stay below the daily allowance and do not resend completed mail',async()=>{
  const f=fixture({now:'2026-11-16T08:00Z'}),start=Date.parse('2026-11-16T08:00Z');
  for(let minute=0;minute<1440;minute++){f.setNow(new Date(start+minute*60000).toISOString());await f.context.runEmailWorker();}
- const usage=JSON.parse(f.props.get('FIRESTORE_BUDGET_V1'));assert(usage.reads<2500,JSON.stringify(usage));assert.equal(f.sent.length,3);
+ const usage=JSON.parse(f.props.get('FIRESTORE_BUDGET_V1'));assert(usage.reads<2800,JSON.stringify(usage));assert.equal(f.sent.length,3);
+ assert(!f.calls.some(url=>url.includes('/scheduleSubscriptions?')),'an empty change queue never loads the student roster'); // one extra bounded queue read per five-minute scan
  assert.equal(f.calls.filter(url=>url.includes('/periods?')).length,1); // one shared cached reference load for all mail types
 });
 

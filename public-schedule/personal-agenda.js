@@ -1,5 +1,6 @@
 import {dayIndex,reservationEvents} from './booking-model.js';
 import {markClassCancellation} from './regular-classes.js';
+import {resolveSelectedClass} from './activity-selections.js';
 
 const clean=value=>String(value||'').normalize('NFC').replace(/\s+/g,' ').trim();
 const people=value=>[...new Set(String(value||'').split(/\s+·\s+/).map(clean).filter(Boolean))].sort();
@@ -28,6 +29,17 @@ export function deduplicateActivities(events){
 export function combinedAgenda(saved,data,{dates,days={},rows=[],ready=false}={}){
  const events=[];
  for(const item of saved){
+  if(item.kind==='activities'){
+   if(item.booking){if(ready)events.push(...reservationEvents(rows.filter(row=>row.id===item.id),null,dates,data.days,data.times,'reservations').map(e=>({...e,savedSources:[item]})));continue;}
+   const lesson=resolveSelectedClass(item,data);if(!lesson)continue;
+   for(const date of dates){
+    const known=Object.hasOwn(days,date),day=days[date];
+    if(day?.fetActive===false||ready&&known&&!day||lesson.d!==dayIndex(data.days,new Date(date+'T12:00:00Z').getUTCDay()))continue;
+    const source=lesson.savedSources?.[0]||item.source;
+    events.push({...markClassCancellation(lesson,day,data.times,source.kind,source.name),date,savedSources:[item]});
+   }
+   continue;
+  }
   const entity=data[item.kind]?.find(e=>e.n===item.name);if(!entity)continue;
   const savedSources=[item];
   for(const date of dates){

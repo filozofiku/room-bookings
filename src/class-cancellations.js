@@ -1,5 +1,6 @@
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {BookingError} from './booking-ui.js';
+import {recordRegularChange} from './schedule-change-events.js';
 
 export function classCancellationReasonError(reason){
   if(typeof reason!=='string'||!reason.trim())return 'Jepni arsyen e anulimit të mësimit.';
@@ -40,6 +41,7 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
     }else{
       delete cancelledClasses[classId];lesson.keys.forEach(key=>released.delete(key));
     }
+    recordRegularChange(tx,db,classId,date,lesson,day.cancelledClasses?.[classId],cancelledClasses[classId]);
     tx.update(dayRef,{cancelledClasses,releasedKeys:[...released].sort(),changedClassId:classId,classChangeBy:by,classChangeAt:serverTimestamp()});
   });
 }

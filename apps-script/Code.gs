@@ -51,20 +51,20 @@ var UniversityMailer = (() => {
       if (data.reads + reads > readLimit || data.writes + writes > writeLimit) throw blocked();
       return data;
     };
-    const wrapped = async (url, options = {}) => {
-      if (!url.startsWith("https://firestore.googleapis.com/")) return request(url, options);
+    const wrapped = async (url2, options = {}) => {
+      if (!url2.startsWith("https://firestore.googleapis.com/")) return request(url2, options);
       const body = options.body ? JSON.parse(options.body) : null;
       let reads = 1, writes = 0, kind = "document";
-      if (url.endsWith(":runQuery")) {
+      if (url2.endsWith(":runQuery")) {
         reads = body?.structuredQuery?.limit;
         if (!Number.isInteger(reads) || reads < 1 || reads > 500) throw Object.assign(Error("Unbounded worker query refused"), { code: "worker-budget" });
         kind = "query";
-      } else if (url.endsWith(":commit")) {
+      } else if (url2.endsWith(":commit")) {
         writes = body?.writes?.length || 0;
         reads = writes * 3;
         kind = "commit";
-      } else if (url.includes("?pageSize=")) {
-        reads = Number(url.match(/[?&]pageSize=(\d+)/)?.[1]);
+      } else if (url2.includes("?pageSize=")) {
+        reads = Number(url2.match(/[?&]pageSize=(\d+)/)?.[1]);
         if (!Number.isInteger(reads) || reads < 1 || reads > 100) throw blocked();
         kind = "list";
       }
@@ -72,7 +72,7 @@ var UniversityMailer = (() => {
       data.reads += reads;
       data.writes += writes;
       put(data);
-      const response = await request(url, options);
+      const response = await request(url2, options);
       const value = await response.json();
       if (response.ok && !value.error && !(Array.isArray(value) && value.some((row) => row.error)) && kind !== "commit") {
         const actual = kind === "query" ? Math.max(1, value.filter((row) => row.document).length) : kind === "list" ? Math.max(1, (value.documents || []).length) : 1;
@@ -95,25 +95,25 @@ var UniversityMailer = (() => {
     if (!match) return date || "";
     return `${Number(match[3])} ${months[Number(match[2]) - 1]} ${match[1]}`;
   }
-  function emailHtml(text, descriptionSections = []) {
+  function emailHtml(text2, descriptionSections = []) {
     const escape = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-    const lineHtml = (line) => escape(line).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" style="color:#a51f25;overflow-wrap:anywhere">${url}</a>`);
+    const lineHtml = (line) => escape(line).replace(/https?:\/\/[^\s<]+/g, (url2) => `<a href="${url2}" style="color:#a51f25;overflow-wrap:anywhere">${url2}</a>`);
     const paragraphs = (value) => value.replace(/\r\n?/g, "\n").split(/\n\s*\n/).filter(Boolean).map((p) => `<p style="margin:0 0 16px;overflow-wrap:anywhere">${p.split("\n").map(lineHtml).join("<br>")}</p>`).join("");
-    text = String(text);
+    text2 = String(text2);
     let descriptionCursor = 0;
     const ranges = descriptionSections.filter((s) => s.text).map((section) => {
-      const marker = section.label + "\n" + section.text, index = text.indexOf(marker, descriptionCursor);
+      const marker = section.label + "\n" + section.text, index = text2.indexOf(marker, descriptionCursor);
       if (index >= 0) descriptionCursor = index + marker.length;
       return { start: index + section.label.length + 1, end: index + marker.length, found: index >= 0 };
     }).filter((r) => r.found).sort((a, b) => a.start - b.start);
     let body = "", cursor = 0;
     for (const range of ranges) {
       if (range.start < cursor) continue;
-      body += `<div style="font:14px/1.6 Arial,sans-serif;color:#666">${paragraphs(text.slice(cursor, range.start))}</div>`;
-      body += `<div data-email-section="description" style="font:18px/1.7 Georgia,serif;color:#242222;border-left:3px solid #a51f25;padding:12px 20px;margin:0 0 24px;background:#faf8f5">${paragraphs(text.slice(range.start, range.end))}</div>`;
+      body += `<div style="font:14px/1.6 Arial,sans-serif;color:#666">${paragraphs(text2.slice(cursor, range.start))}</div>`;
+      body += `<div data-email-section="description" style="font:18px/1.7 Georgia,serif;color:#242222;border-left:3px solid #a51f25;padding:12px 20px;margin:0 0 24px;background:#faf8f5">${paragraphs(text2.slice(range.start, range.end))}</div>`;
       cursor = range.end;
     }
-    body += `<div style="font:14px/1.6 Arial,sans-serif;color:#666">${paragraphs(text.slice(cursor))}</div>`;
+    body += `<div style="font:14px/1.6 Arial,sans-serif;color:#666">${paragraphs(text2.slice(cursor))}</div>`;
     return `<!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:24px;background:#fff"><div style="max-width:720px;margin:0 auto">${body}</div></body></html>`;
   }
 
@@ -360,8 +360,8 @@ var UniversityMailer = (() => {
   function createHash(algorithm) {
     if (algorithm !== "sha256") throw Error("Unsupported digest");
     let value = "";
-    return { update(text) {
-      value += text;
+    return { update(text2) {
+      value += text2;
       return this;
     }, digest(format) {
       if (format !== "hex") throw Error("Unsupported digest format");
@@ -628,6 +628,155 @@ var UniversityMailer = (() => {
     }
   }
 
+  // public-schedule/schedule-preferences.js
+  var kinds = /* @__PURE__ */ new Set(["subgroups", "teachers", "rooms"]);
+  var MAX_SAVED_SCHEDULES = 150;
+  var text = (value) => typeof value === "string" && value.length <= 2500;
+  function validSavedSelection(item) {
+    if (!item || !text(item.name)) return false;
+    if (kinds.has(item.kind)) return item.name.length <= 300;
+    return item.kind === "activities" && text(item.title) && typeof item.booking === "boolean" && item.source && [...kinds, "reservations"].includes(item.source.kind) && text(item.source.name) && item.lesson && Number.isInteger(item.lesson.d) && item.lesson.d >= 0 && item.lesson.d <= 6 && ["start", "end"].every((k) => /^\d{2}:\d{2}$/.test(item.lesson[k])) && ["t", "a", "r", "p", "g"].every((k) => text(item.lesson[k])) && (!item.booking || text(item.id) && /^\d{4}-\d{2}-\d{2}$/.test(item.date));
+  }
+
+  // public-schedule/student-subscription-model.js
+  var isStudentEmail = (email) => typeof email === "string" && /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@student\.uni-pr\.edu$/i.test(email);
+  function subscriptionSelections(subscription) {
+    return Object.entries(subscription?.selections || {}).slice(0, MAX_SAVED_SCHEDULES).flatMap(([key, since]) => {
+      try {
+        const item = JSON.parse(key);
+        return validSavedSelection(item) ? [{ key, item, since }] : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
+  // mailer/schedule-change-email.js
+  var clean = (value) => String(value || "").normalize("NFC").replace(/\s+/g, " ").trim();
+  var split = (value) => clean(value).split(" \xB7 ").filter(Boolean);
+  var millis = (value) => typeof value?.toMillis === "function" ? value.toMillis() : NaN;
+  var names = (ids, map) => ids?.map((id) => map?.[id] || id) || [];
+  function regularView(lesson, date = "") {
+    const info = lesson?.publicInfo;
+    if (!info) return null;
+    return { title: info.subject, tag: info.tag || lesson.tag || "", date, weekday: Number(lesson.weekday) - 1, start: info.start, end: info.end, room: info.room || "", teachers: info.teachers || [], groups: info.groups || [] };
+  }
+  function bookingView(booking, catalog, periods) {
+    if (!booking) return null;
+    const selected = (booking.periodIds || []).map((id) => periods.find((p) => p.id === id)).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
+    return { title: booking.title, tag: booking.lessonType || "", date: booking.date, weekday: ((/* @__PURE__ */ new Date(booking.date + "T12:00:00Z")).getUTCDay() + 6) % 7, start: selected[0]?.start || "", end: selected.at(-1)?.end || "", room: catalog.rooms?.[booking.roomId] || booking.location || "", teachers: names(booking.teacherIds, catalog.teachers), groups: names(booking.groupIds, { ...catalog.groups, ...catalog.groupNames }), description: booking.description || "", onlineUrl: booking.onlineUrl || "" };
+  }
+  function changeViews(event, catalog = {}, periods = []) {
+    if (event.source === "regular") return [regularView(event.lesson, event.date)];
+    if (event.source === "timetable") return [regularView(event.before), regularView(event.after)].filter(Boolean);
+    const values = [event.before, event.after].filter(Boolean), result = values.map((b) => bookingView(b, catalog, periods));
+    for (const b of values) if (b.classMove?.original) result.push(bookingView(b.classMove.original, catalog, periods));
+    return result;
+  }
+  function matchesSelection(item, event, catalog = {}, periods = []) {
+    if (item.kind === "activities" && item.booking) return event.source === "reservation" && item.id === event.entityId;
+    if (item.kind === "activities" && Array.isArray(item.classIds) && item.classIds.length) {
+      return event.source === "reservation" ? [event.before, event.after].some((b) => item.classIds.includes(b?.classMove?.classId)) : item.classIds.includes(event.entityId);
+    }
+    return changeViews(event, catalog, periods).some((view) => {
+      if (item.kind === "teachers") return view.teachers.includes(item.name);
+      if (item.kind === "rooms") return view.room === item.name;
+      if (item.kind === "subgroups") return view.groups.includes(item.name);
+      if (item.kind !== "activities" || item.booking) return false;
+      const lesson = item.lesson;
+      return clean(view.title) === clean(lesson.t) && (!view.tag || clean(view.tag) === clean(lesson.a)) && view.weekday === lesson.d && view.start === lesson.start && view.end === lesson.end && clean(view.room) === clean(lesson.r) && (!lesson.p || split(lesson.p).some((name) => view.teachers.includes(name))) && (item.source.kind !== "subgroups" || view.groups.includes(item.source.name));
+    });
+  }
+  function subscribedToChange(subscription, event, catalog, periods) {
+    if (!subscription?.active || !isStudentEmail(subscription.email)) return false;
+    const at = millis(event.occurredAt), created = millis(subscription.createdAt);
+    return Number.isFinite(at) && Number.isFinite(created) && subscriptionSelections(subscription).some(({ item, since }) => Number.isFinite(millis(since)) && at >= Math.max(created, millis(since)) && matchesSelection(item, event, catalog, periods));
+  }
+  var url = "https://filozofiku.github.io/#orari/im";
+  function scheduleChangeEmail(event, catalog, periods) {
+    const views = changeViews(event, catalog, periods), moved = Boolean(event.after?.classMove) && event.action === "created";
+    const action = moved ? "M\xEBsimi u zhvendos" : { created: "Rezervim i ri", edited: "Rezervimi u ndryshua", cancelled: event.source === "regular" ? "M\xEBsimi u anulua" : "Rezervimi u anulua", restored: "M\xEBsimi u rikthye", updated: "Orari u ndryshua" }[event.action] || "Ndryshim n\xEB orar";
+    const lines = [action, ""];
+    const describe = (view) => [view.title, view.date || ["E h\xEBn\xEB", "E mart\xEB", "E m\xEBrkur\xEB", "E enjte", "E premte", "E shtun\xEB", "E diel"][view.weekday], view.start + "\u2013" + view.end, view.room, view.teachers.join(" \xB7 "), view.groups.join(" \xB7 "), view.onlineUrl, view.description].filter(Boolean).join("\n");
+    if (event.source === "timetable") {
+      const before = regularView(event.before), after = regularView(event.after);
+      if (before) lines.push("M\xEB par\xEB:", describe(before), "");
+      if (after) lines.push("Tani:", describe(after), "");
+      if (!after) lines.push("Ky aktivitet u hoq nga orari.", "");
+    } else if (event.source === "reservation" && event.before && event.after) {
+      if (views[0]) lines.push("M\xEB par\xEB:", describe(views[0]), "");
+      if (views[1]) lines.push("Tani:", describe(views[1]), "");
+    } else if (moved) {
+      lines.push("M\xEB par\xEB:", describe(views.at(-1)), "", "Tani:", describe(views[0]), "");
+    } else if (views[0]) lines.push(describe(views[0]), "");
+    const reason = event.after?.reason || event.before?.reason || event.after?.classMove?.reason;
+    if (reason) lines.push("Arsyeja: " + reason, "");
+    lines.push("Shihni orarin dhe menaxhoni ose ndaloni abonimin te \u201CNjoftime me email\u201D n\xEB \u201COrari im\u201D:", url);
+    return { subject: action + ": " + (views.at(-1)?.title || ""), text: lines.join("\n") };
+  }
+  async function deliver(eventId, event, uid, { db, catalog, periods, send, now, token }) {
+    const ref = db.doc(`scheduleChangeEvents/${eventId}/deliveries/${uid}`);
+    const work = await db.runTransaction(async (tx) => {
+      const previous = (await tx.get(ref)).data() || {};
+      if (["sent", "skipped"].includes(previous.status)) return null;
+      if (previous.status === "sending" && millis(previous.leaseUntil) > now()) throw Error("delivery-in-progress");
+      const patch = { status: "sending", leaseToken: token, leaseUntil: timestamp(now() + 3e5), attempts: (previous.attempts || 0) + 1 };
+      tx.update(ref, patch);
+      return patch;
+    });
+    if (!work) return;
+    const finish = (patch) => db.runTransaction(async (tx) => {
+      if ((await tx.get(ref)).data()?.leaseToken !== token) throw Error("delivery-lease-lost");
+      tx.update(ref, patch);
+    });
+    try {
+      const current = (await db.doc("scheduleSubscriptions/" + uid).get()).data();
+      if (!subscribedToChange(current, event, catalog, periods)) {
+        await finish({ status: "skipped" });
+        return;
+      }
+      const id = createHash("sha256").update(eventId + "\n" + uid).digest("hex");
+      await send({ to: current.email, ...scheduleChangeEmail(event, catalog, periods), messageId: `<schedule-${id}@filozofiku.github.io>` });
+      await finish({ status: "sent", sentAt: timestamp(now()) });
+    } catch (error) {
+      if (error.code === "RESOURCE_EXHAUSTED") throw error;
+      await finish({ status: "retrying", lastAttemptAt: timestamp(now()) });
+      throw error;
+    }
+  }
+  async function processScheduleChanges({ db, send, now = Date.now, token, exhausted = () => false }) {
+    const events = await db.pending("scheduleChangeEvents");
+    if (!events.length) return;
+    const subscriptions = (await db.collection("scheduleSubscriptions").get()).docs;
+    const [catalogSnap, periodSnap] = await Promise.all([db.doc("resourceCatalog/current").get(), db.collection("periods").get()]);
+    const catalog = catalogSnap.data() || {}, periods = periodSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const changes = await Promise.all(events.map(async (ref) => ({ ref, event: (await ref.get()).data() })));
+    changes.sort((a, b) => millis(a.event?.occurredAt) - millis(b.event?.occurredAt));
+    let errors = 0;
+    for (const { ref, event } of changes) {
+      if (exhausted()) return;
+      if (!event || event.status === "sent") continue;
+      let failed = false;
+      for (const subscription of subscriptions) {
+        if (exhausted()) return;
+        if (subscribedToChange(subscription.data(), event, catalog, periods)) {
+          try {
+            await deliver(ref.id, event, subscription.id, { db, catalog, periods, send, now, token });
+          } catch (error) {
+            if (["worker-budget", "RESOURCE_EXHAUSTED"].includes(error.code)) throw error;
+            failed = true;
+            errors++;
+          }
+        }
+      }
+      if (!failed) await db.runTransaction(async (tx) => {
+        const current = (await tx.get(ref)).data();
+        if (current?.status !== "sent") tx.update(ref, { status: "sent", processedAt: timestamp(now()) });
+      });
+    }
+    if (errors) throw Error("schedule-change-delivery-retry");
+  }
+
   // public/calendar-config.json
   var calendar_config_default = {
     endpoint: "https://script.google.com/macros/s/AKfycbx2d6yTzR392tPNDNblybI1sxTPOC4t1BvKnlf1QxqZWMPXy8EhaoZGJd0fj8zpjRe0TA/exec",
@@ -807,8 +956,8 @@ ${recipient}`).digest("hex");
   function account() {
     if (Session.getEffectiveUser().getEmail().toLowerCase() !== SENDER) throw Error("Open this project and run it as " + SENDER);
   }
-  function http(url, options = {}) {
-    const response = UrlFetchApp.fetch(url, { method: options.method || "GET", headers: options.headers || {}, ...options.body ? { payload: options.body } : {}, muteHttpExceptions: true, followRedirects: false });
+  function http(url2, options = {}) {
+    const response = UrlFetchApp.fetch(url2, { method: options.method || "GET", headers: options.headers || {}, ...options.body ? { payload: options.body } : {}, muteHttpExceptions: true, followRedirects: false });
     return { ok: response.getResponseCode() >= 200 && response.getResponseCode() < 300, json: () => JSON.parse(response.getContentText()) };
   }
   async function database(request = http) {
@@ -911,6 +1060,7 @@ ${recipient}`).digest("hex");
         }
       }
       if (scanQueues) props.setProperty("LAST_QUEUE_SCAN", String(Date.now()));
+      if (scanQueues && !exhausted()) await processScheduleChanges({ db, send, now: Date.now, token: Utilities.getUuid(), exhausted });
       if (week && !exhausted()) {
         const rooms = await references(db, "rooms"), catalog = (await db.doc("resourceCatalog/current").get()).data() || {};
         const recipients = initialPublic ? settings.recipients || [] : [...new Set(retries)].filter((r) => settings.recipients.includes(r));

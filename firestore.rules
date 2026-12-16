@@ -11,6 +11,56 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'cancellation-mail-worker' &&
         request.auth.token.get('cancellationMailWorker',false) == true;
     }
+    function studentAccount(uid) {
+      return request.auth != null && request.auth.uid == uid &&
+        request.auth.token.get('email_verified',false) == true &&
+        request.auth.token.get('email','').lower().matches('^[a-z0-9!#$%&\x27*+/=?^_`{|}~-]+([.][a-z0-9!#$%&\x27*+/=?^_`{|}~-]+)*@student[.]uni-pr[.]edu$');
+    }
+    match /scheduleSubscriptions/{uid} {
+      allow get: if studentAccount(uid) || mailWorker();
+      allow list: if mailWorker();
+      function validSubscription() {
+        let d=request.resource.data;
+        return d.keys().hasOnly(['email','active','selections','createdAt','updatedAt']) &&
+          d.email == request.auth.token.email.lower() && d.active is bool &&
+          d.selections is map && d.selections.size() <= 150 &&
+          d.updatedAt == request.time;
+      }
+      allow create: if studentAccount(uid) && validSubscription() && request.resource.data.createdAt == request.time;
+      allow update: if studentAccount(uid) && validSubscription() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if studentAccount(uid);
+    }
+    // Private, immutable change snapshots. Only delivery state is mutable.
+    match /scheduleChangeEvents/{id} {
+      function reservationChange(d) {
+        let path=/databases/$(database)/documents/publicBookings/$(d.entityId);
+        return d.keys().hasOnly(['source','entityId','action','before','after','occurredAt','status']) &&
+          (d.action == 'created' ? (!exists(path) && d.before == null && d.after == getAfter(path).data && d.after.createdAt == request.time) :
+           d.action == 'edited' ? (d.before == get(path).data && d.after == getAfter(path).data && d.after.updatedAt == request.time && d.after.revision == d.before.get('revision',0)+1) :
+           d.action == 'cancelled' && d.before == get(path).data && d.after == null && !existsAfter(path));
+      }
+      function regularChange(d) {
+        let path=/databases/$(database)/documents/calendarDays/$(d.date);
+        let before=get(path).data.get('cancelledClasses',{}).get(d.entityId,null);
+        let after=getAfter(path).data.get('cancelledClasses',{}).get(d.entityId,null);
+        return d.keys().hasOnly(['source','entityId','date','lesson','action','before','after','occurredAt','status']) &&
+          d.lesson == get(/databases/$(database)/documents/regularClasses/$(d.entityId)).data &&
+          getAfter(path).data.classChangeAt == request.time && getAfter(path).data.changedClassId == d.entityId &&
+          d.before == before && d.after == after && before != after &&
+          d.action == (after == null ? 'restored' : 'cancelled');
+      }
+      allow read: if mailWorker();
+      allow create: if approved() && request.resource.data.status == 'pending' && request.resource.data.occurredAt == request.time &&
+        request.resource.data.entityId is string && (request.resource.data.source == 'reservation' ? reservationChange(request.resource.data) :
+          request.resource.data.source == 'regular' && regularChange(request.resource.data));
+      allow update: if mailWorker() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','processedAt']) &&
+        request.resource.data.status == 'sent';
+      allow delete: if false;
+      match /deliveries/{uid} {
+        allow read,create,update: if mailWorker();
+        allow delete: if false;
+      }
+    }
     function approved() {
       return request.auth != null &&
         get(userPath()).data.active == true &&
