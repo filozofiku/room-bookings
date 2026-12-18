@@ -78,7 +78,8 @@ test('class identities survive moves and title changes, without merging distinct
 });
 test('all published classes retain their FET IDs and match the HTML used by the site',()=>{
  const catalog=JSON.parse(readFileSync(new URL('../public-schedule/calendar-classes.json',import.meta.url)));
- assert.equal(catalog.classes.length,380);assert.equal(new Set(catalog.classes.map(e=>e.id)).size,380);assert(catalog.classes.every(e=>/^class-\d+$/.test(e.id)&&e.key===classKey(e)));
+ assert(catalog.classes.length>0);assert.equal(new Set(catalog.classes.map(e=>e.id)).size,catalog.classes.length);assert(catalog.classes.every(e=>/^class-(?:\d+|[a-f0-9]{24})$/.test(e.id)&&e.key===classKey(e)));
+ assert.equal(catalog.resourceVersion,1);assert(catalog.classes.every(e=>Array.isArray(e.teacherIds)&&e.teacherIds.length&&Array.isArray(e.groupIds)&&typeof e.roomId==='string'));
 });
 
 test('public source cache expires, manual reads refresh immediately and source failures are never cached',()=>{

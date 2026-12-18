@@ -1,6 +1,10 @@
 import {eventFor,createEventReader} from '../calendar-service/worker.js';
 import {selection,selectionKey,synchronize} from './core.js';
 import {connectionPage} from './page.js';
+import {decodeCalendarProfile} from '../public-schedule/personal-calendar-model.js';
+import {readPersonalSources,personalEvents} from '../calendar-service/personal.js';
+import {PERSONAL_PROFILE,personalStatus,synchronizePersonal,setPersonalProfile} from './personal.js';
+import {personalConnectionPage} from './personal-page.js';
 const PREFIX='activity:',CALENDAR='facultyCalendarId',HANDLER='syncFacultyCalendar';
 const props=()=>PropertiesService.getUserProperties();
 const digest=text=>Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(b=>(b+256)%256).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -48,28 +52,54 @@ export function connect(value){return locked(()=>{
  props().setProperty('lastSync',new Date().toISOString());props().deleteProperty('lastError');props().deleteProperty('lastFailure');props().deleteProperty('lastFailureStatus');return {...status(),action:'connected'};
 });}
 export function sync(interactive=false){return locked(()=>{
- if(!props().getProperty(CALENDAR))return status();
+ if(!props().getProperty(CALENDAR)){
+  if(props().getProperty(PERSONAL_PROFILE))try{synchronizePersonal({props:props(),api,digest,interactive});}catch(error){if(error.status===401)removeTrigger();throw error;}
+  if(!props().getProperty(PERSONAL_PROFILE)&&!items().length)removeTrigger();return status();
+ }
  if(interactive)showCalendar(props().getProperty(CALENDAR));
  const readEvent=createEventReader({fresh:interactive});
  const list=items();let failures=0;const start=Date.now();
  // Start at a rotating cursor so a slow source never starves later selections.
  const cursor=Number(props().getProperty('cursor')||0)%Math.max(1,list.length);let count=0;
- for(;count<list.length&&Date.now()-start<240000;count++){
+ for(;count<list.length&&Date.now()-start<(props().getProperty(PERSONAL_PROFILE)?120000:240000);count++){
   try{const item=list[(cursor+count)%list.length];syncItem(item,readEvent({[item.kind]:item.id}));}
   catch(error){failures++;props().setProperty('lastFailure',error.message||'Calendar synchronization failed.');props().setProperty('lastFailureStatus',String(error.status||''));if(error.status===401){removeTrigger();break;}}
  }
  props().setProperty('cursor',String((cursor+count)%Math.max(1,list.length)));
  if(failures||count<list.length)props().setProperty('lastError','Some activities could not be refreshed. They will be retried on the next check.');else{props().deleteProperty('lastError');props().deleteProperty('lastFailure');props().deleteProperty('lastFailureStatus');}
- props().setProperty('lastSync',new Date().toISOString());if(!items().length)removeTrigger();return status();
+ props().setProperty('lastSync',new Date().toISOString());
+ if(props().getProperty(PERSONAL_PROFILE))try{synchronizePersonal({props:props(),api,digest,interactive,deadline:start+270000});}catch(error){if(error.status===401)removeTrigger();throw error;}
+ if(!items().length&&!props().getProperty(PERSONAL_PROFILE))removeTrigger();return status();
 });}
 export function remove(value){return locked(()=>{
  const selected=selection(value),found=items().find(e=>selectionKey(e)===selectionKey(selected));
- if(found){syncItem(found,{cancelled:true});if(!items().length)removeTrigger();}return {...status(),action:'removed'};
+ if(found){syncItem(found,{cancelled:true});if(!items().length&&!props().getProperty(PERSONAL_PROFILE))removeTrigger();}return {...status(),action:'removed'};
 });}
-export function stop(){return locked(()=>{removeTrigger();for(const item of items())props().deleteProperty(PREFIX+selectionKey(item));return {...status(),action:'stopped'};});}
+export function stop(){return locked(()=>{removeTrigger();for(const item of items())props().deleteProperty(PREFIX+selectionKey(item));props().deleteProperty(PERSONAL_PROFILE);return {...status(),action:'stopped'};});}
+export function personalCalendarStatus(token=null){
+ const result={...personalStatus({props:props(),api}),automatic:!!props().getProperty(PERSONAL_PROFILE)&&ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===HANDLER)};
+ if(token){const profile=decodeCalendarProfile(token),source=profile.selections.length?readPersonalSources():null;result.requested=profile.selections.map(item=>item.kind==='class'?source.classes.find(c=>c.id===item.id)?.title||item.id:item.kind==='booking'?source.bookings.find(b=>b.id===item.id)?.title||item.id:(item.kind==='teacher'?source.resources?.teachers||source.catalog.teachers:item.kind==='room'?source.resources?.rooms||source.catalog.rooms:source.resources?.groupNames||source.catalog.groupNames)?.[item.id]||item.id);}
+ return result;
+}
+export function connectPersonalCalendar(token){return locked(()=>{
+ const profile=decodeCalendarProfile(token),source=profile.selections.length?readPersonalSources({fresh:true}):null;
+ personalEvents(profile,source); // Validate the complete source before replacing a working connection.
+ setPersonalProfile(profile,{props:props()});ensureTrigger();
+ try{synchronizePersonal({props:props(),api,digest,interactive:true,sourceReader:()=>source});}catch(error){if(error.status===401)removeTrigger();throw error;}
+ if(!props().getProperty(PERSONAL_PROFILE)&&!items().length)removeTrigger();return {...personalCalendarStatus(token),action:profile.selections.length?'connected':'cleared'};
+});}
+export function checkPersonalCalendar(){return locked(()=>{
+ try{synchronizePersonal({props:props(),api,digest,interactive:true});}catch(error){if(error.status===401)removeTrigger();throw error;}
+ if(!props().getProperty(PERSONAL_PROFILE)&&!items().length)removeTrigger();return personalCalendarStatus();
+});}
+export function stopPersonalCalendar(){return locked(()=>{props().deleteProperty(PERSONAL_PROFILE);props().setProperty('personalPending','false');if(!items().length)removeTrigger();return {...personalCalendarStatus(),action:'stopped'};});}
 // Explicit user action only; retain the calendar and selections for reconnection.
 export function reauthorize(){return locked(()=>{removeTrigger();ScriptApp.invalidateAuth();return {authorizationReset:true};});}
 export function page(request){
+ if(request?.parameter?.schedule||request?.parameter?.calendar==='personal'){
+  const token=request.parameter.schedule||null;if(token)decodeCalendarProfile(token);
+  return HtmlService.createHtmlOutput(personalConnectionPage(token,request.parameter.lang==='en'?'en':'sq')).setTitle('Fakulteti Filozofik · Orari im');
+ }
  let selected=null;try{const p=request?.parameter||{};if(p.booking||p.class)selected=selection({kind:p.booking?'booking':'class',id:p.booking||p.class});}catch{throw Error('Invalid activity link.');}
  return HtmlService.createHtmlOutput(connectionPage(selected,request?.parameter?.lang==='en'?'en':'sq')).setTitle('Fakulteti Filozofik · Google Calendar');
 }

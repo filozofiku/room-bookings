@@ -4,6 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#99080d">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Orari im">
   <meta name="description" content="Orari mësimor i Fakultetit Filozofik, Universiteti i Prishtinës. Kërko sipas grupit të studentëve, mësimdhënësit ose sallës dhe gjej sallat e lira.">
   <title>Kalendari akademik | Universiteti i Prishtinës</title>
   <link rel="stylesheet" href="./date-picker.css">
@@ -196,8 +201,23 @@
       <button type="button" class="personal-individual" data-personal-kind="course" aria-pressed="false">Ose zgjidhni një aktivitet mësimor të veçantë →</button>
       <p class="personal-step personal-second-step">2 · Shtoni përzgjedhjet dhe shihni aktivitetet tuaja</p>
     </section>
+    <details id="installApp" class="card filters install-app"><summary>Instaloni aplikacionin</summary><p>Hapni “Orari im” nga ekrani bazë i telefonit. Përzgjedhjet ruhen në këtë pajisje; orari aktual kërkon lidhje me internetin.</p><button type="button" class="tool-btn" hidden>Instaloni aplikacionin</button><p role="status" aria-live="polite"></p></details>
     <section id="scheduleSearchPanel" class="card filters student-search" aria-labelledby="studentSearchHeading"><h2 id="studentSearchHeading" class="section-heading">Kërkoni në të gjitha oraret</h2><div id="personalReservationWeek" hidden><label for="personalReservationDate">Java e rezervimeve</label><input type="date" id="personalReservationDate"></div><form id="scheduleSearchForm" role="search"><label id="scheduleSearchLabel" for="scheduleSearch">Lënda, mësimdhënësi, grupi ose salla</label><input id="scheduleSearch" type="search" autocomplete="off" placeholder="P.sh. Psikologji edukimi, emri ose 127" aria-controls="scheduleSearchResults" aria-describedby="scheduleSearchStatus"><p id="scheduleSearchStatus" class="student-search-status" role="status" aria-live="polite"></p><ul id="scheduleSearchResults" class="student-search-results" hidden></ul></form></section>
     <section id="personalSchedules" class="card filters" aria-labelledby="savedHeading" hidden><h2 id="savedHeading" class="section-heading">Përzgjedhjet tuaja</h2><p class="subheading">Aktivitetet e përzgjedhjeve tuaja shfaqen së bashku më poshtë. Mund të shtoni edhe aktivitete që mbivendosen. Zgjedhjet ruhen në këtë pajisje.</p><button id="showPersonalAgenda" class="tool-btn saved-agenda-action" type="button">Shihni javën e përbashkët</button><div id="savedSchedules" class="saved-schedules"></div><p id="savedFeedback" role="status"></p></section>
+    <details id="personalCalendarConnection" class="card filters personal-calendar-connection" hidden>
+      <summary>Kalendar dhe widget</summary>
+      <p>Lidhni të gjithë “Orarin im” me Google Calendar. Për grupet, mësimdhënësit dhe sallat përfshihen automatikisht edhe aktivitetet dhe rezervimet e reja që përputhen.</p>
+      <p>Pasi të ndryshoni përzgjedhjet, përgatitni lidhjen përsëri dhe konfirmojeni në Google Calendar. Përditësohet i njëjti kalendar i veçantë në llogarinë tuaj.</p>
+      <button type="button" class="tool-btn" id="preparePersonalCalendar">Përgatitni kalendarin tim</button>
+      <p id="personalCalendarStatus" role="status" aria-live="polite"></p>
+      <a id="personalGoogleCalendar" class="tool-btn" target="_blank" rel="noopener noreferrer" hidden>Lidhni / përditësoni në Google Calendar ↗</a>
+      <a id="personalAppleCalendar" class="tool-btn" hidden>Abonohuni në Apple Calendar</a>
+      <label for="personalCalendarAddress">Adresa e abonimit në kalendar</label><input id="personalCalendarAddress" type="url" readonly hidden>
+      <button id="copyPersonalCalendar" class="tool-btn" type="button" hidden>Kopjoni adresën e kalendarit</button>
+      <p>Abonimi përmes URL-së rifreskohet sipas aplikacionit të kalendarit. Kur ndryshoni përzgjedhjet, zëvendësojeni URL-në e vjetër me lidhjen e re. Skedarët .ics të importuar më parë janë kopje të veçanta.</p>
+      <p>Për widget, instaloni Google Calendar në Android ose iPhone, aktivizoni kalendarin “Fakulteti Filozofik · Orari im” dhe shtoni widget-in Calendar në ekranin bazë. Widget-i vjen nga aplikacioni i kalendarit.</p>
+      <a id="managePersonalCalendar" target="_blank" rel="noopener noreferrer" hidden>Menaxhoni lidhjen e kalendarit ↗</a>
+    </details>
     <details id="studentEmailSubscriptions" class="card filters student-email-subscriptions" hidden>
       <summary>Njoftime me email</summary>
       <p>Abonohuni në një ose më shumë përzgjedhje. Do të merrni email për anulime, zhvendosje, ndryshime dhe rezervime të reja, edhe kur nuk e keni hapur faqen.</p>
@@ -306,6 +326,7 @@
     <dl class="detail-dl" id="modalDetails"></dl><button type="button" id="saveActivity" class="tool-btn" hidden>Shtoni në orarin tim</button><div id="modalCalendar"></div>
   </div>
 </dialog>
+<script type="module" src="./install-support.js"></script>
 <!-- Timetables are loaded directly from three files in the same folder. -->
 <script type="module">
   // Access detection is independent of loading the public timetable.
@@ -322,6 +343,7 @@
   import {readSavedSchedules,saveSchedules,preferredView,rememberView,isSavedActivity,MAX_SAVED_SCHEDULES} from './schedule-preferences.js';
   import {activitySelection,sameSelection} from './activity-selections.js';
   import {activityKey,combinedAgenda,deduplicateActivities} from './personal-agenda.js';
+  import {createPersonalCalendar} from './personal-calendar.js';
   import {createStudentSubscriptions} from './student-subscriptions.js';
   import {createStudentExperience} from './student-experience.js';
   import {calendarActions} from "./calendar-export.js";
@@ -700,6 +722,8 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     const personal=state.page==='personal',empty=personal&&!savedSchedules.length;
     $('schedulesPanel').classList.toggle('personal-calendar',personal);
     $('heroStatistics').hidden=personal;$('heroDescription').textContent=t(personal?'Zgjidhni çfarë dëshironi të ndiqni dhe ndërtoni orarin tuaj personal.':'Gjej orarin e grupit të studentëve, mësimdhënësit ose sallës. Kontrollo cilat salla janë të lira gjatë kohës që të nevojitet.');
+    $('personalCalendarConnection').hidden=!personal;personalCalendar.render();
+    $('installApp').hidden=!personal;
     $('studentEmailSubscriptions').hidden=!personal;
     studentSubscriptions.render();
     $('personalSchedules').hidden=!personal||empty;$('scheduleChanges').hidden=!personal||empty;
@@ -941,6 +965,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     const key=linkedActivity;linkedActivity=null;const event=allActivities().find(e=>activityKey(e)===key);
     if(event)openActivity(event);else{savedFeedbackKey='Aktiviteti nuk gjendet në javën e zgjedhur ose është ndryshuar. U hap orari përkatës.';$('savedFeedback').textContent=t(savedFeedbackKey);}
   }
+  const personalCalendar=createPersonalCalendar({root:$('personalCalendarConnection'),context:()=>({saved:savedSchedules,data}),t});
   const studentSubscriptions=createStudentSubscriptions({root:$('studentEmailSubscriptions'),context:()=>({saved:savedSchedules}),t,label:selectionName});
   const experience=createStudentExperience({context:()=>({data,saved:savedSchedules,publicState,dates:datesInView(),personal:state.page==='personal'}),addSelection,isSelected,t,label,dateLabel:displayDate,timeLabel:hours,language:getLanguage,openResource,openActivity,openHistorical,activityHref});
   $('showPersonalAgenda').onclick=()=>{switchPage('personal');setCategory('mine');$('selectedTitle').scrollIntoView({block:'nearest'});};

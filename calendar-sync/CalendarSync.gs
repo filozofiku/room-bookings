@@ -21,12 +21,16 @@ var FacultyCalendarSync = (() => {
   // calendar-sync/worker.js
   var worker_exports = {};
   __export(worker_exports, {
+    checkPersonalCalendar: () => checkPersonalCalendar,
     connect: () => connect,
+    connectPersonalCalendar: () => connectPersonalCalendar,
     page: () => page,
+    personalCalendarStatus: () => personalCalendarStatus,
     reauthorize: () => reauthorize,
     remove: () => remove,
     status: () => status,
     stop: () => stop,
+    stopPersonalCalendar: () => stopPersonalCalendar,
     sync: () => sync
   });
 
@@ -40,6 +44,78 @@ var FacultyCalendarSync = (() => {
       value += target - shown;
     }
     return new Date(value).toISOString().replace(/[-:]/g, "").replace(".000", "");
+  }
+
+  // public-schedule/personal-calendar-model.js
+  var TYPES = ["teacher", "group", "room", "class", "booking"];
+  var PREFIX = { teacher: "t_", group: "g_", room: "r_" };
+  var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  var MAX_CALENDAR_SELECTIONS = 150;
+  function calendarProfile(value) {
+    if (value?.version !== 1 || !Array.isArray(value.selections) || value.selections.length > MAX_CALENDAR_SELECTIONS) throw Error("Invalid personal calendar.");
+    const unique = /* @__PURE__ */ new Map();
+    for (const item of value.selections) {
+      if (!item || !TYPES.includes(item.kind) || typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(item.id) || PREFIX[item.kind] && !new RegExp("^" + PREFIX[item.kind] + "[a-f0-9]{12}$").test(item.id) || item.kind === "class" && !item.id.startsWith("class-")) throw Error("Invalid calendar selection.");
+      unique.set(item.kind + ":" + item.id, { kind: item.kind, id: item.id });
+    }
+    return { version: 1, selections: [...unique.values()].sort((a, b) => (a.kind + ":" + a.id).localeCompare(b.kind + ":" + b.id)) };
+  }
+  function encodeCalendarProfile(value) {
+    const profile = calendarProfile(value), bytes = [1, profile.selections.length];
+    for (const item of profile.selections) {
+      bytes.push(TYPES.indexOf(item.kind) + 1);
+      if (PREFIX[item.kind]) for (let i = 2; i < 14; i += 2) bytes.push(parseInt(item.id.slice(i, i + 2), 16));
+      else {
+        bytes.push(item.id.length);
+        for (const char of item.id) bytes.push(char.charCodeAt(0));
+      }
+    }
+    let output = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+      const n = bytes[i] << 16 | (bytes[i + 1] || 0) << 8 | (bytes[i + 2] || 0);
+      output += alphabet[n >>> 18 & 63] + alphabet[n >>> 12 & 63] + (i + 1 < bytes.length ? alphabet[n >>> 6 & 63] : "") + (i + 2 < bytes.length ? alphabet[n & 63] : "");
+    }
+    if (output.length > 8192) throw Error("The selected calendar is too large for a subscription link.");
+    return output;
+  }
+  function decodeCalendarProfile(token) {
+    if (typeof token !== "string" || token.length > 8192 || !token.length || !/^[A-Za-z0-9_-]+$/.test(token) || token.length % 4 === 1) throw Error("Invalid personal calendar link.");
+    const bytes = [];
+    let buffer = 0, bits = 0;
+    for (const char of token) {
+      buffer = buffer << 6 | alphabet.indexOf(char);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push(buffer >>> bits & 255);
+      }
+    }
+    if (bytes[0] !== 1 || bytes.length < 2 || bytes[1] > MAX_CALENDAR_SELECTIONS) throw Error("Invalid personal calendar link.");
+    let offset = 2;
+    const selections = [];
+    for (let n = 0; n < bytes[1]; n++) {
+      const kind = TYPES[bytes[offset++] - 1];
+      if (!kind) throw Error("Invalid personal calendar link.");
+      let id;
+      if (PREFIX[kind]) {
+        if (offset + 6 > bytes.length) throw Error("Incomplete personal calendar link.");
+        id = PREFIX[kind] + bytes.slice(offset, offset + 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+        offset += 6;
+      } else {
+        const length = bytes[offset++];
+        if (!length || offset + length > bytes.length) throw Error("Incomplete personal calendar link.");
+        id = String.fromCharCode(...bytes.slice(offset, offset + length));
+        offset += length;
+      }
+      selections.push({ kind, id });
+    }
+    if (offset !== bytes.length) throw Error("Invalid personal calendar link.");
+    const profile = calendarProfile({ version: 1, selections });
+    if (encodeCalendarProfile(profile) !== token) throw Error("Invalid personal calendar encoding.");
+    return profile;
+  }
+  function matchesCalendarProfile(profile, item, { regular = false } = {}) {
+    return profile.selections.some((selected) => selected.kind === "class" ? regular ? item.id === selected.id : item.classMove?.classId === selected.id : selected.kind === "booking" ? !regular && item.id === selected.id : selected.kind === "room" ? item.roomId === selected.id || !regular && item.classMove?.original?.roomId === selected.id : selected.kind === "teacher" ? (item.teacherIds || []).includes(selected.id) : (item.groupIds || []).includes(selected.id));
   }
 
   // public-schedule/regular-classes.js
@@ -57,16 +133,150 @@ var FacultyCalendarSync = (() => {
     return null;
   }
 
-  // calendar-service/worker.js
-  var DOCUMENTS = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/";
+  // calendar-service/personal.js
+  var DOCUMENTS = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents";
   var CATALOG = "https://filozofiku.github.io/calendar-classes.json";
-  function decode(value) {
+  function decode(v) {
+    if ("stringValue" in v) return v.stringValue;
+    if ("integerValue" in v) return Number(v.integerValue);
+    if ("booleanValue" in v) return v.booleanValue;
+    if ("timestampValue" in v) return v.timestampValue;
+    if ("arrayValue" in v) return (v.arrayValue.values || []).map(decode);
+    if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, v2]) => [k, decode(v2)]));
+    return null;
+  }
+  function fetchJSON(url, options) {
+    const response = UrlFetchApp.fetch(url, { ...options, muteHttpExceptions: true });
+    if (response.getResponseCode() !== 200) throw Error("The public calendar source is unavailable. Please retry.");
+    return JSON.parse(response.getContentText());
+  }
+  function shared(key, seconds, load, { fresh = false } = {}) {
+    let cache;
+    try {
+      cache = typeof CacheService !== "undefined" ? CacheService.getScriptCache() : null;
+    } catch {
+    }
+    const read2 = () => {
+      try {
+        const meta = JSON.parse(cache?.get(key) || "null");
+        if (!meta || meta.until < Date.now()) return null;
+        let text = "";
+        for (let i = 0; i < meta.parts; i++) {
+          const part = cache.get(key + ":" + meta.generation + ":" + i);
+          if (part == null) return null;
+          text += part;
+        }
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    };
+    if (!fresh) {
+      const hit = read2();
+      if (hit) return hit;
+    }
+    let lock;
+    try {
+      lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
+    } catch {
+    }
+    if (lock && !lock.tryLock(5e3)) throw Error("Calendar data is being refreshed. Please retry shortly.");
+    try {
+      if (!fresh) {
+        const hit = read2();
+        if (hit) return hit;
+      }
+      const value = load(), text = JSON.stringify(value), generation = String(Date.now()) + Math.random().toString(36).slice(2), parts = Math.ceil(text.length / 18e3);
+      try {
+        for (let i = 0; i < parts; i++) cache?.put(key + ":" + generation + ":" + i, text.slice(i * 18e3, (i + 1) * 18e3), seconds);
+        cache?.put(key, JSON.stringify({ generation, parts, until: Date.now() + seconds * 1e3 }), seconds);
+      } catch {
+      }
+      return value;
+    } finally {
+      lock?.releaseLock();
+    }
+  }
+  function readPersonalSources({ fresh = false } = {}) {
+    const validCatalog = (classes2) => {
+      if (classes2.resourceVersion !== 1 || !Array.isArray(classes2.classes) || !/^\d{4}-\d{2}-\d{2}$/.test(classes2.semesterStart) || !/^\d{4}-\d{2}-\d{2}$/.test(classes2.semesterEnd) || !Number.isFinite(Date.parse(classes2.semesterStart)) || !Number.isFinite(Date.parse(classes2.semesterEnd)) || classes2.semesterStart > classes2.semesterEnd || classes2.classes.some((c) => !Array.isArray(c.groupIds) || !Array.isArray(c.teacherIds) || typeof c.roomId !== "string")) throw Error("The timetable catalog must be updated before connecting schedules.");
+      return classes2;
+    };
+    const classes = validCatalog(shared("faculty-public-classes:v1", 300, () => validCatalog(fetchJSON(CATALOG)), { fresh }));
+    const reference = shared("faculty-public-reference:v1", 3600, () => {
+      const catalog = fetchJSON(DOCUMENTS + "/resourceCatalog/current");
+      const periods = fetchJSON(DOCUMENTS + "/periods?pageSize=100");
+      if (periods.nextPageToken) throw Error("Too many timetable periods.");
+      return { catalog: decode({ mapValue: { fields: catalog.fields } }), periods: (periods.documents || []).map((doc) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }) })) };
+    }, { fresh });
+    const dynamic = shared("faculty-public-schedule:v1:" + classes.semesterStart + ":" + classes.semesterEnd, 300, () => {
+      const query = (collection, limit, extra = {}, readTime) => {
+        const rows2 = fetchJSON(DOCUMENTS + ":runQuery", { method: "post", contentType: "application/json", payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], limit, ...extra }, ...readTime ? { readTime } : {} }) });
+        if (!Array.isArray(rows2) || rows2.some((row) => row.error)) throw Error("Invalid public calendar response.");
+        const docs = rows2.filter((row) => row.document);
+        if (docs.length >= limit) throw Error("The calendar is too large to synchronize safely.");
+        return { readTime: rows2.find((row) => row.readTime)?.readTime, docs: docs.map(({ document: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime })) };
+      };
+      const bookings = query("publicBookings", 2001, { where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "date" }, op: "GREATER_THAN_OR_EQUAL", value: { stringValue: classes.semesterStart } } }, { fieldFilter: { field: { fieldPath: "date" }, op: "LESS_THAN_OR_EQUAL", value: { stringValue: classes.semesterEnd } } }] } } });
+      if (!bookings.readTime) throw Error("Public calendar consistency could not be verified.");
+      const weekdays = new Set(classes.classes.map((c) => c.d)), dates = [];
+      for (const day = /* @__PURE__ */ new Date(classes.semesterStart + "T12:00:00Z"); day.toISOString().slice(0, 10) <= classes.semesterEnd; day.setUTCDate(day.getUTCDate() + 1)) {
+        if (weekdays.has((day.getUTCDay() + 6) % 7)) dates.push(day.toISOString().slice(0, 10));
+        if (dates.length > 366) throw Error("The semester is too long.");
+      }
+      const names = dates.map((date) => "projects/filozofiku/databases/(default)/documents/calendarDays/" + date);
+      const rows = names.length ? fetchJSON(DOCUMENTS + ":batchGet", { method: "post", contentType: "application/json", payload: JSON.stringify({ documents: names, readTime: bookings.readTime }) }) : [];
+      if (!Array.isArray(rows) || rows.length !== names.length || rows.some((row) => row.error || !row.found && !row.missing)) throw Error("Academic calendar dates could not be verified.");
+      const days = rows.filter((row) => row.found).map(({ found: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime }));
+      return { bookings: bookings.docs, days: Object.fromEntries(days.map((day) => [day.id, day])) };
+    }, { fresh });
+    return { ...classes, ...reference, ...dynamic };
+  }
+  function personalEvents(value, source) {
+    const profile = calendarProfile(value);
+    if (!profile.selections.length) return [];
+    if (source.resourceVersion !== 1) throw Error("The timetable catalog must be updated before connecting schedules.");
+    const events = [], periods = new Map(source.periods.map((p) => [p.id, p]));
+    for (const cls of source.classes) {
+      if (!matchesCalendarProfile(profile, cls, { regular: true })) continue;
+      if (!Array.isArray(cls.groupIds) || !Array.isArray(cls.teacherIds) || typeof cls.roomId !== "string") throw Error("The timetable catalog must be updated before connecting schedules.");
+      if (!Number.isInteger(cls.d) || cls.d < 0 || cls.d > 6 || !Number.isFinite(Date.parse(source.semesterStart)) || !Number.isFinite(Date.parse(source.semesterEnd))) throw Error("Invalid teaching dates.");
+      const first = /* @__PURE__ */ new Date(source.semesterStart + "T12:00:00Z");
+      while ((first.getUTCDay() + 6) % 7 !== cls.d) first.setUTCDate(first.getUTCDate() + 1);
+      const exclusions = new Set(source.holidays || []);
+      let updatedAt = cls.updatedAt;
+      for (const day = new Date(first); day.toISOString().slice(0, 10) <= source.semesterEnd; day.setUTCDate(day.getUTCDate() + 7)) {
+        const date = day.toISOString().slice(0, 10), control = source.days[date];
+        if (!control) throw Error("An academic calendar date is unavailable.");
+        if (control.fetActive === false || control.cancelledClasses?.[cls.id] || classCancellation({ t: cls.title, r: cls.room, p: cls.teacher, s: 0, e: 1 }, control, [cls.start, cls.end])) exclusions.add(date);
+        if (control.updatedAt > updatedAt) updatedAt = control.updatedAt;
+      }
+      events.push({ ...cls, kind: "class", date: first.toISOString().slice(0, 10), weekly: true, until: source.semesterEnd, exclusions: [...exclusions].sort(), description: [cls.tag, cls.groups, cls.teacher].filter(Boolean).join("\n\n"), updatedAt });
+    }
+    for (const booking of source.bookings) {
+      if (!matchesCalendarProfile(profile, booking)) continue;
+      const selected = (booking.periodIds || []).map((id) => periods.get(id));
+      if (!selected.length || selected.some((p) => !p)) throw Error("Booking periods are unavailable.");
+      selected.sort((a, b) => a.start.localeCompare(b.start));
+      if (selected.some((p, i) => i && selected[i - 1].end !== p.start)) throw Error("Invalid booking periods.");
+      const room = booking.roomId ? source.catalog.rooms?.[booking.roomId] : booking.location || "Pa sall\xEB";
+      if (!room) throw Error("A booking room is unavailable.");
+      events.push({ kind: "booking", id: booking.id, title: booking.title, date: booking.date, start: selected[0].start, end: selected.at(-1).end, room, description: booking.description || "", onlineUrl: booking.onlineUrl || "", updatedAt: booking.updatedAt });
+    }
+    if (events.length > 2e3) throw Error("This selection includes too many calendar activities. Choose fewer schedules.");
+    return events.sort((a, b) => (a.kind + ":" + a.id).localeCompare(b.kind + ":" + b.id));
+  }
+
+  // calendar-service/worker.js
+  var DOCUMENTS2 = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/";
+  var CATALOG2 = "https://filozofiku.github.io/calendar-classes.json";
+  function decode2(value) {
     if ("stringValue" in value) return value.stringValue;
     if ("integerValue" in value) return Number(value.integerValue);
     if ("booleanValue" in value) return value.booleanValue;
     if ("timestampValue" in value) return value.timestampValue;
-    if ("arrayValue" in value) return (value.arrayValue.values || []).map(decode);
-    if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, decode(v)]));
+    if ("arrayValue" in value) return (value.arrayValue.values || []).map(decode2);
+    if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, decode2(v)]));
     return null;
   }
   function read(url, missing = false) {
@@ -102,7 +312,7 @@ var FacultyCalendarSync = (() => {
         pending.push(path);
       }
       if (pending.length) {
-        const responses = UrlFetchApp.fetchAll(pending.map((path) => ({ url: DOCUMENTS + path, muteHttpExceptions: true })));
+        const responses = UrlFetchApp.fetchAll(pending.map((path) => ({ url: DOCUMENTS2 + path, muteHttpExceptions: true })));
         responses.forEach((response, index) => {
           const path = pending[index], status2 = response.getResponseCode();
           if (missing && status2 === 404) {
@@ -112,7 +322,7 @@ var FacultyCalendarSync = (() => {
           if (status2 !== 200) throw Error("Calendar source unavailable. Try again later.");
           const raw = JSON.parse(response.getContentText());
           if (!raw || typeof raw.updateTime !== "string") throw Error("Invalid calendar source.");
-          const value = { ...decode({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
+          const value = { ...decode2({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
           const entry = { value, until: Date.now() + 6e4 };
           memo.set(path, entry);
           const serialized = JSON.stringify(entry);
@@ -138,7 +348,7 @@ var FacultyCalendarSync = (() => {
         const room = data.roomId ? document2("rooms/" + encodeURIComponent(data.roomId)).name : data.location || "Pa sall\xEB";
         return { id, title: data.title, date: data.date, start: periods[0].start, end: periods.at(-1).end, room, description: data.description, onlineUrl: data.onlineUrl, updatedAt: data.updatedAt, sequence: Math.floor(Date.parse(data.updatedAt) / 1e3) };
       }
-      catalog || (catalog = read(CATALOG));
+      catalog || (catalog = read(CATALOG2));
       const event = catalog.classes.find((e) => e.id === id);
       if (!event) return { id, cancelled: true };
       const first = /* @__PURE__ */ new Date(catalog.semesterStart + "T12:00:00Z");
@@ -241,9 +451,245 @@ var FacultyCalendarSync = (() => {
  <\/script></body></html>`;
   }
 
+  // calendar-sync/personal.js
+  var PERSONAL_PROFILE = "personalCalendarProfile";
+  var CALENDAR = "personalCalendarId";
+  var NAME = "Fakulteti Filozofik \xB7 Orari im";
+  var errorState = (props2, error) => {
+    props2.setProperty("personalError", error.message || "Calendar synchronization failed.");
+    props2.setProperty("personalErrorStatus", String(error.status || ""));
+  };
+  function recurrence(values = []) {
+    return [...new Set(values.flatMap((line) => {
+      if (line.startsWith("EXDATE;TZID=Europe/Tirane:")) return line.slice(26).split(",").map((value) => "EXDATE:" + calendarInstant(value.slice(0, 4) + "-" + value.slice(4, 6) + "-" + value.slice(6, 8), value.slice(9, 11) + ":" + value.slice(11, 13)));
+      if (line.startsWith("EXDATE:")) return line.slice(7).split(",").map((value) => "EXDATE:" + value);
+      return [line.startsWith("RRULE:") ? "RRULE:" + line.slice(6).split(";").sort().join(";") : line];
+    }))].sort();
+  }
+  function sameCalendarEvent(existing, desired) {
+    const date = (value) => Number(new Date(value)), expected = (value) => Number(new Date(calendarInstant(value.dateTime.slice(0, 10), value.dateTime.slice(11, 16)).replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/, "$1-$2-$3T$4:$5:$6Z")));
+    return existing.status !== "cancelled" && existing.summary === desired.summary && (existing.description || "") === (desired.description || "") && (existing.location || "") === (desired.location || "") && date(existing.start?.dateTime) === expected(desired.start) && date(existing.end?.dateTime) === expected(desired.end) && JSON.stringify(recurrence(existing.recurrence)) === JSON.stringify(recurrence(desired.recurrence)) && Object.entries(desired.extendedProperties.private).every(([key, value]) => existing.extendedProperties?.private?.[key] === value);
+  }
+  function managedEvents(id, api2) {
+    const all = [];
+    let pageToken = "";
+    do {
+      const result = api2("/calendars/" + encodeURIComponent(id) + "/events?maxResults=2500&singleEvents=false&showDeleted=false&privateExtendedProperty=facultyPersonal%3Dv1" + (pageToken ? "&pageToken=" + encodeURIComponent(pageToken) : ""));
+      if (!Array.isArray(result?.items)) throw Error("Google did not confirm the calendar contents.");
+      all.push(...result.items.filter((event) => event.extendedProperties?.private?.facultyPersonal === "v1"));
+      if (all.length > 2200) throw Error("This calendar has too many managed activities.");
+      pageToken = result.nextPageToken || "";
+    } while (pageToken);
+    return all;
+  }
+  function personalStatus({ props: props2, api: api2 }) {
+    const token = props2.getProperty(PERSONAL_PROFILE), id = props2.getProperty(CALENDAR), result = { configured: !!token, calendar: id ? { id, name: NAME, url: "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(id) + "&ctz=Europe%2FTirane" } : null, lastSync: props2.getProperty("personalLastSync"), lastError: props2.getProperty("personalError"), visibilityWarning: props2.getProperty("personalVisibilityWarning"), errorStatus: Number(props2.getProperty("personalErrorStatus") || 0), pending: props2.getProperty("personalPending") === "true", count: Number(props2.getProperty("personalCount") || 0) };
+    if (token) result.selections = decodeCalendarProfile(token).selections;
+    if (id) try {
+      const data = api2("/calendars/" + encodeURIComponent(id));
+      result.calendar.name = data.summary || NAME;
+    } catch (error) {
+      result.lastError = error.message;
+      result.errorStatus = error.status;
+    }
+    return result;
+  }
+  function synchronizePersonal({ props: props2, api: api2, digest: digest2, interactive = false, clock = Date.now, deadline = Infinity, maxWrites = 80, sourceReader = readPersonalSources }) {
+    const token = props2.getProperty(PERSONAL_PROFILE);
+    if (!token) return personalStatus({ props: props2, api: api2 });
+    try {
+      const profile = decodeCalendarProfile(token), events = personalEvents(profile, profile.selections.length ? sourceReader({ fresh: interactive }) : null);
+      let id = props2.getProperty(CALENDAR);
+      if (!id && !profile.selections.length) {
+        props2.deleteProperty(PERSONAL_PROFILE);
+        return personalStatus({ props: props2, api: api2 });
+      }
+      if (id && !api2("/calendars/" + encodeURIComponent(id), "GET", void 0, [404, 410])) {
+        id = null;
+        props2.deleteProperty(CALENDAR);
+      }
+      if (!id) {
+        id = api2("/calendars", "POST", { summary: NAME, timeZone: "Europe/Tirane", description: "Your selected faculty schedules and activities. Checked automatically every five minutes; source and device refresh delays may apply." }).id;
+        if (!id) throw Error("Google did not confirm the calendar.");
+        props2.setProperty(CALENDAR, id);
+      }
+      if (interactive) try {
+        api2("/users/me/calendarList/" + encodeURIComponent(id), "PATCH", { selected: true, hidden: false });
+        props2.deleteProperty("personalVisibilityWarning");
+      } catch (error) {
+        props2.setProperty("personalVisibilityWarning", error.message);
+      }
+      const existing = new Map(managedEvents(id, api2).map((event) => [event.id, event])), desired = /* @__PURE__ */ new Set(), start = clock();
+      let writes = 0, pending = false, failures = 0;
+      const cursor = Number(props2.getProperty("personalCursor") || 0) % Math.max(1, events.length);
+      for (const event of events) desired.add(digest2(selectionKey(event)));
+      for (let n = 0; n < events.length; n++) {
+        const event = events[(cursor + n) % events.length], eventId = digest2(selectionKey(event)), body = googleEvent(event);
+        body.extendedProperties.private.facultyPersonal = "v1";
+        body.extendedProperties.private.facultySelection = selectionKey(event);
+        if (sameCalendarEvent(existing.get(eventId) || {}, body)) continue;
+        if (writes >= maxWrites || clock() - start > 18e4 || clock() >= deadline) {
+          props2.setProperty("personalCursor", String((cursor + n) % events.length));
+          pending = true;
+          break;
+        }
+        try {
+          const path = "/calendars/" + encodeURIComponent(id) + "/events";
+          let result;
+          if (existing.has(eventId)) result = api2(path + "/" + eventId + "?sendUpdates=none", "PATCH", body);
+          else try {
+            result = api2(path + "?sendUpdates=none", "POST", { id: eventId, ...body });
+          } catch (error) {
+            if (error.status !== 409) throw error;
+            result = api2(path + "/" + eventId + "?sendUpdates=none", "PATCH", body);
+          }
+          if (result?.id !== eventId || result.status === "cancelled") throw Error("Google did not confirm the activity.");
+          writes++;
+        } catch (error) {
+          if (error.status === 401) throw error;
+          failures++;
+          writes++;
+          errorState(props2, error);
+        }
+      }
+      if (!pending && !failures) {
+        for (const event of existing.values()) if (!desired.has(event.id)) {
+          if (writes >= maxWrites || clock() - start > 18e4 || clock() >= deadline) {
+            pending = true;
+            break;
+          }
+          api2("/calendars/" + encodeURIComponent(id) + "/events/" + event.id + "?sendUpdates=none", "DELETE", void 0, [404, 410]);
+          writes++;
+        }
+      }
+      props2.setProperty("personalCount", String(events.length));
+      props2.setProperty("personalPending", String(pending));
+      props2.setProperty("personalLastSync", (/* @__PURE__ */ new Date()).toISOString());
+      if (!failures) {
+        props2.deleteProperty("personalError");
+        props2.deleteProperty("personalErrorStatus");
+      }
+      if (!events.length && !pending && !failures && !profile.selections.length) props2.deleteProperty(PERSONAL_PROFILE);
+      return personalStatus({ props: props2, api: api2 });
+    } catch (error) {
+      errorState(props2, error);
+      throw error;
+    }
+  }
+  function setPersonalProfile(value, { props: props2 }) {
+    const profile = calendarProfile(value);
+    props2.setProperty(PERSONAL_PROFILE, encodeCalendarProfile(profile));
+    props2.setProperty("personalPending", "true");
+    return profile;
+  }
+
+  // calendar-sync/personal-page.js
+  function personalConnectionPage(token, language) {
+    const en = language === "en", L = en ? {
+      title: "Connect My schedule",
+      intro: "Connect all your selected groups, teachers, rooms and activities to one separate calendar. New matching activities and reservations are included automatically.",
+      permission: "This service manages only calendars it creates in your Google account. It does not read your primary calendar, send emails, or change faculty reservations.",
+      selections: "Selections to connect",
+      add: "Connect / update My schedule",
+      clear: "Clear the connected calendar",
+      clearConfirm: "Remove all activities managed by My schedule from its calendar?",
+      refresh: "Check for changes now",
+      stop: "Stop automatic updates",
+      stopConfirm: "Stop following My schedule? Existing calendar events will remain as a copy; they will no longer update.",
+      initial: "Checking the connection\u2026",
+      busy: "Please wait\u2026",
+      inactive: "My schedule is not connected.",
+      active: "My schedule is connected.",
+      partial: "Some changes are still being synchronized. The next automatic check will continue.",
+      last: "Last check",
+      count: "Activities",
+      automatic: "Automatic checks approximately every five minutes.",
+      paused: "Automatic checks are stopped.",
+      calendar: "Destination calendar",
+      open: "Open calendar",
+      widget: "To use a home-screen widget, install Google Calendar on Android or iPhone, enable this calendar, then add its Calendar widget. You can also show your Google calendar in Apple Calendar.",
+      delay: "Google and your phone control refresh timing; updates may be delayed. Keep the email change notifications enabled if you use them.",
+      update: "After changing selections on the website, open the calendar connection again and click Connect / update My schedule. This replaces the previous set of schedules in this calendar.",
+      old: "Previously connected individual activities or URL subscriptions are separate. Remove those older connections if they duplicate this calendar.",
+      error: "The connection could not be confirmed.",
+      retry: "Try again",
+      stopped: "Automatic updates stopped. Existing events remain in the calendar.",
+      cleared: "The connected calendar has been cleared.",
+      connected: "Your selected schedules have been saved to the calendar connection.",
+      empty: "This calendar currently has no matching activities.",
+      reauthorize: "Reauthorize Google Calendar",
+      reauthorizeConfirm: "Renew Google Calendar authorization? Your calendar and selections will be kept. Reopen this connection and authorize again afterwards.",
+      authReset: "Authorization was reset. Close this page, reopen the calendar connection and authorize Google Calendar again.",
+      details: "Error details",
+      visibility: "If this calendar is not shown on your phone, enable it in Google Calendar settings."
+    } : {
+      title: "Lidhni Orarin tim",
+      intro: "Lidhni t\xEB gjitha grupet, m\xEBsimdh\xEBn\xEBsit, sallat dhe aktivitetet tuaja me nj\xEB kalendar t\xEB ve\xE7ant\xEB. Aktivitetet dhe rezervimet e reja q\xEB p\xEBrputhen p\xEBrfshihen automatikisht.",
+      permission: "Ky sh\xEBrbim menaxhon vet\xEBm kalendar\xEBt q\xEB krijon n\xEB llogarin\xEB tuaj Google. Nuk lexon kalendarin tuaj kryesor, nuk d\xEBrgon email dhe nuk ndryshon rezervimet e fakultetit.",
+      selections: "P\xEBrzgjedhjet p\xEBr lidhje",
+      add: "Lidhni / p\xEBrdit\xEBsoni Orarin tim",
+      clear: "Zbrazni kalendarin e lidhur",
+      clearConfirm: "T\xEB hiqen t\xEB gjitha aktivitetet e menaxhuara nga Orari im nga kalendari i tij?",
+      refresh: "Kontrolloni ndryshimet tani",
+      stop: "Ndaloni p\xEBrdit\xEBsimet automatike",
+      stopConfirm: "T\xEB ndalet ndjekja e Orarit tim? Ngjarjet ekzistuese mbeten si kopje n\xEB kalendar dhe nuk p\xEBrdit\xEBsohen m\xEB.",
+      initial: "Duke kontrolluar lidhjen\u2026",
+      busy: "Ju lutemi prisni\u2026",
+      inactive: "Orari im nuk \xEBsht\xEB i lidhur.",
+      active: "Orari im \xEBsht\xEB i lidhur.",
+      partial: "Disa ndryshime jan\xEB ende duke u sinkronizuar. Kontrolli i ardhsh\xEBm automatik do t\xEB vazhdoj\xEB.",
+      last: "Kontrolli i fundit",
+      count: "Aktivitete",
+      automatic: "Kontrolle automatike af\xEBrsisht \xE7do pes\xEB minuta.",
+      paused: "Kontrollet automatike jan\xEB ndalur.",
+      calendar: "Kalendari ku ruhen aktivitetet",
+      open: "Hapni kalendarin",
+      widget: "P\xEBr widget n\xEB ekranin baz\xEB, instaloni Google Calendar n\xEB Android ose iPhone, aktivizoni k\xEBt\xEB kalendar dhe shtoni widget-in Calendar. Kalendarin Google mund ta shfaqni edhe n\xEB Apple Calendar.",
+      delay: "Google dhe telefoni p\xEBrcaktojn\xEB rifreskimin; p\xEBrdit\xEBsimet mund t\xEB vonohen. Mbajini aktive njoftimet me email p\xEBr ndryshime, n\xEBse i p\xEBrdorni.",
+      update: "Pasi t\xEB ndryshoni p\xEBrzgjedhjet n\xEB faqen e internetit, hapni p\xEBrs\xEBri lidhjen e kalendarit dhe klikoni Lidhni / p\xEBrdit\xEBsoni Orarin tim. P\xEBrzgjedhjet e m\xEBparshme n\xEB k\xEBt\xEB kalendar z\xEBvend\xEBsohen.",
+      old: "Aktivitetet e lidhura m\xEB par\xEB ve\xE7mas dhe abonimet p\xEBrmes URL-s\xEB jan\xEB t\xEB ndara. Hiqni lidhjet e vjetra n\xEBse krijojn\xEB kopje t\xEB dyfishta.",
+      error: "Lidhja nuk mund t\xEB konfirmohej.",
+      retry: "Provoni p\xEBrs\xEBri",
+      stopped: "P\xEBrdit\xEBsimet automatike u ndal\xEBn. Ngjarjet ekzistuese mbeten n\xEB kalendar.",
+      cleared: "Kalendari i lidhur u zbraz.",
+      connected: "P\xEBrzgjedhjet tuaja u ruajt\xEBn n\xEB lidhjen e kalendarit.",
+      empty: "Ky kalendar aktualisht nuk ka aktivitete q\xEB p\xEBrputhen.",
+      reauthorize: "Riautorizoni Google Calendar",
+      reauthorizeConfirm: "T\xEB rinovohet autorizimi i Google Calendar? Kalendari dhe p\xEBrzgjedhjet ruhen. M\xEB pas rihapni lidhjen dhe autorizoni p\xEBrs\xEBri.",
+      authReset: "Autorizimi u rivendos. Mbyllni k\xEBt\xEB faqe, rihapni lidhjen e kalendarit dhe autorizoni Google Calendar p\xEBrs\xEBri.",
+      details: "Holl\xEBsit\xEB e gabimit",
+      visibility: "N\xEBse kalendari nuk shfaqet n\xEB telefon, aktivizojeni n\xEB cil\xEBsimet e Google Calendar."
+    };
+    const escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+    return `<!doctype html><html lang="${en ? "en" : "sq"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(L.title)}</title><style>body{margin:0;background:#f7f6f6;color:#242222;font:16px/1.55 system-ui,sans-serif}main{max-width:720px;margin:24px auto;background:white;padding:24px;border:1px solid #e2dddd;border-radius:14px}h1{font-size:26px}button,a{font:inherit}button{padding:10px 14px;margin:5px 8px 5px 0;border:1px solid #ce2c32;border-radius:8px;background:white;color:#99080d;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a{color:#99080d;overflow-wrap:anywhere}[hidden]{display:none!important}#error{padding:12px;border:1px solid #dc9a9a;border-radius:8px;background:#fff0f1}#status{font-weight:700}#calendar-id{font-size:.85rem;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}li{margin:6px 0}</style></head><body><main><h1>${escape(L.title)}</h1><p>${escape(L.intro)}</p><p>${escape(L.permission)}</p><p id="status" role="status" aria-live="polite">${escape(L.initial)}</p><section id="error" role="alert" hidden><strong>${escape(L.error)}</strong><pre id="error-details"></pre><button id="reauthorize" hidden>${escape(L.reauthorize)}</button></section><section id="requested" hidden><h2>${escape(L.selections)}</h2><ul id="selections"></ul></section><button id="connect" disabled hidden>${escape(L.add)}</button><button id="refresh" disabled>${escape(L.refresh)}</button><button id="stop" disabled>${escape(L.stop)}</button><p id="message" role="status" aria-live="polite"></p><section id="destination" hidden><h2>${escape(L.calendar)}</h2><strong id="calendar-name"></strong><p id="calendar-id"></p><a id="calendar-link" target="_blank" rel="noopener">${escape(L.open)} \u2197</a><p id="visibility"></p></section><p>${escape(L.widget)}</p><p>${escape(L.update)}</p><p>${escape(L.delay)}</p><p>${escape(L.old)}</p><a href="https://filozofiku.github.io/#orari/im" target="_blank" rel="noopener">${en ? "Back to My schedule" : "Kthehuni te Orari im"} \u2197</a></main><script>
+ const L=${JSON.stringify(L).replaceAll("<", "\\u003c")},token=${JSON.stringify(token)},$=id=>document.getElementById(id);let empty=false;
+ function disable(value){for(const button of document.querySelectorAll('button'))button.disabled=value;}
+ function fail(error){disable(false);$('error').hidden=false;$('error-details').textContent=error?.message||String(error);$('message').textContent=L.error;}
+ function render(state){
+  disable(false);if(state.authorizationReset){$('message').textContent=L.authReset;disable(true);return;}
+  $('error').hidden=!state.lastError;$('error-details').textContent=state.lastError||'';$('reauthorize').hidden=state.errorStatus!==401;
+  const calendar=state.calendar;$('destination').hidden=!calendar;$('calendar-name').textContent=calendar?.name||'';$('calendar-id').textContent=calendar?.id||'';
+  if(calendar?.url&&calendar.url.startsWith('https://calendar.google.com/'))$('calendar-link').href=calendar.url;
+  $('visibility').textContent=state.visibilityWarning?L.visibility+' '+state.visibilityWarning:'';
+  $('status').textContent=(state.configured?L.active:L.inactive)+' '+(state.automatic?L.automatic:L.paused)+(state.lastSync?' '+L.last+': '+new Intl.DateTimeFormat(${en ? "'en-GB'" : "'sq-AL'"},{dateStyle:'medium',timeStyle:'short'}).format(new Date(state.lastSync)):'')+(state.configured?' \xB7 '+L.count+': '+state.count:'');
+  $('message').textContent=state.pending?L.partial:state.action==='stopped'?L.stopped:state.action==='connected'?L.connected:state.action==='cleared'?L.cleared:state.configured&&!state.count?L.empty:'';
+  if(Array.isArray(state.requested)){
+   $('requested').hidden=false;$('selections').replaceChildren();empty=!state.requested.length;
+   for(const title of state.requested){const li=document.createElement('li');li.textContent=title;$('selections').append(li);}
+   $('connect').textContent=empty?L.clear:L.add;
+  }
+  $('connect').hidden=!token;$('refresh').disabled=!state.configured;$('stop').disabled=!state.configured;
+ }
+ function call(method,arg){disable(true);$('message').textContent=L.busy;const runner=google.script.run.withSuccessHandler(render).withFailureHandler(fail);arg===undefined?runner[method]():runner[method](arg);}
+ $('connect').onclick=()=>{if(!empty||confirm(L.clearConfirm))call('connectFacultySchedule',token);};
+ $('refresh').onclick=()=>call('checkFacultySchedule');$('stop').onclick=()=>{if(confirm(L.stopConfirm))call('stopFacultySchedule');};$('reauthorize').onclick=()=>{if(confirm(L.reauthorizeConfirm))call('reauthorizeFacultyCalendar');};
+ call('facultyPersonalCalendarStatus',token);
+ <\/script></body></html>`;
+  }
+
   // calendar-sync/worker.js
-  var PREFIX = "activity:";
-  var CALENDAR = "facultyCalendarId";
+  var PREFIX2 = "activity:";
+  var CALENDAR2 = "facultyCalendarId";
   var HANDLER = "syncFacultyCalendar";
   var props = () => PropertiesService.getUserProperties();
   var digest = (text) => Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8).map((b) => (b + 256) % 256).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -262,8 +708,8 @@ var FacultyCalendarSync = (() => {
     }
     return response.getContentText() ? JSON.parse(response.getContentText()) : null;
   }
-  var items = () => Object.entries(props().getProperties()).filter(([key]) => key.startsWith(PREFIX)).map(([, value]) => JSON.parse(value));
-  var save = (item) => props().setProperty(PREFIX + selectionKey(item), JSON.stringify(item));
+  var items = () => Object.entries(props().getProperties()).filter(([key]) => key.startsWith(PREFIX2)).map(([, value]) => JSON.parse(value));
+  var save = (item) => props().setProperty(PREFIX2 + selectionKey(item), JSON.stringify(item));
   function locked(callback) {
     const lock = LockService.getUserLock();
     if (!lock.tryLock(1e3)) throw Error("A synchronization is already running. Please try again shortly.");
@@ -280,12 +726,12 @@ var FacultyCalendarSync = (() => {
     ScriptApp.getProjectTriggers().filter((t) => t.getHandlerFunction() === HANDLER).forEach((t) => ScriptApp.deleteTrigger(t));
   }
   function syncItem(item, event) {
-    const result = synchronize({ item, event, calendarId: props().getProperty(CALENDAR), api, digest, save });
-    if (result.removed) props().deleteProperty(PREFIX + selectionKey(item));
+    const result = synchronize({ item, event, calendarId: props().getProperty(CALENDAR2), api, digest, save });
+    if (result.removed) props().deleteProperty(PREFIX2 + selectionKey(item));
     return result;
   }
   function calendarDetails() {
-    const id = props().getProperty(CALENDAR);
+    const id = props().getProperty(CALENDAR2);
     if (!id) return null;
     const details = { id, name: "Fakulteti Filozofik \xB7 Orari", url: "https://calendar.google.com/calendar/embed?src=" + encodeURIComponent(id) + "&ctz=Europe%2FTirane" };
     try {
@@ -311,7 +757,7 @@ var FacultyCalendarSync = (() => {
     }
   }
   function status() {
-    return { connected: !!props().getProperty(CALENDAR), calendar: calendarDetails(), items: items().map(({ kind, id, title, eventUrl }) => ({ kind, id, title, eventUrl })), lastSync: props().getProperty("lastSync"), lastError: props().getProperty("lastError"), lastFailure: props().getProperty("lastFailure"), lastFailureStatus: props().getProperty("lastFailureStatus"), automatic: ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === HANDLER) };
+    return { connected: !!props().getProperty(CALENDAR2), calendar: calendarDetails(), items: items().map(({ kind, id, title, eventUrl }) => ({ kind, id, title, eventUrl })), lastSync: props().getProperty("lastSync"), lastError: props().getProperty("lastError"), lastFailure: props().getProperty("lastFailure"), lastFailureStatus: props().getProperty("lastFailureStatus"), automatic: ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === HANDLER) };
   }
   function connect(value) {
     return locked(() => {
@@ -319,16 +765,16 @@ var FacultyCalendarSync = (() => {
       if (!old && list.length >= 50) throw Error("You can connect up to 50 activities. Remove an activity before adding another.");
       const event = eventFor({ [selected.kind]: selected.id });
       if (event.cancelled) throw Error("This activity has been cancelled or removed.");
-      let calendarId = props().getProperty(CALENDAR);
+      let calendarId = props().getProperty(CALENDAR2);
       if (calendarId && !api("/calendars/" + encodeURIComponent(calendarId), "GET", void 0, [404, 410])) {
         calendarId = null;
-        props().deleteProperty(CALENDAR);
+        props().deleteProperty(CALENDAR2);
         for (const item of list) save({ ...item, hash: null, etag: null, eventUrl: null });
       }
       if (!calendarId) {
         const created = api("/calendars", "POST", { summary: "Fakulteti Filozofik \xB7 Orari", timeZone: "Europe/Tirane", description: "Selected faculty activities. Automatically checked every five minutes." });
         calendarId = created.id;
-        props().setProperty(CALENDAR, calendarId);
+        props().setProperty(CALENDAR2, calendarId);
       }
       showCalendar(calendarId);
       ensureTrigger();
@@ -351,15 +797,24 @@ var FacultyCalendarSync = (() => {
   }
   function sync(interactive = false) {
     return locked(() => {
-      if (!props().getProperty(CALENDAR)) return status();
-      if (interactive) showCalendar(props().getProperty(CALENDAR));
+      if (!props().getProperty(CALENDAR2)) {
+        if (props().getProperty(PERSONAL_PROFILE)) try {
+          synchronizePersonal({ props: props(), api, digest, interactive });
+        } catch (error) {
+          if (error.status === 401) removeTrigger();
+          throw error;
+        }
+        if (!props().getProperty(PERSONAL_PROFILE) && !items().length) removeTrigger();
+        return status();
+      }
+      if (interactive) showCalendar(props().getProperty(CALENDAR2));
       const readEvent = createEventReader({ fresh: interactive });
       const list = items();
       let failures = 0;
       const start = Date.now();
       const cursor = Number(props().getProperty("cursor") || 0) % Math.max(1, list.length);
       let count = 0;
-      for (; count < list.length && Date.now() - start < 24e4; count++) {
+      for (; count < list.length && Date.now() - start < (props().getProperty(PERSONAL_PROFILE) ? 12e4 : 24e4); count++) {
         try {
           const item = list[(cursor + count) % list.length];
           syncItem(item, readEvent({ [item.kind]: item.id }));
@@ -381,7 +836,13 @@ var FacultyCalendarSync = (() => {
         props().deleteProperty("lastFailureStatus");
       }
       props().setProperty("lastSync", (/* @__PURE__ */ new Date()).toISOString());
-      if (!items().length) removeTrigger();
+      if (props().getProperty(PERSONAL_PROFILE)) try {
+        synchronizePersonal({ props: props(), api, digest, interactive, deadline: start + 27e4 });
+      } catch (error) {
+        if (error.status === 401) removeTrigger();
+        throw error;
+      }
+      if (!items().length && !props().getProperty(PERSONAL_PROFILE)) removeTrigger();
       return status();
     });
   }
@@ -390,7 +851,7 @@ var FacultyCalendarSync = (() => {
       const selected = selection(value), found = items().find((e) => selectionKey(e) === selectionKey(selected));
       if (found) {
         syncItem(found, { cancelled: true });
-        if (!items().length) removeTrigger();
+        if (!items().length && !props().getProperty(PERSONAL_PROFILE)) removeTrigger();
       }
       return { ...status(), action: "removed" };
     });
@@ -398,8 +859,53 @@ var FacultyCalendarSync = (() => {
   function stop() {
     return locked(() => {
       removeTrigger();
-      for (const item of items()) props().deleteProperty(PREFIX + selectionKey(item));
+      for (const item of items()) props().deleteProperty(PREFIX2 + selectionKey(item));
+      props().deleteProperty(PERSONAL_PROFILE);
       return { ...status(), action: "stopped" };
+    });
+  }
+  function personalCalendarStatus(token = null) {
+    const result = { ...personalStatus({ props: props(), api }), automatic: !!props().getProperty(PERSONAL_PROFILE) && ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === HANDLER) };
+    if (token) {
+      const profile = decodeCalendarProfile(token), source = profile.selections.length ? readPersonalSources() : null;
+      result.requested = profile.selections.map((item) => item.kind === "class" ? source.classes.find((c) => c.id === item.id)?.title || item.id : item.kind === "booking" ? source.bookings.find((b) => b.id === item.id)?.title || item.id : (item.kind === "teacher" ? source.resources?.teachers || source.catalog.teachers : item.kind === "room" ? source.resources?.rooms || source.catalog.rooms : source.resources?.groupNames || source.catalog.groupNames)?.[item.id] || item.id);
+    }
+    return result;
+  }
+  function connectPersonalCalendar(token) {
+    return locked(() => {
+      const profile = decodeCalendarProfile(token), source = profile.selections.length ? readPersonalSources({ fresh: true }) : null;
+      personalEvents(profile, source);
+      setPersonalProfile(profile, { props: props() });
+      ensureTrigger();
+      try {
+        synchronizePersonal({ props: props(), api, digest, interactive: true, sourceReader: () => source });
+      } catch (error) {
+        if (error.status === 401) removeTrigger();
+        throw error;
+      }
+      if (!props().getProperty(PERSONAL_PROFILE) && !items().length) removeTrigger();
+      return { ...personalCalendarStatus(token), action: profile.selections.length ? "connected" : "cleared" };
+    });
+  }
+  function checkPersonalCalendar() {
+    return locked(() => {
+      try {
+        synchronizePersonal({ props: props(), api, digest, interactive: true });
+      } catch (error) {
+        if (error.status === 401) removeTrigger();
+        throw error;
+      }
+      if (!props().getProperty(PERSONAL_PROFILE) && !items().length) removeTrigger();
+      return personalCalendarStatus();
+    });
+  }
+  function stopPersonalCalendar() {
+    return locked(() => {
+      props().deleteProperty(PERSONAL_PROFILE);
+      props().setProperty("personalPending", "false");
+      if (!items().length) removeTrigger();
+      return { ...personalCalendarStatus(), action: "stopped" };
     });
   }
   function reauthorize() {
@@ -410,6 +916,11 @@ var FacultyCalendarSync = (() => {
     });
   }
   function page(request) {
+    if (request?.parameter?.schedule || request?.parameter?.calendar === "personal") {
+      const token = request.parameter.schedule || null;
+      if (token) decodeCalendarProfile(token);
+      return HtmlService.createHtmlOutput(personalConnectionPage(token, request.parameter.lang === "en" ? "en" : "sq")).setTitle("Fakulteti Filozofik \xB7 Orari im");
+    }
     let selected = null;
     try {
       const p = request?.parameter || {};
@@ -430,4 +941,8 @@ function checkFacultyCalendar() { return FacultyCalendarSync.sync(true); }
 function removeFacultyActivity(value) { return FacultyCalendarSync.remove(value); }
 function stopFacultyCalendar() { return FacultyCalendarSync.stop(); }
 function reauthorizeFacultyCalendar() { return FacultyCalendarSync.reauthorize(); }
+function connectFacultySchedule(token) { return FacultyCalendarSync.connectPersonalCalendar(token); }
+function facultyPersonalCalendarStatus(token) { return FacultyCalendarSync.personalCalendarStatus(token); }
+function checkFacultySchedule() { return FacultyCalendarSync.checkPersonalCalendar(); }
+function stopFacultySchedule() { return FacultyCalendarSync.stopPersonalCalendar(); }
 

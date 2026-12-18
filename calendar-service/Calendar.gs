@@ -55,27 +55,105 @@ var FacultyCalendar = (() => {
   var stamp = (value) => new Date(value || Date.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   var wall = (date, time) => `${date.replaceAll("-", "")}T${time.replace(":", "")}00`;
   var timezone = ["BEGIN:VTIMEZONE", "TZID:Europe/Tirane", "BEGIN:DAYLIGHT", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "END:DAYLIGHT", "BEGIN:STANDARD", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "END:STANDARD", "END:VTIMEZONE"];
-  function calendarFile(event) {
-    const recurring = event.weekly === true;
-    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fakulteti Filozofik//Rezervimet//SQ", "CALSCALE:GREGORIAN", "X-WR-TIMEZONE:Europe/Tirane", `X-WR-CALNAME:${escapeText(event.title || "Fakulteti Filozofik")}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
-    if (recurring) lines.push(...timezone);
-    if (event.cancelled !== true) lines.push(
-      "BEGIN:VEVENT",
-      `UID:${escapeText(event.id)}@filozofiku.github.io`,
-      `DTSTAMP:${stamp(event.updatedAt)}`,
-      `LAST-MODIFIED:${stamp(event.updatedAt)}`,
-      `SEQUENCE:${event.sequence || 0}`,
-      recurring ? `DTSTART;TZID=Europe/Tirane:${wall(event.date, event.start)}` : `DTSTART:${calendarInstant(event.date, event.start)}`,
-      recurring ? `DTEND;TZID=Europe/Tirane:${wall(event.date, event.end)}` : `DTEND:${calendarInstant(event.date, event.end)}`,
-      ...recurring ? [`RRULE:FREQ=WEEKLY;UNTIL=${calendarInstant(event.until || SEMESTER_END, "23:59").replace(/00Z$/, "59Z")}`, ...(event.exclusions || []).map((date) => `EXDATE;TZID=Europe/Tirane:${wall(date, event.start)}`)] : [],
-      `SUMMARY:${escapeText(event.title)}`,
-      `LOCATION:${escapeText(event.room || "Pa sall\xEB")}`,
-      `DESCRIPTION:${escapeText([event.description, event.onlineUrl].filter(Boolean).join("\n\n"))}`,
-      "STATUS:CONFIRMED",
-      "END:VEVENT"
-    );
+  function calendarCollection(events, { title = "Orari im \xB7 Fakulteti Filozofik" } = {}) {
+    if (!Array.isArray(events) || events.length > 2e3) throw Error("Invalid calendar collection.");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fakulteti Filozofik//Rezervimet//SQ", "CALSCALE:GREGORIAN", "X-WR-TIMEZONE:Europe/Tirane", `X-WR-CALNAME:${escapeText(title)}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+    if (events.some((event) => event.weekly === true)) lines.push(...timezone);
+    for (const event of events) {
+      const recurring = event.weekly === true;
+      if (event.cancelled !== true) lines.push(
+        "BEGIN:VEVENT",
+        `UID:${escapeText(event.id)}@filozofiku.github.io`,
+        `DTSTAMP:${stamp(event.updatedAt)}`,
+        `LAST-MODIFIED:${stamp(event.updatedAt)}`,
+        `SEQUENCE:${event.sequence || 0}`,
+        recurring ? `DTSTART;TZID=Europe/Tirane:${wall(event.date, event.start)}` : `DTSTART:${calendarInstant(event.date, event.start)}`,
+        recurring ? `DTEND;TZID=Europe/Tirane:${wall(event.date, event.end)}` : `DTEND:${calendarInstant(event.date, event.end)}`,
+        ...recurring ? [`RRULE:FREQ=WEEKLY;UNTIL=${calendarInstant(event.until || SEMESTER_END, "23:59").replace(/00Z$/, "59Z")}`, ...(event.exclusions || []).map((date) => `EXDATE;TZID=Europe/Tirane:${wall(date, event.start)}`)] : [],
+        `SUMMARY:${escapeText(event.title)}`,
+        `LOCATION:${escapeText(event.room || "Pa sall\xEB")}`,
+        `DESCRIPTION:${escapeText([event.description, event.onlineUrl].filter(Boolean).join("\n\n"))}`,
+        "STATUS:CONFIRMED",
+        "END:VEVENT"
+      );
+    }
     lines.push("END:VCALENDAR");
     return lines.map(fold).join("\r\n") + "\r\n";
+  }
+  function calendarFile(event) {
+    return calendarCollection([event], { title: event.title || "Fakulteti Filozofik" });
+  }
+
+  // public-schedule/personal-calendar-model.js
+  var TYPES = ["teacher", "group", "room", "class", "booking"];
+  var PREFIX = { teacher: "t_", group: "g_", room: "r_" };
+  var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  var MAX_CALENDAR_SELECTIONS = 150;
+  function calendarProfile(value) {
+    if (value?.version !== 1 || !Array.isArray(value.selections) || value.selections.length > MAX_CALENDAR_SELECTIONS) throw Error("Invalid personal calendar.");
+    const unique = /* @__PURE__ */ new Map();
+    for (const item of value.selections) {
+      if (!item || !TYPES.includes(item.kind) || typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(item.id) || PREFIX[item.kind] && !new RegExp("^" + PREFIX[item.kind] + "[a-f0-9]{12}$").test(item.id) || item.kind === "class" && !item.id.startsWith("class-")) throw Error("Invalid calendar selection.");
+      unique.set(item.kind + ":" + item.id, { kind: item.kind, id: item.id });
+    }
+    return { version: 1, selections: [...unique.values()].sort((a, b) => (a.kind + ":" + a.id).localeCompare(b.kind + ":" + b.id)) };
+  }
+  function encodeCalendarProfile(value) {
+    const profile = calendarProfile(value), bytes = [1, profile.selections.length];
+    for (const item of profile.selections) {
+      bytes.push(TYPES.indexOf(item.kind) + 1);
+      if (PREFIX[item.kind]) for (let i = 2; i < 14; i += 2) bytes.push(parseInt(item.id.slice(i, i + 2), 16));
+      else {
+        bytes.push(item.id.length);
+        for (const char of item.id) bytes.push(char.charCodeAt(0));
+      }
+    }
+    let output = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+      const n = bytes[i] << 16 | (bytes[i + 1] || 0) << 8 | (bytes[i + 2] || 0);
+      output += alphabet[n >>> 18 & 63] + alphabet[n >>> 12 & 63] + (i + 1 < bytes.length ? alphabet[n >>> 6 & 63] : "") + (i + 2 < bytes.length ? alphabet[n & 63] : "");
+    }
+    if (output.length > 8192) throw Error("The selected calendar is too large for a subscription link.");
+    return output;
+  }
+  function decodeCalendarProfile(token) {
+    if (typeof token !== "string" || token.length > 8192 || !token.length || !/^[A-Za-z0-9_-]+$/.test(token) || token.length % 4 === 1) throw Error("Invalid personal calendar link.");
+    const bytes = [];
+    let buffer = 0, bits = 0;
+    for (const char of token) {
+      buffer = buffer << 6 | alphabet.indexOf(char);
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push(buffer >>> bits & 255);
+      }
+    }
+    if (bytes[0] !== 1 || bytes.length < 2 || bytes[1] > MAX_CALENDAR_SELECTIONS) throw Error("Invalid personal calendar link.");
+    let offset = 2;
+    const selections = [];
+    for (let n = 0; n < bytes[1]; n++) {
+      const kind = TYPES[bytes[offset++] - 1];
+      if (!kind) throw Error("Invalid personal calendar link.");
+      let id;
+      if (PREFIX[kind]) {
+        if (offset + 6 > bytes.length) throw Error("Incomplete personal calendar link.");
+        id = PREFIX[kind] + bytes.slice(offset, offset + 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+        offset += 6;
+      } else {
+        const length = bytes[offset++];
+        if (!length || offset + length > bytes.length) throw Error("Incomplete personal calendar link.");
+        id = String.fromCharCode(...bytes.slice(offset, offset + length));
+        offset += length;
+      }
+      selections.push({ kind, id });
+    }
+    if (offset !== bytes.length) throw Error("Invalid personal calendar link.");
+    const profile = calendarProfile({ version: 1, selections });
+    if (encodeCalendarProfile(profile) !== token) throw Error("Invalid personal calendar encoding.");
+    return profile;
+  }
+  function matchesCalendarProfile(profile, item, { regular = false } = {}) {
+    return profile.selections.some((selected) => selected.kind === "class" ? regular ? item.id === selected.id : item.classMove?.classId === selected.id : selected.kind === "booking" ? !regular && item.id === selected.id : selected.kind === "room" ? item.roomId === selected.id || !regular && item.classMove?.original?.roomId === selected.id : selected.kind === "teacher" ? (item.teacherIds || []).includes(selected.id) : (item.groupIds || []).includes(selected.id));
   }
 
   // public-schedule/regular-classes.js
@@ -93,16 +171,150 @@ var FacultyCalendar = (() => {
     return null;
   }
 
-  // calendar-service/worker.js
-  var DOCUMENTS = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/";
+  // calendar-service/personal.js
+  var DOCUMENTS = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents";
   var CATALOG = "https://filozofiku.github.io/calendar-classes.json";
-  function decode(value) {
+  function decode(v) {
+    if ("stringValue" in v) return v.stringValue;
+    if ("integerValue" in v) return Number(v.integerValue);
+    if ("booleanValue" in v) return v.booleanValue;
+    if ("timestampValue" in v) return v.timestampValue;
+    if ("arrayValue" in v) return (v.arrayValue.values || []).map(decode);
+    if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, v2]) => [k, decode(v2)]));
+    return null;
+  }
+  function fetchJSON(url, options) {
+    const response = UrlFetchApp.fetch(url, { ...options, muteHttpExceptions: true });
+    if (response.getResponseCode() !== 200) throw Error("The public calendar source is unavailable. Please retry.");
+    return JSON.parse(response.getContentText());
+  }
+  function shared(key, seconds, load, { fresh = false } = {}) {
+    let cache;
+    try {
+      cache = typeof CacheService !== "undefined" ? CacheService.getScriptCache() : null;
+    } catch {
+    }
+    const read2 = () => {
+      try {
+        const meta = JSON.parse(cache?.get(key) || "null");
+        if (!meta || meta.until < Date.now()) return null;
+        let text = "";
+        for (let i = 0; i < meta.parts; i++) {
+          const part = cache.get(key + ":" + meta.generation + ":" + i);
+          if (part == null) return null;
+          text += part;
+        }
+        return JSON.parse(text);
+      } catch {
+        return null;
+      }
+    };
+    if (!fresh) {
+      const hit = read2();
+      if (hit) return hit;
+    }
+    let lock;
+    try {
+      lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
+    } catch {
+    }
+    if (lock && !lock.tryLock(5e3)) throw Error("Calendar data is being refreshed. Please retry shortly.");
+    try {
+      if (!fresh) {
+        const hit = read2();
+        if (hit) return hit;
+      }
+      const value = load(), text = JSON.stringify(value), generation = String(Date.now()) + Math.random().toString(36).slice(2), parts = Math.ceil(text.length / 18e3);
+      try {
+        for (let i = 0; i < parts; i++) cache?.put(key + ":" + generation + ":" + i, text.slice(i * 18e3, (i + 1) * 18e3), seconds);
+        cache?.put(key, JSON.stringify({ generation, parts, until: Date.now() + seconds * 1e3 }), seconds);
+      } catch {
+      }
+      return value;
+    } finally {
+      lock?.releaseLock();
+    }
+  }
+  function readPersonalSources({ fresh = false } = {}) {
+    const validCatalog = (classes2) => {
+      if (classes2.resourceVersion !== 1 || !Array.isArray(classes2.classes) || !/^\d{4}-\d{2}-\d{2}$/.test(classes2.semesterStart) || !/^\d{4}-\d{2}-\d{2}$/.test(classes2.semesterEnd) || !Number.isFinite(Date.parse(classes2.semesterStart)) || !Number.isFinite(Date.parse(classes2.semesterEnd)) || classes2.semesterStart > classes2.semesterEnd || classes2.classes.some((c) => !Array.isArray(c.groupIds) || !Array.isArray(c.teacherIds) || typeof c.roomId !== "string")) throw Error("The timetable catalog must be updated before connecting schedules.");
+      return classes2;
+    };
+    const classes = validCatalog(shared("faculty-public-classes:v1", 300, () => validCatalog(fetchJSON(CATALOG)), { fresh }));
+    const reference = shared("faculty-public-reference:v1", 3600, () => {
+      const catalog = fetchJSON(DOCUMENTS + "/resourceCatalog/current");
+      const periods = fetchJSON(DOCUMENTS + "/periods?pageSize=100");
+      if (periods.nextPageToken) throw Error("Too many timetable periods.");
+      return { catalog: decode({ mapValue: { fields: catalog.fields } }), periods: (periods.documents || []).map((doc) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }) })) };
+    }, { fresh });
+    const dynamic = shared("faculty-public-schedule:v1:" + classes.semesterStart + ":" + classes.semesterEnd, 300, () => {
+      const query = (collection, limit, extra = {}, readTime) => {
+        const rows2 = fetchJSON(DOCUMENTS + ":runQuery", { method: "post", contentType: "application/json", payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], limit, ...extra }, ...readTime ? { readTime } : {} }) });
+        if (!Array.isArray(rows2) || rows2.some((row) => row.error)) throw Error("Invalid public calendar response.");
+        const docs = rows2.filter((row) => row.document);
+        if (docs.length >= limit) throw Error("The calendar is too large to synchronize safely.");
+        return { readTime: rows2.find((row) => row.readTime)?.readTime, docs: docs.map(({ document: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime })) };
+      };
+      const bookings = query("publicBookings", 2001, { where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "date" }, op: "GREATER_THAN_OR_EQUAL", value: { stringValue: classes.semesterStart } } }, { fieldFilter: { field: { fieldPath: "date" }, op: "LESS_THAN_OR_EQUAL", value: { stringValue: classes.semesterEnd } } }] } } });
+      if (!bookings.readTime) throw Error("Public calendar consistency could not be verified.");
+      const weekdays = new Set(classes.classes.map((c) => c.d)), dates = [];
+      for (const day = /* @__PURE__ */ new Date(classes.semesterStart + "T12:00:00Z"); day.toISOString().slice(0, 10) <= classes.semesterEnd; day.setUTCDate(day.getUTCDate() + 1)) {
+        if (weekdays.has((day.getUTCDay() + 6) % 7)) dates.push(day.toISOString().slice(0, 10));
+        if (dates.length > 366) throw Error("The semester is too long.");
+      }
+      const names = dates.map((date) => "projects/filozofiku/databases/(default)/documents/calendarDays/" + date);
+      const rows = names.length ? fetchJSON(DOCUMENTS + ":batchGet", { method: "post", contentType: "application/json", payload: JSON.stringify({ documents: names, readTime: bookings.readTime }) }) : [];
+      if (!Array.isArray(rows) || rows.length !== names.length || rows.some((row) => row.error || !row.found && !row.missing)) throw Error("Academic calendar dates could not be verified.");
+      const days = rows.filter((row) => row.found).map(({ found: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime }));
+      return { bookings: bookings.docs, days: Object.fromEntries(days.map((day) => [day.id, day])) };
+    }, { fresh });
+    return { ...classes, ...reference, ...dynamic };
+  }
+  function personalEvents(value, source) {
+    const profile = calendarProfile(value);
+    if (!profile.selections.length) return [];
+    if (source.resourceVersion !== 1) throw Error("The timetable catalog must be updated before connecting schedules.");
+    const events = [], periods = new Map(source.periods.map((p) => [p.id, p]));
+    for (const cls of source.classes) {
+      if (!matchesCalendarProfile(profile, cls, { regular: true })) continue;
+      if (!Array.isArray(cls.groupIds) || !Array.isArray(cls.teacherIds) || typeof cls.roomId !== "string") throw Error("The timetable catalog must be updated before connecting schedules.");
+      if (!Number.isInteger(cls.d) || cls.d < 0 || cls.d > 6 || !Number.isFinite(Date.parse(source.semesterStart)) || !Number.isFinite(Date.parse(source.semesterEnd))) throw Error("Invalid teaching dates.");
+      const first = /* @__PURE__ */ new Date(source.semesterStart + "T12:00:00Z");
+      while ((first.getUTCDay() + 6) % 7 !== cls.d) first.setUTCDate(first.getUTCDate() + 1);
+      const exclusions = new Set(source.holidays || []);
+      let updatedAt = cls.updatedAt;
+      for (const day = new Date(first); day.toISOString().slice(0, 10) <= source.semesterEnd; day.setUTCDate(day.getUTCDate() + 7)) {
+        const date = day.toISOString().slice(0, 10), control = source.days[date];
+        if (!control) throw Error("An academic calendar date is unavailable.");
+        if (control.fetActive === false || control.cancelledClasses?.[cls.id] || classCancellation({ t: cls.title, r: cls.room, p: cls.teacher, s: 0, e: 1 }, control, [cls.start, cls.end])) exclusions.add(date);
+        if (control.updatedAt > updatedAt) updatedAt = control.updatedAt;
+      }
+      events.push({ ...cls, kind: "class", date: first.toISOString().slice(0, 10), weekly: true, until: source.semesterEnd, exclusions: [...exclusions].sort(), description: [cls.tag, cls.groups, cls.teacher].filter(Boolean).join("\n\n"), updatedAt });
+    }
+    for (const booking of source.bookings) {
+      if (!matchesCalendarProfile(profile, booking)) continue;
+      const selected = (booking.periodIds || []).map((id) => periods.get(id));
+      if (!selected.length || selected.some((p) => !p)) throw Error("Booking periods are unavailable.");
+      selected.sort((a, b) => a.start.localeCompare(b.start));
+      if (selected.some((p, i) => i && selected[i - 1].end !== p.start)) throw Error("Invalid booking periods.");
+      const room = booking.roomId ? source.catalog.rooms?.[booking.roomId] : booking.location || "Pa sall\xEB";
+      if (!room) throw Error("A booking room is unavailable.");
+      events.push({ kind: "booking", id: booking.id, title: booking.title, date: booking.date, start: selected[0].start, end: selected.at(-1).end, room, description: booking.description || "", onlineUrl: booking.onlineUrl || "", updatedAt: booking.updatedAt });
+    }
+    if (events.length > 2e3) throw Error("This selection includes too many calendar activities. Choose fewer schedules.");
+    return events.sort((a, b) => (a.kind + ":" + a.id).localeCompare(b.kind + ":" + b.id));
+  }
+
+  // calendar-service/worker.js
+  var DOCUMENTS2 = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/";
+  var CATALOG2 = "https://filozofiku.github.io/calendar-classes.json";
+  function decode2(value) {
     if ("stringValue" in value) return value.stringValue;
     if ("integerValue" in value) return Number(value.integerValue);
     if ("booleanValue" in value) return value.booleanValue;
     if ("timestampValue" in value) return value.timestampValue;
-    if ("arrayValue" in value) return (value.arrayValue.values || []).map(decode);
-    if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, decode(v)]));
+    if ("arrayValue" in value) return (value.arrayValue.values || []).map(decode2);
+    if ("mapValue" in value) return Object.fromEntries(Object.entries(value.mapValue.fields || {}).map(([k, v]) => [k, decode2(v)]));
     return null;
   }
   function read(url, missing = false) {
@@ -138,7 +350,7 @@ var FacultyCalendar = (() => {
         pending.push(path);
       }
       if (pending.length) {
-        const responses = UrlFetchApp.fetchAll(pending.map((path) => ({ url: DOCUMENTS + path, muteHttpExceptions: true })));
+        const responses = UrlFetchApp.fetchAll(pending.map((path) => ({ url: DOCUMENTS2 + path, muteHttpExceptions: true })));
         responses.forEach((response, index) => {
           const path = pending[index], status = response.getResponseCode();
           if (missing && status === 404) {
@@ -148,7 +360,7 @@ var FacultyCalendar = (() => {
           if (status !== 200) throw Error("Calendar source unavailable. Try again later.");
           const raw = JSON.parse(response.getContentText());
           if (!raw || typeof raw.updateTime !== "string") throw Error("Invalid calendar source.");
-          const value = { ...decode({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
+          const value = { ...decode2({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
           const entry = { value, until: Date.now() + 6e4 };
           memo.set(path, entry);
           const serialized = JSON.stringify(entry);
@@ -174,7 +386,7 @@ var FacultyCalendar = (() => {
         const room = data.roomId ? document2("rooms/" + encodeURIComponent(data.roomId)).name : data.location || "Pa sall\xEB";
         return { id, title: data.title, date: data.date, start: periods[0].start, end: periods.at(-1).end, room, description: data.description, onlineUrl: data.onlineUrl, updatedAt: data.updatedAt, sequence: Math.floor(Date.parse(data.updatedAt) / 1e3) };
       }
-      catalog || (catalog = read(CATALOG));
+      catalog || (catalog = read(CATALOG2));
       const event = catalog.classes.find((e) => e.id === id);
       if (!event) return { id, cancelled: true };
       const first = /* @__PURE__ */ new Date(catalog.semesterStart + "T12:00:00Z");
@@ -196,7 +408,13 @@ var FacultyCalendar = (() => {
     return createEventReader({ fresh: true })(parameters);
   }
   function serve(request) {
-    const event = createEventReader()(request?.parameter || {});
+    const parameters = request?.parameter || {};
+    if (parameters.schedule) {
+      if (parameters.booking || parameters.class) throw Error("Choose one calendar source.");
+      const profile = decodeCalendarProfile(parameters.schedule), events = profile.selections.length ? personalEvents(profile, readPersonalSources()) : [];
+      return ContentService.createTextOutput(calendarCollection(events.map((event2) => ({ ...event2, id: event2.kind + ":" + event2.id })))).setMimeType(ContentService.MimeType.ICAL);
+    }
+    const event = createEventReader()(parameters);
     return ContentService.createTextOutput(calendarFile(event)).setMimeType(ContentService.MimeType.ICAL);
   }
   return __toCommonJS(worker_exports);

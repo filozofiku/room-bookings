@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Orari im · Fakulteti Filozofik",
+  "short_name": "Orari im",
+  "description": "Orari personal dhe aktivitetet e Fakultetit Filozofik, Universiteti i Prishtinës.",
+  "lang": "sq",
+  "start_url": "/?source=installed#orari/im",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f6f6",
+  "theme_color": "#99080d",
+  "icons": [
+    {"src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/app-icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

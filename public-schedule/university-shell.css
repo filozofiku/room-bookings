@@ -166,3 +166,8 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 .student-email-subscriptions[data-subscription-state=active] .student-email-state{color:#125233;background:#edf8f1;border-color:#a4d1b5}
 #studentEmailIdentity{font-weight:600}
 #studentEmailDraftHint{font-size:.9rem}
+
+.install-app summary,.personal-calendar-connection summary{font-weight:700;cursor:pointer}
+.personal-calendar-connection .tool-btn{display:inline-block;margin:5px 8px 5px 0;white-space:normal;text-decoration:none}
+.personal-calendar-connection input{display:block;width:100%;max-width:100%;min-width:0;margin:10px 0}
+.personal-calendar-connection p,.install-app p{overflow-wrap:anywhere}

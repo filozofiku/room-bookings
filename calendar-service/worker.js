@@ -1,4 +1,6 @@
-import {calendarFile} from '../src/calendar-export.js';
+import {calendarFile,calendarCollection} from '../src/calendar-export.js';
+import {decodeCalendarProfile} from '../public-schedule/personal-calendar-model.js';
+import {readPersonalSources,personalEvents} from './personal.js';
 import {classCancellation} from '../public-schedule/regular-classes.js';
 // Only public Firestore documents are fetched, without authentication or secrets.
 const DOCUMENTS='https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/';
@@ -79,6 +81,12 @@ export function eventFor(parameters){return createEventReader({fresh:true})(para
 export function serve(request){
  // Do not cache failures or return an empty calendar on transient source errors.
  // Throwing makes Google retain the previous events and retry later.
- const event=createEventReader()(request?.parameter||{});
+ const parameters=request?.parameter||{};
+ if(parameters.schedule){
+  if(parameters.booking||parameters.class)throw Error('Choose one calendar source.');
+  const profile=decodeCalendarProfile(parameters.schedule),events=profile.selections.length?personalEvents(profile,readPersonalSources()):[];
+  return ContentService.createTextOutput(calendarCollection(events.map(event=>({...event,id:event.kind+':'+event.id})))).setMimeType(ContentService.MimeType.ICAL);
+ }
+ const event=createEventReader()(parameters);
  return ContentService.createTextOutput(calendarFile(event)).setMimeType(ContentService.MimeType.ICAL);
 }

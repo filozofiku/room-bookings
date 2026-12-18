@@ -15,17 +15,21 @@ const stamp=value=>new Date(value||Date.now()).toISOString().replace(/[-:]/g,'')
 const wall=(date,time)=>`${date.replaceAll('-','')}T${time.replace(':','')}00`;
 // Explicit timezone rules keep weekly classes at the same local time across DST.
 const timezone=['BEGIN:VTIMEZONE','TZID:Europe/Tirane','BEGIN:DAYLIGHT','DTSTART:19700329T020000','RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU','TZOFFSETFROM:+0100','TZOFFSETTO:+0200','END:DAYLIGHT','BEGIN:STANDARD','DTSTART:19701025T030000','RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU','TZOFFSETFROM:+0200','TZOFFSETTO:+0100','END:STANDARD','END:VTIMEZONE'];
-export function calendarFile(event){
-  const recurring=event.weekly===true;
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fakulteti Filozofik//Rezervimet//SQ','CALSCALE:GREGORIAN','X-WR-TIMEZONE:Europe/Tirane',`X-WR-CALNAME:${escapeText(event.title||'Fakulteti Filozofik')}`,'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
-  if(recurring)lines.push(...timezone);
+export function calendarCollection(events,{title='Orari im · Fakulteti Filozofik'}={}){
+  if(!Array.isArray(events)||events.length>2000)throw Error('Invalid calendar collection.');
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Fakulteti Filozofik//Rezervimet//SQ','CALSCALE:GREGORIAN','X-WR-TIMEZONE:Europe/Tirane',`X-WR-CALNAME:${escapeText(title)}`,'REFRESH-INTERVAL;VALUE=DURATION:PT1H','X-PUBLISHED-TTL:PT1H'];
+  if(events.some(event=>event.weekly===true))lines.push(...timezone);
+  for(const event of events){const recurring=event.weekly===true;
   if(event.cancelled!==true)lines.push('BEGIN:VEVENT',`UID:${escapeText(event.id)}@filozofiku.github.io`,`DTSTAMP:${stamp(event.updatedAt)}`,`LAST-MODIFIED:${stamp(event.updatedAt)}`,`SEQUENCE:${event.sequence||0}`,
     recurring?`DTSTART;TZID=Europe/Tirane:${wall(event.date,event.start)}`:`DTSTART:${calendarInstant(event.date,event.start)}`,
     recurring?`DTEND;TZID=Europe/Tirane:${wall(event.date,event.end)}`:`DTEND:${calendarInstant(event.date,event.end)}`,
     ...(recurring?[`RRULE:FREQ=WEEKLY;UNTIL=${calendarInstant(event.until||SEMESTER_END,'23:59').replace(/00Z$/,'59Z')}`,...(event.exclusions||[]).map(date=>`EXDATE;TZID=Europe/Tirane:${wall(date,event.start)}`)]:[]),
     `SUMMARY:${escapeText(event.title)}`,`LOCATION:${escapeText(event.room||'Pa sallë')}`,`DESCRIPTION:${escapeText([event.description,event.onlineUrl].filter(Boolean).join('\n\n'))}`,'STATUS:CONFIRMED','END:VEVENT');
+  }
   lines.push('END:VCALENDAR');return lines.map(fold).join('\r\n')+'\r\n';
 }
+export function calendarFile(event){return calendarCollection([event],{title:event.title||'Fakulteti Filozofik'});}
+
 let configuration;
 async function subscription(event){
   configuration ||= fetch('https://filozofiku.github.io/calendar-config.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('configuration');return r.json();}).catch(error=>{configuration=null;throw error;});

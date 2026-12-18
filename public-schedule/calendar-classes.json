@@ -9,6 +9,26 @@
       "d": 0,
       "start": "09:00",
       "end": "10:30",
+      "title": "Filozofi analitike",
+      "tag": "Ligjërata, Zgjedhore",
+      "groups": "Filozofi-3BA",
+      "teacher": "Kristë Shtufi",
+      "room": "Salla 204",
+      "id": "class-95",
+      "key": "[0,\"09:00\",\"10:30\",\"Filozofi analitike\",\"Ligjërata, Zgjedhore\",\"Filozofi-3BA\",\"Kristë Shtufi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_ffea481fcf6e"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.775Z"
+    },
+    {
+      "d": 0,
+      "start": "09:00",
+      "end": "10:30",
       "title": "Neuropsikologji",
       "tag": "Ushtrime",
       "groups": "Psikologji-3BA",
@@ -16,6 +36,13 @@
       "room": "Salla 05",
       "id": "class-356",
       "key": "[0,\"09:00\",\"10:30\",\"Neuropsikologji\",\"Ushtrime\",\"Psikologji-3BA\",\"Pozita 13\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.062Z"
     },
     {
@@ -29,6 +56,13 @@
       "room": "Salla 106",
       "id": "class-212",
       "key": "[0,\"09:00\",\"10:30\",\"Politika ne Lindjen e Mesme\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Zenun Halili\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_1ca1f478bf79"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -42,6 +76,13 @@
       "room": "Salla 101",
       "id": "class-324",
       "key": "[0,\"09:00\",\"10:30\",\"Psikologji e përgjithshme\",\"Ushtrime\",\"Psikologji-1BA-Grupi 1\",\"Pozita 12\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -55,6 +96,14 @@
       "room": "Salla 201",
       "id": "class-188",
       "key": "[0,\"09:00\",\"10:30\",\"Shkrim akademik dhe mendim kritik\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Artan Mustafa\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_5357cd98d192"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -68,6 +117,13 @@
       "room": "Salla 128",
       "id": "class-248",
       "key": "[0,\"09:00\",\"11:15\",\"Shkrim akademik\",\"Ligjërata\",\"Punë Sociale-1BA\",\"Avdyl Gashi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_52c318848e0b"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -81,6 +137,14 @@
       "room": "Salla 014",
       "id": "class-334",
       "key": "[0,\"09:15\",\"11:30\",\"Intervista terapeutike\",\"Ligjërata\",\"Psikologji-2BA\",\"Aliriza Arënliu\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_b9d201d13597"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -94,6 +158,13 @@
       "room": "Salla 109",
       "id": "class-143",
       "key": "[0,\"09:15\",\"11:30\",\"Praktikumi sociologjik\",\"Ligjërata\",\"Sociologji-2BA\",\"Shemsi Krasniqi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_7bccda1ed76c"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -107,6 +178,13 @@
       "room": "Salla 108",
       "id": "class-308",
       "key": "[0,\"09:30\",\"11:00\",\"Migrimi dhe siguria sociale\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Bubulinë Syla\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_c4152d40ef9d"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -120,6 +198,14 @@
       "room": "Salla 04",
       "id": "class-24",
       "key": "[0,\"09:30\",\"11:45\",\"Histori Botërore Moderne I\",\"Ligjërata\",\"Histori-3BA\",\"Mentor Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_dfa67379af98"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -133,6 +219,14 @@
       "room": "Salla 03",
       "id": "class-14",
       "key": "[0,\"09:30\",\"11:45\",\"Histori Evropës Juglindore I\",\"Ligjërata\",\"Histori-2BA\",\"Muhamet Gllogjani\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_0132021978ad"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -146,6 +240,14 @@
       "room": "Salla 202",
       "id": "class-225",
       "key": "[0,\"09:45\",\"11:15\",\"Financat publike\",\"Ligjërata, Zgjedhore\",\"Administrim Publik-3BA\",\"Sejdi Rexhepi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_8f64b690b0d0"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -159,6 +261,13 @@
       "room": "Salla 114",
       "id": "class-155",
       "key": "[0,\"10:00\",\"11:30\",\"Popullsia dhe migrimet\",\"Ligjërata\",\"Sociologji-3BA\",\"Lumnije Kadriu\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_9b874d7df094"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -172,6 +281,14 @@
       "room": "Salla 103",
       "id": "class-266",
       "key": "[0,\"10:00\",\"12:15\",\"Gjinia dhe diversiteti\",\"Ligjërata\",\"Punë Sociale-3BA\",\"Vjollca Krasniqi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_0fc87bdd5fb0"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -185,6 +302,13 @@
       "room": "Salla 302",
       "id": "class-134",
       "key": "[0,\"10:15\",\"11:45\",\"Hyrje në sociologji\",\"Ushtrime\",\"Sociologji-1BA-Grupi 1\",\"Albert Mecini\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_5d19e1ea36e1"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_4f6bd5899171"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -198,6 +322,13 @@
       "room": "Salla 106",
       "id": "class-66",
       "key": "[0,\"10:30\",\"12:00\",\"Logjikë deduktive\",\"Ligjërata\",\"Filozofi-1BA\",\"Kristë Shtufi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_ffea481fcf6e"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -211,6 +342,14 @@
       "room": "Salla 05",
       "id": "class-323",
       "key": "[0,\"10:30\",\"12:45\",\"Etika në psikologji\",\"Ligjërata\",\"Psikologji-1BA\",\"Natyra Agani\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_373533986594"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_1fb689e3c371",
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -224,6 +363,14 @@
       "room": "Salla 201",
       "id": "class-194",
       "key": "[0,\"10:45\",\"12:15\",\"Shkrim akademik dhe mendim kritik\",\"Ushtrime\",\"Shkenca Politike-1BA\",\"Butrint Berisha\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_34c5883935d5"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -237,6 +384,13 @@
       "room": "Salla 108",
       "id": "class-310",
       "key": "[0,\"11:00\",\"12:30\",\"Muzetë dhe ekspozimi i kulturës\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Ganimete Zogaj\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_b7e55729682a"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -250,6 +404,14 @@
       "room": "Salla 202",
       "id": "class-231",
       "key": "[0,\"11:15\",\"12:00\",\"Financat publike\",\"Ushtrime, Zgjedhore\",\"Administrim Publik-3BA\",\"Sejdi Rexhepi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_8f64b690b0d0"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -263,6 +425,13 @@
       "room": "Salla 101",
       "id": "class-355",
       "key": "[0,\"11:15\",\"12:45\",\"Psikologji kognitive\",\"Ushtrime\",\"Psikologji-3BA\",\"Jon Konjufca\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_53cafe33e958"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -276,6 +445,13 @@
       "room": "Salla 014",
       "id": "class-18",
       "key": "[0,\"11:45\",\"14:00\",\"Gjeografi Historike e Ballkanit\",\"Ligjërata, Zgjedhore\",\"Histori-2BA-Zgjedhore 1\",\"Muhamet Mala\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_c93e27bb958b"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -289,6 +465,13 @@
       "room": "Salla 302",
       "id": "class-92",
       "key": "[0,\"12:00\",\"13:30\",\"Estetikë\",\"Ligjërata\",\"Filozofi-3BA\",\"Labinot Kelmendi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_a42984aa5f91"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -302,6 +485,13 @@
       "room": "Salla 04",
       "id": "class-7",
       "key": "[0,\"12:00\",\"13:30\",\"Hyrje në Histori\",\"Ushtrime\",\"Histori-1BA\",\"Oktaj Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -315,6 +505,13 @@
       "room": "Salla 109",
       "id": "class-346",
       "key": "[0,\"12:00\",\"13:30\",\"Psikologji personaliteti\",\"Ushtrime\",\"Psikologji-2BA-Grupi 2\",\"Pozita 12\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -328,6 +525,13 @@
       "room": "Salla 106",
       "id": "class-209",
       "key": "[0,\"12:00\",\"14:15\",\"Teoritë e Marrëdhënieve Ndërkombëtare\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Bardhok Bashota\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_5b0fb46a8858"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -341,6 +545,13 @@
       "room": "Salla 202",
       "id": "class-71",
       "key": "[0,\"12:15\",\"13:45\",\"Logjikë deduktive\",\"Ushtrime\",\"Filozofi-1BA\",\"Lekë Nikollbibaj\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -354,6 +565,13 @@
       "room": "Salla 105",
       "id": "class-160",
       "key": "[0,\"12:15\",\"13:45\",\"Sociologji e identitetit\",\"Ushtrime\",\"Sociologji-3BA\",\"Albert Mecini\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_5d19e1ea36e1"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -367,6 +585,13 @@
       "room": "Salla 03",
       "id": "class-46",
       "key": "[0,\"12:15\",\"14:30\",\"Histori Ekonomike e Ballkanit XIX-XX\",\"Ligjërata\",\"Koha e Re-2MA\",\"Mentor Hasani\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_dfa67379af98"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -380,6 +605,13 @@
       "room": "Salla 203A",
       "id": "class-140",
       "key": "[0,\"12:30\",\"14:00\",\"Shkrimi akademik\",\"Ushtrime\",\"Sociologji-1BA-Grupi 2\",\"Bleona Kurteshi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -393,6 +625,13 @@
       "room": "Salla 128",
       "id": "class-258",
       "key": "[0,\"12:30\",\"14:00\",\"Sjellja njerëzore dhe mjedisi social\",\"Ligjërata, Zgjedhore\",\"Punë Sociale-2BA\",\"Avdyl Gashi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_52c318848e0b"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -406,6 +645,14 @@
       "room": "Salla 201",
       "id": "class-186",
       "key": "[0,\"12:30\",\"14:45\",\"Sistemi politik i Kosovës\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Zenun Halili\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_1ca1f478bf79"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -419,6 +666,13 @@
       "room": "Salla 05",
       "id": "class-341",
       "key": "[0,\"12:45\",\"14:15\",\"Intervista terapeutike\",\"Ushtrime\",\"Psikologji-2BA-Grupi 1\",\"Pozita 13\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_5511356be48f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -432,6 +686,13 @@
       "room": "Salla 101",
       "id": "class-357",
       "key": "[0,\"12:45\",\"14:15\",\"Psikologji diferenciale\",\"Ushtrime\",\"Psikologji-3BA\",\"Jon Konjufca\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_53cafe33e958"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -445,6 +706,13 @@
       "room": "Salla 204",
       "id": "class-151",
       "key": "[0,\"13:00\",\"14:30\",\"Sociologji e religjionit\",\"Ushtrime, Zgjedhore\",\"Sociologji-2BA\",\"Endrit Temaj\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_861d7d0c8af1"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -458,6 +726,13 @@
       "room": "Salla 103",
       "id": "class-247",
       "key": "[0,\"13:00\",\"15:15\",\"Të drejtat e njeriut\",\"Ligjërata\",\"Punë Sociale-1BA\",\"Vjollca Krasniqi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_0fc87bdd5fb0"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -471,6 +746,13 @@
       "room": "Salla 202",
       "id": "class-327",
       "key": "[0,\"13:45\",\"15:15\",\"Psikologji zhvillimore I\",\"Ushtrime\",\"Psikologji-1BA-Grupi 1\",\"Natyra Agani\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_373533986594"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -484,6 +766,13 @@
       "room": "Salla 04",
       "id": "class-5",
       "key": "[0,\"13:45\",\"16:00\",\"Histori e Vjetër Shqiptare\",\"Ligjërata\",\"Histori-1BA\",\"Kujtime Boshtrakaj\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_fc2862efc375"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -497,6 +786,14 @@
       "room": "Salla 014",
       "id": "class-32",
       "key": "[0,\"14:00\",\"15:30\",\"Histori Moderne Shqiptare I\",\"Ushtrime\",\"Histori-3BA\",\"Oktaj Hasani\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -510,6 +807,13 @@
       "room": "Salla 128",
       "id": "class-65",
       "key": "[0,\"14:00\",\"16:15\",\"Hyrje në filozofi\",\"Ligjërata\",\"Filozofi-1BA\",\"Astrit Salihu\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_200c24b646a7"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -523,6 +827,14 @@
       "room": "Salla 101",
       "id": "class-337",
       "key": "[0,\"14:15\",\"15:45\",\"Filozofi e shkencës\",\"Ligjërata, Zgjedhore\",\"Psikologji-2BA\",\"Blerim Latifi\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -536,6 +848,13 @@
       "room": "Salla 109",
       "id": "class-330",
       "key": "[0,\"14:15\",\"15:45\",\"Shkrimi akademik për psikologji\",\"Ushtrime\",\"Psikologji-1BA-Grupi 2\",\"Pozita 13\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_1fb689e3c371"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -549,6 +868,13 @@
       "room": "Salla 203A",
       "id": "class-220",
       "key": "[0,\"14:30\",\"15:15\",\"Politika e vendeve në zhvillim\",\"Ushtrime, Zgjedhore\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Lirije Palushi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -562,6 +888,13 @@
       "room": "Salla 105",
       "id": "class-162",
       "key": "[0,\"14:30\",\"16:00\",\"Sociologji e globalizmit\",\"Ushtrime, Zgjedhore\",\"Sociologji-3BA\",\"Bleona Kurteshi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -575,6 +908,14 @@
       "room": "Salla 201",
       "id": "class-141",
       "key": "[0,\"14:45\",\"16:15\",\"Antropologji sociale\",\"Ushtrime, Zgjedhore\",\"Sociologji-1BA\",\"Endrit Temaj\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_861d7d0c8af1"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -588,6 +929,13 @@
       "room": "Salla 114",
       "id": "class-112",
       "key": "[0,\"15:00\",\"16:30\",\"Arti dhe Politika\",\"Ushtrime\",\"Filozofi Politike-1MA\",\"Lekë Nikollbibaj\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -601,6 +949,13 @@
       "room": "Salla 106",
       "id": "class-122",
       "key": "[0,\"15:00\",\"16:30\",\"Teoritë e Kushtetutshmërisë\",\"Ushtrime\",\"Filozofi Politike-2MA\",\"Ridvan Emini\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_60b9d40d4546"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -614,6 +969,13 @@
       "room": "Salla 203B",
       "id": "class-177",
       "key": "[0,\"15:00\",\"17:15\",\"Migrimi dhe diaspora\",\"Ligjërata\",\"Sociologji-2MA\",\"Tahir Latifi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_2f6d885b957b"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -627,6 +989,13 @@
       "room": "Salla 103",
       "id": "class-249",
       "key": "[0,\"15:15\",\"16:45\",\"Hyrje në punë sociale\",\"Ushtrime\",\"Punë Sociale-1BA\",\"Miranda Thaqi-Gashi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_d6fe4c9576c2"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -640,6 +1009,14 @@
       "room": "Salla 014",
       "id": "class-31",
       "key": "[0,\"15:30\",\"17:00\",\"Histori Botërore Moderne I\",\"Ushtrime\",\"Histori-3BA\",\"Oktaj Hasani\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -653,6 +1030,13 @@
       "room": "Salla 302",
       "id": "class-240",
       "key": "[0,\"15:45\",\"18:00\",\"Politika e Jashtme e Kosovës\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Enver Hoxhaj\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_a45b291c8af5"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -666,6 +1050,13 @@
       "room": "Salla 101",
       "id": "class-348",
       "key": "[0,\"15:45\",\"18:00\",\"Psikologji edukimi dhe teoritë e të nxënit\",\"Ligjërata\",\"Psikologji-3BA\",\"Aliriza Arënliu\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_b9d201d13597"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -679,6 +1070,13 @@
       "room": "Salla 202",
       "id": "class-386",
       "key": "[0,\"16:00\",\"16:45\",\"Testimi vlerësimi dhe diagnostikimi në psikologjinë klinike\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Pozita 12\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -692,6 +1090,13 @@
       "room": "Salla 203A",
       "id": "class-173",
       "key": "[0,\"16:00\",\"17:30\",\"Mediat dhe shoqëria\",\"Ushtrime, Zgjedhore\",\"Sociologji-1MA-Zgjedhore 1\",\"Bleona Kurteshi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_2f1aac9e6044"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -705,6 +1110,13 @@
       "room": "Salla 04",
       "id": "class-51",
       "key": "[0,\"16:15\",\"18:30\",\"Histori Urbane Moderne\",\"Ligjërata, Zgjedhore\",\"Koha e Re-2MA\",\"Skender Lutfiu\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_8d67617e09b8"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -718,6 +1130,14 @@
       "room": "Salla 109",
       "id": "class-267",
       "key": "[0,\"16:15\",\"18:30\",\"Mirëqenia e fëmijëve\",\"Ligjërata\",\"Punë Sociale-3BA\",\"Bujar Thaqi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_8cbce6c72b73"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -731,6 +1151,13 @@
       "room": "Salla 105",
       "id": "class-105",
       "key": "[0,\"16:30\",\"18:00\",\"Etika dhe Politika\",\"Ligjërata\",\"Filozofi Politike-1MA\",\"Blerim Latifi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -744,6 +1171,14 @@
       "room": "Salla 201",
       "id": "class-192",
       "key": "[0,\"16:30\",\"18:00\",\"Sistemi politik i Kosovës\",\"Ushtrime\",\"Shkenca Politike-1BA\",\"Elsa Krasniqi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_f2100f868efe"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -757,6 +1192,13 @@
       "room": "Salla 204",
       "id": "class-174",
       "key": "[0,\"16:30\",\"18:00\",\"Sociologji e zhvillimit\",\"Ushtrime, Zgjedhore\",\"Sociologji-1MA-Zgjedhore 2\",\"Endrit Temaj\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_861d7d0c8af1"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -770,6 +1212,13 @@
       "room": "Salla 114",
       "id": "class-115",
       "key": "[0,\"16:30\",\"18:00\",\"Teoritë e Kushtetutshmërisë\",\"Ligjërata\",\"Filozofi Politike-2MA\",\"Afrim Hoti\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_39935ba09b97"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -783,6 +1232,13 @@
       "room": "Salla 03",
       "id": "class-55",
       "key": "[0,\"16:30\",\"18:45\",\"Rregullimi dhe përpunimi i lëndës arkivore\",\"Ligjërata\",\"Arkivistikë-1MA\",\"Kujtime Boshtrakaj\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_fc2862efc375"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -796,6 +1252,13 @@
       "room": "Salla 103",
       "id": "class-318",
       "key": "[0,\"16:45\",\"18:15\",\"Shteti kombi dhe trashëgimia kulturore\",\"Ligjërata, Zgjedhore\",\"Trashëgimi Kulturore-1MA\",\"Arsim Canolli\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_1fc10a5a0930"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_50294e38a6be"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -809,6 +1272,13 @@
       "room": "Salla 05",
       "id": "class-39",
       "key": "[0,\"16:45\",\"19:00\",\"Histori e religjioneve komparative\",\"Ligjërata, Zgjedhore\",\"Koha e Re-1MA\",\"Muhamet Mala\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_c93e27bb958b"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -822,6 +1292,13 @@
       "room": "Salla 128",
       "id": "class-388",
       "key": "[0,\"17:00\",\"17:45\",\"Psikopatologji e avancuar\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Pozita 12\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -835,6 +1312,14 @@
       "room": "Salla 106",
       "id": "class-233",
       "key": "[0,\"17:00\",\"19:15\",\"Teoritë dhe Analiza e Marrëdhënieve Ndërkombëtare\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA\",\"Bardhok Bashota\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_5b0fb46a8858"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_3b1a1ec82eff",
+        "g_bf80ffca53fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -848,6 +1333,13 @@
       "room": "Salla 202",
       "id": "class-176",
       "key": "[0,\"17:15\",\"19:30\",\"Lëvizjet shoqërore dhe protesta\",\"Ligjërata\",\"Sociologji-2MA\",\"Mexhit Shaqiri\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_886fcc0a0bbb"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -861,6 +1353,13 @@
       "room": "Salla 201",
       "id": "class-117",
       "key": "[0,\"18:00\",\"19:30\",\"Mbi Konceptin e Communitas dhe Immunitas\",\"Ligjërata, Zgjedhore\",\"Filozofi Politike-2MA\",\"Labinot Kelmendi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_a42984aa5f91"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -874,6 +1373,13 @@
       "room": "Salla 203A",
       "id": "class-242",
       "key": "[0,\"18:00\",\"19:30\",\"Të Drejtat e njeriut dhe pakicat në Europën Juglindor\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Afrim Hoti\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_39935ba09b97"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -887,6 +1393,13 @@
       "room": "Salla 114",
       "id": "class-109",
       "key": "[0,\"18:00\",\"19:30\",\"Temat kryesore dhe metodat në Filozofi Politike\",\"Ushtrime\",\"Filozofi Politike-1MA\",\"Lekë Nikollbibaj\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -900,6 +1413,14 @@
       "room": "Salla 302",
       "id": "class-166",
       "key": "[0,\"18:30\",\"20:45\",\"Epistemologjia e shkencave shoqërore\",\"Ligjërata\",\"Sociologji-1MA\",\"Kristë Shtufi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_ffea481fcf6e"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -913,6 +1434,13 @@
       "room": "Salla 03",
       "id": "class-332",
       "key": "[1,\"08:00\",\"09:30\",\"Etika në psikologji\",\"Ushtrime\",\"Psikologji-1BA-Grupi 2\",\"Dardana Fetahu\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_52fa462f8a9e"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_1fb689e3c371"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -926,6 +1454,14 @@
       "room": "Salla 014",
       "id": "class-347",
       "key": "[1,\"08:15\",\"09:00\",\"Hyrje ne sociologji\",\"Ushtrime, Zgjedhore\",\"Psikologji-2BA\",\"Shkurtë Bajgora\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_b36d5565970f"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -939,6 +1475,13 @@
       "room": "Salla 109",
       "id": "class-379",
       "key": "[1,\"08:30\",\"10:00\",\"Zhvillimi dhe zbatimi i intervenimeve parandaluese në shkolla\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Pozita 12\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -952,6 +1495,13 @@
       "room": "Salla 05",
       "id": "class-152",
       "key": "[1,\"09:00\",\"10:30\",\"Filozofi sociale\",\"Ushtrime, Zgjedhore\",\"Sociologji-2BA\",\"Taulant Gashi\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -965,6 +1515,13 @@
       "room": "Salla 203A",
       "id": "class-228",
       "key": "[1,\"09:00\",\"10:30\",\"Partitë politike zgjedhjet dhe demokracia\",\"Ushtrime\",\"Administrim Publik-3BA-Grupi 2\",\"Lirije Palushi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_8234b61aa40c"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -978,6 +1535,13 @@
       "room": "Salla 302",
       "id": "class-383",
       "key": "[1,\"09:00\",\"10:30\",\"Psikopatologji e avancuar\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Florim Gallopeni\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_20ca7207a1c4"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -991,6 +1555,13 @@
       "room": "Salla 106",
       "id": "class-329",
       "key": "[1,\"09:00\",\"10:30\",\"Shkrimi akademik për psikologji\",\"Ushtrime\",\"Psikologji-1BA-Grupi 1\",\"Pozita 13\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1004,6 +1575,13 @@
       "room": "Salla 103",
       "id": "class-156",
       "key": "[1,\"09:00\",\"10:30\",\"Sociologji e globalizmit\",\"Ligjërata, Zgjedhore\",\"Sociologji-3BA\",\"Fadil Maloku\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_a67339c22f86"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1017,6 +1595,13 @@
       "room": "Salla 108",
       "id": "class-279",
       "key": "[1,\"09:00\",\"11:15\",\"Hyrje në arkeologji\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Ilir Culaj\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_98b2e663a248"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1030,6 +1615,13 @@
       "room": "Salla 105",
       "id": "class-246",
       "key": "[1,\"09:00\",\"11:15\",\"Hyrje në sociologji\",\"Ligjërata\",\"Punë Sociale-1BA\",\"Avdyl Gashi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_52c318848e0b"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1043,6 +1635,13 @@
       "room": "Salla 204",
       "id": "class-302",
       "key": "[1,\"09:00\",\"11:15\",\"Migrimi dhe siguria sociale\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Tahir Latifi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_2f6d885b957b"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1056,6 +1655,14 @@
       "room": "Salla 101",
       "id": "class-336",
       "key": "[1,\"09:00\",\"11:15\",\"Psikologji personaliteti\",\"Ligjërata\",\"Psikologji-2BA\",\"Dashamir Bërxulli\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_52691209c249"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1069,6 +1676,13 @@
       "room": "Salla 03",
       "id": "class-8",
       "key": "[1,\"09:30\",\"11:00\",\"Shkencat Ndihmëse të Historisë\",\"Ushtrime\",\"Histori-1BA\",\"Durim Abdullahu\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1082,6 +1696,13 @@
       "room": "Salla 04",
       "id": "class-29",
       "key": "[1,\"09:30\",\"11:45\",\"Histori e Amerikës Veriore\",\"Ligjërata, Zgjedhore\",\"Histori-3BA-Zgjedhore 2\",\"Mentor Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_dfa67379af98"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1095,6 +1716,13 @@
       "room": "Salla 014",
       "id": "class-354",
       "key": "[1,\"09:45\",\"11:15\",\"Psikologji edukimi dhe teoritë e të nxënit\",\"Ushtrime\",\"Psikologji-3BA\",\"Linda Hoxha\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1108,6 +1736,14 @@
       "room": "Salla 114",
       "id": "class-13",
       "key": "[1,\"09:45\",\"12:00\",\"Histori Botërore Mesjetare I\",\"Ligjërata\",\"Histori-2BA\",\"Muhamet Gllogjani\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_0132021978ad"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1121,19 +1757,14 @@
       "room": "Salla 201",
       "id": "class-196",
       "key": "[1,\"09:45\",\"12:00\",\"Metodat kualitative dhe kuantitative në shkencën politike\",\"Ligjërata\",\"Shkenca Politike-2BA\",\"Artan Mustafa\",\"Salla 201\"]",
-      "updatedAt": "2026-11-07T23:29:16.065Z"
-    },
-    {
-      "d": 1,
-      "start": "10:00",
-      "end": "11:30",
-      "title": "Filozofi analitike",
-      "tag": "Ligjërata, Zgjedhore",
-      "groups": "Filozofi-3BA",
-      "teacher": "Kristë Shtufi",
-      "room": "Salla 203B",
-      "id": "class-95",
-      "key": "[1,\"10:00\",\"11:30\",\"Filozofi analitike\",\"Ligjërata, Zgjedhore\",\"Filozofi-3BA\",\"Kristë Shtufi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_5357cd98d192"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1147,6 +1778,13 @@
       "room": "Salla 02",
       "id": "class-370",
       "key": "[1,\"10:00\",\"11:30\",\"Zhvillimi edukimi dhe orientimi per karrierë\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Liridona Jemini\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_78851ecbf13d"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1160,6 +1798,13 @@
       "room": "Salla 128",
       "id": "class-74",
       "key": "[1,\"10:00\",\"12:15\",\"Gjuhë angleze për filozofi\",\"Ushtrime\",\"Filozofi-1BA\",\"Meliha Brestovci\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1173,6 +1818,13 @@
       "room": "Salla 109",
       "id": "class-254",
       "key": "[1,\"10:15\",\"12:30\",\"Hyrje në politikat sociale\",\"Ligjërata\",\"Punë Sociale-2BA\",\"Njomza Llullaku\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_f4daac2c84f4"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1186,6 +1838,13 @@
       "room": "Salla 302",
       "id": "class-146",
       "key": "[1,\"10:30\",\"12:00\",\"Sociologji e religjionit\",\"Ligjërata, Zgjedhore\",\"Sociologji-2BA\",\"Ardian Gola\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_f492742dd3db"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1199,6 +1858,14 @@
       "room": "Salla 203A",
       "id": "class-138",
       "key": "[1,\"10:30\",\"12:00\",\"Struktura dhe ndryshimet sociale\",\"Ushtrime\",\"Sociologji-1BA\",\"Lirika Demiri\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_c07cdfd88871"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1212,6 +1879,13 @@
       "room": "Salla 103",
       "id": "class-382",
       "key": "[1,\"10:30\",\"12:00\",\"Testimi vlerësimi dhe diagnostikimi në psikologjinë klinike\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Florim Gallopeni\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_20ca7207a1c4"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1225,6 +1899,13 @@
       "room": "Salla 05",
       "id": "class-28",
       "key": "[1,\"10:30\",\"12:45\",\"Edukatë Qytetare\",\"Ligjërata, Zgjedhore\",\"Histori-3BA-Zgjedhore 1\",\"Kujtime Boshtrakaj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_fc2862efc375"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_5b60439f76d5"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1238,6 +1919,13 @@
       "room": "Salla 106",
       "id": "class-153",
       "key": "[1,\"10:30\",\"12:45\",\"Sociologji e kulturës\",\"Ligjërata\",\"Sociologji-3BA\",\"Shemsi Krasniqi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_7bccda1ed76c"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1251,6 +1939,13 @@
       "room": "Salla 03",
       "id": "class-10",
       "key": "[1,\"11:00\",\"12:30\",\"Histori e Sistemeve Politike\",\"Ushtrime\",\"Histori-1BA\",\"Oktaj Hasani\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1264,6 +1959,13 @@
       "room": "Salla 108",
       "id": "class-284",
       "key": "[1,\"11:15\",\"12:45\",\"Hyrje në arkeologji\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Ilir Culaj\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_98b2e663a248"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1277,6 +1979,14 @@
       "room": "Salla 101",
       "id": "class-320",
       "key": "[1,\"11:15\",\"13:30\",\"Bazat e statistikës\",\"Ligjërata\",\"Psikologji-1BA\",\"Jon Konjufca\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_53cafe33e958"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_1fb689e3c371",
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1290,6 +2000,14 @@
       "room": "Salla 014",
       "id": "class-335",
       "key": "[1,\"11:15\",\"13:30\",\"Metodat e hulumtimit kualitativ\",\"Ligjërata\",\"Psikologji-2BA\",\"Erëblir Kadriu\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1303,6 +2021,13 @@
       "room": "Salla 105",
       "id": "class-304",
       "key": "[1,\"11:15\",\"13:30\",\"Muzetë dhe ekspozimi i kulturës\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Zanita Halimi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_bf968e43167c"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1316,6 +2041,13 @@
       "room": "Salla 203B",
       "id": "class-88",
       "key": "[1,\"11:30\",\"13:00\",\"Debatet mbi globalizmin\",\"Ushtrime, Zgjedhore\",\"Filozofi-2BA\",\"Nehat Sadiku\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1329,6 +2061,13 @@
       "room": "Salla 02",
       "id": "class-58",
       "key": "[1,\"11:30\",\"13:45\",\"Standardet ndërkombëtare të arkivistikës\",\"Ligjërata, Zgjedhore\",\"Arkivistikë-1MA\",\"Albina Drançolli\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_77556fa6635a"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1342,6 +2081,13 @@
       "room": "Salla 04",
       "id": "class-381",
       "key": "[1,\"11:45\",\"12:30\",\"Psikologjia e familjes\",\"Ushtrime, Zgjedhore\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Linda Hoxha\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1355,6 +2101,13 @@
       "room": "Salla 302",
       "id": "class-219",
       "key": "[1,\"12:00\",\"12:45\",\"Globalizmi dhe Integrimet Rajonale\",\"Ushtrime, Zgjedhore\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Elsa Krasniqi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_f2100f868efe"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1368,6 +2121,13 @@
       "room": "Salla 202",
       "id": "class-394",
       "key": "[1,\"12:00\",\"12:45\",\"Praktikum II\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Florim Gallopeni\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_20ca7207a1c4"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1381,6 +2141,14 @@
       "room": "Salla 103",
       "id": "class-208",
       "key": "[1,\"12:00\",\"12:45\",\"Të drejtat e njeriut dhe pakicat\",\"Ushtrime, Zgjedhore\",\"Shkenca Politike-2BA\",\"Leonora Bajrami\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_e5b86872b84d"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1394,6 +2162,13 @@
       "room": "Salla 114",
       "id": "class-353",
       "key": "[1,\"12:00\",\"13:30\",\"Etika në psikologji\",\"Ligjërata, Zgjedhore\",\"Psikologji-3BA\",\"Natyra Agani\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_373533986594"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1407,6 +2182,13 @@
       "room": "Salla 204",
       "id": "class-385",
       "key": "[1,\"12:00\",\"13:30\",\"Psikologjia e shëndetit dhe mirëqenies\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Liridona Jemini\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_78851ecbf13d"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1420,6 +2202,13 @@
       "room": "Salla 203A",
       "id": "class-400",
       "key": "[1,\"12:15\",\"13:00\",\"Shkrim akademik\",\"Ushtrime\",\"Filozofi-1BA\",\"Taulant Gashi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1433,6 +2222,14 @@
       "room": "Salla 201",
       "id": "class-131",
       "key": "[1,\"12:15\",\"13:45\",\"Shkrimi akademik\",\"Ligjërata\",\"Sociologji-1BA\",\"Ardian Gola\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_f492742dd3db"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1446,7 +2243,35 @@
       "room": "Salla 109",
       "id": "class-259",
       "key": "[1,\"12:30\",\"14:00\",\"Socializmi dhe integrimi\",\"Ligjërata, Zgjedhore\",\"Punë Sociale-2BA\",\"Avdyl Gashi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_52c318848e0b"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
+    },
+    {
+      "d": 1,
+      "start": "12:30",
+      "end": "14:30",
+      "title": "Menaxhimi në Kulturë",
+      "tag": "Ligjërata",
+      "groups": "Arte",
+      "teacher": "Arsim Sinani",
+      "room": "Salla 102",
+      "id": "class-b6d7d205f1878403622d67d8",
+      "key": "[1,\"12:30\",\"14:30\",\"Menaxhimi në Kulturë\",\"Ligjërata\",\"Arte\",\"Arsim Sinani\",\"Salla 102\"]",
+      "teacherIds": [
+        "t_46fd894508cd"
+      ],
+      "roomId": "r_9c3ca97a27ce",
+      "groupIds": [
+        "g_24840bf25f71",
+        "g_aa07bc9a34c0"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 1,
@@ -1459,6 +2284,13 @@
       "room": "Salla 03",
       "id": "class-6",
       "key": "[1,\"12:30\",\"14:45\",\"Gjuhë angleze I\",\"Ligjërata\",\"Histori-1BA\",\"Meliha Brestovci\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1472,6 +2304,13 @@
       "room": "Salla 04",
       "id": "class-40",
       "key": "[1,\"12:30\",\"14:45\",\"Menaxhimi i trashëgimisë kulturore\",\"Ligjërata, Zgjedhore\",\"Koha e Re-1MA\",\"Mentor Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_dfa67379af98"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1485,6 +2324,14 @@
       "room": "Salla 202",
       "id": "class-229",
       "key": "[1,\"12:45\",\"14:15\",\"Politikat Publike\",\"Ushtrime\",\"Administrim Publik-3BA\",\"Lirije Palushi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1498,6 +2345,13 @@
       "room": "Salla 103",
       "id": "class-163",
       "key": "[1,\"12:45\",\"14:15\",\"Sociologjia publike\",\"Ushtrime, Zgjedhore\",\"Sociologji-3BA\",\"Lirika Demiri\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_c07cdfd88871"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1511,6 +2365,14 @@
       "room": "Salla 05",
       "id": "class-16",
       "key": "[1,\"12:45\",\"15:00\",\"Histori e Evropës Juglindore II\",\"Ligjërata\",\"Histori-2BA\",\"Selim Bezeraj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_ab416c1eb008"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1524,6 +2386,13 @@
       "room": "Salla 108",
       "id": "class-281",
       "key": "[1,\"12:45\",\"15:00\",\"Histori e qytetërimeve\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Ilir Culaj\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_98b2e663a248"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1537,6 +2406,13 @@
       "room": "Salla 128",
       "id": "class-244",
       "key": "[1,\"12:45\",\"15:00\",\"Hyrje në punë sociale\",\"Ligjërata\",\"Punë Sociale-1BA\",\"Rita Selimi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_a58a3e1e03ea"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1550,6 +2426,13 @@
       "room": "Salla 302",
       "id": "class-377",
       "key": "[1,\"13:00\",\"14:30\",\"Analiza dhe modifikimi i sjelljes\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Linda Hoxha\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1563,6 +2446,13 @@
       "room": "Salla 203B",
       "id": "class-76",
       "key": "[1,\"13:00\",\"14:30\",\"Filozofi politike II\",\"Ligjërata\",\"Filozofi-2BA\",\"Valon Leci\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_ecd61027fc6b"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1576,6 +2466,13 @@
       "room": "Salla 203A",
       "id": "class-203",
       "key": "[1,\"13:00\",\"14:30\",\"Metodat kualitative dhe kuantitative në shkencën politike\",\"Ushtrime\",\"Shkenca Politike-2BA-Grupi 2\",\"Butrint Berisha\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_34c5883935d5"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_90c68d03a5e5"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1589,6 +2486,13 @@
       "room": "Salla 106",
       "id": "class-277",
       "key": "[1,\"13:00\",\"14:30\",\"Migrimi dhe kthimi\",\"Ushtrime, Zgjedhore\",\"Punë Sociale-3BA-Zgjedhore 2\",\"Edin Lahi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_24e6cde39c3c"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1602,6 +2506,13 @@
       "room": "Salla 114",
       "id": "class-325",
       "key": "[1,\"13:30\",\"15:00\",\"Psikologji e përgjithshme\",\"Ushtrime\",\"Psikologji-1BA-Grupi 2\",\"Pozita 12\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_1fb689e3c371"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1615,6 +2526,13 @@
       "room": "Salla 101",
       "id": "class-340",
       "key": "[1,\"13:30\",\"15:00\",\"Psikologji sociale I\",\"Ushtrime\",\"Psikologji-2BA-Grupi 2\",\"Erëblir Kadriu\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1628,6 +2546,13 @@
       "room": "Salla 02",
       "id": "class-61",
       "key": "[1,\"13:45\",\"15:15\",\"Arkivistikë - teori dhe praktikë\",\"Ushtrime\",\"Arkivistikë-1MA\",\"Nardi Gjata\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_5c53ee4d6474"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1641,6 +2566,13 @@
       "room": "Salla 014",
       "id": "class-50",
       "key": "[1,\"13:45\",\"16:00\",\"Gjeopolitikë e Ballkanit\",\"Ligjërata, Zgjedhore\",\"Koha e Re-2MA\",\"Albina Drançolli\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_77556fa6635a"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1654,6 +2586,13 @@
       "room": "Salla 105",
       "id": "class-404",
       "key": "[1,\"14:00\",\"15:30\",\"Bazat e statistikës\",\"Ushtrime\",\"Psikologji-1BA-Grupi 1\",\"Jon Konjufca\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_53cafe33e958"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1667,6 +2606,13 @@
       "room": "Salla 204",
       "id": "class-68",
       "key": "[1,\"14:00\",\"15:30\",\"Filozofi e teknologjisë\",\"Ligjërata\",\"Filozofi-1BA\",\"Astrit Salihu\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_200c24b646a7"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1680,6 +2626,14 @@
       "room": "Salla 201",
       "id": "class-133",
       "key": "[1,\"14:00\",\"15:30\",\"Psikologji sociale\",\"Ligjërata, Zgjedhore\",\"Sociologji-1BA\",\"Dashamir Bërxulli\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_52691209c249"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1693,6 +2647,13 @@
       "room": "Salla 302",
       "id": "class-81",
       "key": "[1,\"14:30\",\"16:00\",\"Debatet mbi globalizmin\",\"Ligjërata, Zgjedhore\",\"Filozofi-2BA\",\"Valon Leci\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_ecd61027fc6b"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1706,6 +2667,13 @@
       "room": "Salla 106",
       "id": "class-93",
       "key": "[1,\"14:30\",\"16:00\",\"Konceptet filozofike të lirisë\",\"Ligjërata, Zgjedhore\",\"Filozofi-3BA\",\"Blerim Latifi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1719,6 +2687,13 @@
       "room": "Salla 203B",
       "id": "class-202",
       "key": "[1,\"14:30\",\"16:00\",\"Metodat kualitative dhe kuantitative në shkencën politike\",\"Ushtrime\",\"Shkenca Politike-2BA-Grupi 1\",\"Butrint Berisha\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_34c5883935d5"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1732,6 +2707,13 @@
       "room": "Salla 109",
       "id": "class-161",
       "key": "[1,\"14:30\",\"16:00\",\"Popullsia dhe migrimet\",\"Ushtrime\",\"Sociologji-3BA\",\"Lirika Demiri\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_c07cdfd88871"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1745,6 +2727,13 @@
       "room": "Salla 103",
       "id": "class-148",
       "key": "[1,\"14:30\",\"16:45\",\"Praktikumi sociologjik\",\"Ushtrime\",\"Sociologji-2BA\",\"Agnesa Haxhiu\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_768f4df37c24"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1758,6 +2747,13 @@
       "room": "Salla 203A",
       "id": "class-402",
       "key": "[1,\"14:45\",\"16:15\",\"Gjuhë angleze I\",\"Ligjërata, Zgjedhore\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Meliha Brestovci\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1771,6 +2767,14 @@
       "room": "Salla 03",
       "id": "class-360",
       "key": "[1,\"14:45\",\"16:15\",\"Metoda hulumtimi te avancuara\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-1MA, Psikologji Klinike dhe Komuniteti-1MA\",\"Mytaher Haskuka\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_ac2fa895039f"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_5ebf8fa8f88f",
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1784,6 +2788,13 @@
       "room": "Salla 04",
       "id": "class-42",
       "key": "[1,\"14:45\",\"16:15\",\"Metodologji dhe teori e shkencës\",\"Ushtrime\",\"Koha e Re-1MA\",\"Oktaj Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1797,6 +2808,13 @@
       "room": "Salla 202",
       "id": "class-215",
       "key": "[1,\"14:45\",\"16:15\",\"Teoritë e Marrëdhënieve Ndërkombëtare\",\"Ushtrime\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Viona Rashica\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_3b2de1ff223c"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1810,6 +2828,13 @@
       "room": "Salla 102",
       "id": "class-175",
       "key": "[1,\"14:45\",\"17:00\",\"Sociologji e shëndetit dhe e sëmundjes\",\"Ligjërata\",\"Sociologji-2MA\",\"Fadil Maloku\",\"Salla 102\"]",
+      "teacherIds": [
+        "t_a67339c22f86"
+      ],
+      "roomId": "r_9c3ca97a27ce",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1823,6 +2848,13 @@
       "room": "Salla 128",
       "id": "class-123",
       "key": "[1,\"15:00\",\"16:30\",\"Foucault: Dija dhe Pushteti\",\"Ushtrime\",\"Filozofi Politike-2MA\",\"Nehat Sadiku\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1836,6 +2868,14 @@
       "room": "Salla 101",
       "id": "class-338",
       "key": "[1,\"15:00\",\"16:30\",\"Hyrje ne sociologji\",\"Ligjërata, Zgjedhore\",\"Psikologji-2BA\",\"Ardian Gola\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_f492742dd3db"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1849,6 +2889,13 @@
       "room": "Salla 108",
       "id": "class-311",
       "key": "[1,\"15:00\",\"16:30\",\"Menaxhimi i trashëgimisë kulturore\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Durim Abdullahu\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1862,6 +2909,13 @@
       "room": "Salla 114",
       "id": "class-255",
       "key": "[1,\"15:00\",\"17:15\",\"Hulumtimet kualitative\",\"Ligjërata\",\"Punë Sociale-2BA\",\"Vjollca Krasniqi\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_0fc87bdd5fb0"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1875,6 +2929,14 @@
       "room": "Salla 05",
       "id": "class-23",
       "key": "[1,\"15:15\",\"16:45\",\"Histori e Evropës Juglindore II\",\"Ushtrime\",\"Histori-2BA\",\"Nardi Gjata\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_5c53ee4d6474"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1888,6 +2950,13 @@
       "room": "Salla 02",
       "id": "class-56",
       "key": "[1,\"15:15\",\"17:30\",\"Arkivistikë - teori dhe praktikë\",\"Ligjërata\",\"Arkivistikë-1MA\",\"Selim Bezeraj\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_ab416c1eb008"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1901,6 +2970,13 @@
       "room": "Salla 105",
       "id": "class-315",
       "key": "[1,\"15:30\",\"17:45\",\"Kujtesa kolektive\",\"Ligjërata\",\"Trashëgimi Kulturore-1MA\",\"Tahir Latifi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_2f6d885b957b"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_50294e38a6be"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1914,6 +2990,13 @@
       "room": "Salla 109",
       "id": "class-107",
       "key": "[1,\"16:00\",\"17:30\",\"Arti dhe Politika\",\"Ligjërata\",\"Filozofi Politike-1MA\",\"Astrit Salihu\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_200c24b646a7"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1927,6 +3010,13 @@
       "room": "Salla 014",
       "id": "class-48",
       "key": "[1,\"16:00\",\"18:15\",\"Histori e Diasporës Shqiptare\",\"Ligjërata, Zgjedhore\",\"Koha e Re-2MA\",\"Enver Hoxhaj\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_a45b291c8af5"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1940,6 +3030,14 @@
       "room": "Salla 201",
       "id": "class-185",
       "key": "[1,\"16:00\",\"18:15\",\"Hyrje në shkencën politike\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Adem Beha\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_c1c912d4e949"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1953,6 +3051,14 @@
       "room": "Salla 302",
       "id": "class-167",
       "key": "[1,\"16:00\",\"18:15\",\"Pabarazitë dhe shtresëzimi shoqëror\",\"Ligjërata\",\"Sociologji-1MA\",\"Gëzim Selaci\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_606d7df459e8"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1966,6 +3072,13 @@
       "room": "Salla 203B",
       "id": "class-238",
       "key": "[1,\"16:00\",\"18:15\",\"Politika e Përbashkët Jashtme dhe e Sigurisë së BE-së\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Jehona Lushaku\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_3bbc839b4632"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1979,6 +3092,13 @@
       "room": "Salla 04",
       "id": "class-363",
       "key": "[1,\"16:15\",\"17:45\",\"Psikologji edukimi e avancuar\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Aliriza Arënliu\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_b9d201d13597"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -1992,6 +3112,13 @@
       "room": "Salla 204",
       "id": "class-253",
       "key": "[1,\"16:15\",\"17:45\",\"Shkrim akademik\",\"Ushtrime\",\"Punë Sociale-1BA\",\"Rina Kadiri\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_908704e6a1ec"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2005,6 +3132,13 @@
       "room": "Salla 03",
       "id": "class-38",
       "key": "[1,\"16:15\",\"18:30\",\"Arkivistikë në teori dhe praktikë\",\"Ligjërata, Zgjedhore\",\"Koha e Re-1MA\",\"Skender Lutfiu\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_8d67617e09b8"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2018,6 +3152,13 @@
       "room": "Salla 203A",
       "id": "class-390",
       "key": "[1,\"16:30\",\"17:15\",\"Psikologjia e shëndetit dhe mirëqenies\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Dardana Fetahu\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_52fa462f8a9e"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2031,6 +3172,13 @@
       "room": "Salla 108",
       "id": "class-216",
       "key": "[1,\"16:30\",\"18:00\",\"E drejta Ndërkombëtare Publike\",\"Ushtrime\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Leonora Bajrami\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_e5b86872b84d"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2044,6 +3192,13 @@
       "room": "Salla 101",
       "id": "class-114",
       "key": "[1,\"16:30\",\"18:00\",\"Marrëdhënie Ndërkombëtare\",\"Ligjërata\",\"Filozofi Politike-2MA\",\"Afrim Hoti\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_39935ba09b97"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2057,6 +3212,13 @@
       "room": "Salla 128",
       "id": "class-271",
       "key": "[1,\"16:30\",\"18:00\",\"Migrimi dhe kthimi\",\"Ligjërata, Zgjedhore\",\"Punë Sociale-3BA-Zgjedhore 2\",\"Adile Shaqiri\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_798f13f9afe0"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_24e6cde39c3c"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
     },
     {
@@ -2070,7 +3232,34 @@
       "room": "Salla 103",
       "id": "class-270",
       "key": "[1,\"16:45\",\"18:15\",\"Komunikimi profesional\",\"Ligjërata, Zgjedhore\",\"Punë Sociale-3BA-Zgjedhore 1\",\"Bujar Thaqi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_8cbce6c72b73"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.065Z"
+    },
+    {
+      "d": 1,
+      "start": "17:00",
+      "end": "18:30",
+      "title": "Gjuhë angleze I",
+      "tag": "Ligjërata",
+      "groups": "Arte-Grupi 2",
+      "teacher": "Meliha Brestovci",
+      "room": "Salla 102",
+      "id": "class-2253046c10e013258b93c257",
+      "key": "[1,\"17:00\",\"18:30\",\"Gjuhë angleze I\",\"Ligjërata\",\"Arte-Grupi 2\",\"Meliha Brestovci\",\"Salla 102\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_9c3ca97a27ce",
+      "groupIds": [
+        "g_aa07bc9a34c0"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 1,
@@ -2083,6 +3272,13 @@
       "room": "Salla 202",
       "id": "class-181",
       "key": "[1,\"17:00\",\"18:30\",\"Lëvizjet shoqërore dhe protesta\",\"Ushtrime\",\"Sociologji-2MA\",\"Agnesa Haxhiu\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_768f4df37c24"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2096,6 +3292,14 @@
       "room": "Salla 106",
       "id": "class-234",
       "key": "[1,\"17:00\",\"19:15\",\"Histori e Marrëdhënieve Ndërkombëtare\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA\",\"Ibrahim Gashi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_23cbd686b3af"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_3b1a1ec82eff",
+        "g_bf80ffca53fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2109,6 +3313,13 @@
       "room": "Salla 02",
       "id": "class-60",
       "key": "[1,\"17:30\",\"19:00\",\"Rregullimi dhe përpunimi i lëndës arkivore\",\"Ushtrime\",\"Arkivistikë-1MA\",\"Gentrit Smakaj\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_8d07627f5ecb"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2122,6 +3333,13 @@
       "room": "Salla 114",
       "id": "class-111",
       "key": "[1,\"17:30\",\"19:00\",\"Teoritë filozofike të drejtësisë\",\"Ushtrime\",\"Filozofi Politike-1MA\",\"Nehat Sadiku\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2135,6 +3353,13 @@
       "room": "Salla 105",
       "id": "class-317",
       "key": "[1,\"17:45\",\"19:15\",\"Peizazhet kulturore\",\"Ligjërata, Zgjedhore\",\"Trashëgimi Kulturore-1MA\",\"Sedat Baraliu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_8d37e2a9eaa7"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_50294e38a6be"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2148,6 +3373,13 @@
       "room": "Salla 101",
       "id": "class-121",
       "key": "[1,\"18:00\",\"19:30\",\"Marrëdhënie Ndërkombëtare\",\"Ushtrime\",\"Filozofi Politike-2MA\",\"Ridvan Emini\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_60b9d40d4546"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2161,6 +3393,14 @@
       "room": "Salla 201",
       "id": "class-171",
       "key": "[1,\"18:15\",\"19:45\",\"Epistemologjia e shkencave shoqërore\",\"Ushtrime\",\"Sociologji-1MA\",\"Lekë Nikollbibaj\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2174,6 +3414,13 @@
       "room": "Salla 103",
       "id": "class-276",
       "key": "[1,\"18:15\",\"19:45\",\"Komunikimi profesional\",\"Ushtrime, Zgjedhore\",\"Punë Sociale-3BA-Zgjedhore 1\",\"Rina Kadiri\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_908704e6a1ec"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2187,6 +3434,13 @@
       "room": "Salla 04",
       "id": "class-369",
       "key": "[1,\"18:30\",\"20:00\",\"Menaxhimi i Arsimit\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Shkurtë Bajgora\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_b36d5565970f"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2200,7 +3454,34 @@
       "room": "Salla 105",
       "id": "class-331",
       "key": "[2,\"08:00\",\"09:30\",\"Etika në psikologji\",\"Ushtrime\",\"Psikologji-1BA-Grupi 1\",\"Dardana Fetahu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_52fa462f8a9e"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
+    },
+    {
+      "d": 2,
+      "start": "08:30",
+      "end": "10:30",
+      "title": "Hyrje në Histori",
+      "tag": "Ligjërata",
+      "groups": "Histori-1BA",
+      "teacher": "Enver Hoxhaj",
+      "room": "Salla 03",
+      "id": "class-1",
+      "key": "[2,\"08:30\",\"10:30\",\"Hyrje në Histori\",\"Ligjërata\",\"Histori-1BA\",\"Enver Hoxhaj\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_a45b291c8af5"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 2,
@@ -2210,10 +3491,18 @@
       "tag": "Ushtrime, Zgjedhore",
       "groups": "Shkenca Politike-2BA",
       "teacher": "Lirije Palushi",
-      "room": "Salla 201",
+      "room": "Salla 203A",
       "id": "class-207",
-      "key": "[2,\"09:00\",\"09:45\",\"Historia botërore bashkëkohore\",\"Ushtrime, Zgjedhore\",\"Shkenca Politike-2BA\",\"Lirije Palushi\",\"Salla 201\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
+      "key": "[2,\"09:00\",\"09:45\",\"Historia botërore bashkëkohore\",\"Ushtrime, Zgjedhore\",\"Shkenca Politike-2BA\",\"Lirije Palushi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 2,
@@ -2226,6 +3515,14 @@
       "room": "Salla 128",
       "id": "class-362",
       "key": "[2,\"09:00\",\"10:30\",\"Çrregullimet psikologjike te fëmijët dhe adoleshentët\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-1MA, Psikologji Klinike dhe Komuniteti-2MA\",\"Fitim Uka\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_ca0f657ef8e7"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_3bca55c90178",
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2239,6 +3536,13 @@
       "room": "Salla 103",
       "id": "class-102",
       "key": "[2,\"09:00\",\"10:30\",\"Filozofi analitike\",\"Ushtrime, Zgjedhore\",\"Filozofi-3BA\",\"Lekë Nikollbibaj\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2252,6 +3556,13 @@
       "room": "Salla 114",
       "id": "class-306",
       "key": "[2,\"09:00\",\"10:30\",\"Teoritë dhe praktikat e konservimit\",\"Ligjërata, Zgjedhore\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Sedat Baraliu\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_8d37e2a9eaa7"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2265,6 +3576,13 @@
       "room": "Salla 204",
       "id": "class-376",
       "key": "[2,\"09:00\",\"10:30\",\"Zhvillimi edukimi dhe orientimi per karrierë\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Erëblir Kadriu\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2278,6 +3596,13 @@
       "room": "Salla 108",
       "id": "class-282",
       "key": "[2,\"09:00\",\"11:15\",\"Hyrje në shkrimin akademik\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Durim Abdullahu\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2291,6 +3616,13 @@
       "room": "Salla 02",
       "id": "class-289",
       "key": "[2,\"09:00\",\"11:15\",\"Metodat dhe teknikat e hulumtimit\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Tahir Latifi\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_2f6d885b957b"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2304,6 +3636,14 @@
       "room": "Salla 101",
       "id": "class-333",
       "key": "[2,\"09:00\",\"11:15\",\"Psikologji sociale I\",\"Ligjërata\",\"Psikologji-2BA\",\"Dashamir Bërxulli\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_52691209c249"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2317,7 +3657,35 @@
       "room": "Salla 106",
       "id": "class-251",
       "key": "[2,\"09:30\",\"11:00\",\"Hyrje në sociologji\",\"Ushtrime\",\"Punë Sociale-1BA\",\"Edin Lahi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
+    },
+    {
+      "d": 2,
+      "start": "09:30",
+      "end": "11:00",
+      "title": "Makroekonomi",
+      "tag": "Ligjërata",
+      "groups": "Shkenca Politike-1BA",
+      "teacher": "Sejdi Rexhepi",
+      "room": "Salla 201",
+      "id": "class-187",
+      "key": "[2,\"09:30\",\"11:00\",\"Makroekonomi\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Sejdi Rexhepi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_8f64b690b0d0"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 2,
@@ -2330,6 +3698,13 @@
       "room": "Salla 05",
       "id": "class-350",
       "key": "[2,\"09:30\",\"11:45\",\"Neuropsikologji\",\"Ligjërata\",\"Psikologji-3BA\",\"Ilir Mazreku\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_0479e035821f"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2343,6 +3718,14 @@
       "room": "Salla 014",
       "id": "class-321",
       "key": "[2,\"09:30\",\"11:45\",\"Psikologji zhvillimore I\",\"Ligjërata\",\"Psikologji-1BA\",\"Linda Hoxha\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_1fb689e3c371",
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2356,6 +3739,13 @@
       "room": "Salla 105",
       "id": "class-154",
       "key": "[2,\"09:30\",\"11:45\",\"Sociologji e identitetit\",\"Ligjërata\",\"Sociologji-3BA\",\"Artan Krasniqi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_af1b7c9b41e9"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2369,19 +3759,13 @@
       "room": "Salla 302",
       "id": "class-69",
       "key": "[2,\"10:00\",\"10:45\",\"Gjuhë angleze për filozofi\",\"Ligjërata\",\"Filozofi-1BA\",\"Meliha Brestovci\",\"Salla 302\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
-    },
-    {
-      "d": 2,
-      "start": "10:00",
-      "end": "11:30",
-      "title": "Makroekonomi",
-      "tag": "Ligjërata",
-      "groups": "Shkenca Politike-1BA",
-      "teacher": "Sejdi Rexhepi",
-      "room": "Salla 201",
-      "id": "class-187",
-      "key": "[2,\"10:00\",\"11:30\",\"Makroekonomi\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Sejdi Rexhepi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2395,6 +3779,14 @@
       "room": "Salla 04",
       "id": "class-27",
       "key": "[2,\"10:00\",\"12:15\",\"Histori Botërore Bashkëkohore I\",\"Ligjërata\",\"Histori-3BA\",\"Ibrahim Gashi\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_23cbd686b3af"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2408,6 +3800,13 @@
       "room": "Salla 109",
       "id": "class-256",
       "key": "[2,\"10:00\",\"12:15\",\"Këshillimi psiko-social\",\"Ligjërata\",\"Punë Sociale-2BA\",\"Njomza Llullaku\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_f4daac2c84f4"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2421,6 +3820,13 @@
       "room": "Salla 204",
       "id": "class-100",
       "key": "[2,\"10:30\",\"12:00\",\"Konceptet filozofike të lirisë\",\"Ushtrime, Zgjedhore\",\"Filozofi-3BA\",\"Lekë Nikollbibaj\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2434,6 +3840,13 @@
       "room": "Salla 103",
       "id": "class-375",
       "key": "[2,\"10:30\",\"12:00\",\"Psikologjia e familjes\",\"Ligjërata, Zgjedhore\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Kaltrina Kelmendi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_0aeee4dfd176"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2447,6 +3860,13 @@
       "room": "Salla 128",
       "id": "class-145",
       "key": "[2,\"10:30\",\"12:00\",\"Sociologji urbane\",\"Ligjërata\",\"Sociologji-2BA\",\"Linda Gusia\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_242a57506a04"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2460,6 +3880,13 @@
       "room": "Salla 114",
       "id": "class-312",
       "key": "[2,\"10:30\",\"12:00\",\"Teoritë dhe praktikat e konservimit\",\"Ushtrime, Zgjedhore\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Sedat Baraliu\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_8d37e2a9eaa7"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2473,7 +3900,35 @@
       "room": "Salla 03",
       "id": "class-12",
       "key": "[2,\"10:45\",\"12:15\",\"Gjuhë angleze I\",\"Ushtrime\",\"Histori-1BA\",\"Meliha Brestovci\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
+    },
+    {
+      "d": 2,
+      "start": "11:00",
+      "end": "12:30",
+      "title": "Makroekonomi",
+      "tag": "Ushtrime",
+      "groups": "Shkenca Politike-1BA",
+      "teacher": "Sejdi Rexhepi",
+      "room": "Salla 201",
+      "id": "class-193",
+      "key": "[2,\"11:00\",\"12:30\",\"Makroekonomi\",\"Ushtrime\",\"Shkenca Politike-1BA\",\"Sejdi Rexhepi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_8f64b690b0d0"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.777Z"
     },
     {
       "d": 2,
@@ -2486,6 +3941,14 @@
       "room": "Salla 302",
       "id": "class-230",
       "key": "[2,\"11:15\",\"12:00\",\"Qeverisja dhe shteti\",\"Ushtrime, Zgjedhore\",\"Administrim Publik-3BA\",\"Viona Rashica\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_3b2de1ff223c"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2499,6 +3962,13 @@
       "room": "Salla 02",
       "id": "class-297",
       "key": "[2,\"11:15\",\"12:45\",\"Antropologji e gjinisë\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Ganimete Zogaj\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_b7e55729682a"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2512,6 +3982,13 @@
       "room": "Salla 106",
       "id": "class-82",
       "key": "[2,\"11:15\",\"12:45\",\"Etikë I\",\"Ushtrime\",\"Filozofi-2BA\",\"Taulant Gashi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2525,19 +4002,14 @@
       "room": "Salla 202",
       "id": "class-204",
       "key": "[2,\"11:15\",\"12:45\",\"Politikë krahasimore e vendeve të Ballkanit\",\"Ushtrime\",\"Shkenca Politike-2BA\",\"Lirije Palushi\",\"Salla 202\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
-    },
-    {
-      "d": 2,
-      "start": "11:30",
-      "end": "12:15",
-      "title": "Makroekonomi",
-      "tag": "Ushtrime",
-      "groups": "Shkenca Politike-1BA",
-      "teacher": "Sejdi Rexhepi",
-      "room": "Salla 201",
-      "id": "class-193",
-      "key": "[2,\"11:30\",\"12:15\",\"Makroekonomi\",\"Ushtrime\",\"Shkenca Politike-1BA\",\"Sejdi Rexhepi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2551,6 +4023,13 @@
       "room": "Salla 101",
       "id": "class-343",
       "key": "[2,\"11:30\",\"13:00\",\"Metodat e hulumtimit kualitativ\",\"Ushtrime\",\"Psikologji-2BA-Grupi 1\",\"Erëblir Kadriu\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_5511356be48f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2564,6 +4043,13 @@
       "room": "Salla 103",
       "id": "class-395",
       "key": "[2,\"12:00\",\"13:30\",\"Shëndeti mendor në komunitet\",\"Ligjërata, Zgjedhore\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Zamira Hyseni\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_2d6211676f45"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2577,6 +4063,13 @@
       "room": "Salla 105",
       "id": "class-150",
       "key": "[2,\"12:00\",\"13:30\",\"Sociologji urbane\",\"Ushtrime\",\"Sociologji-2BA\",\"Lirika Demiri\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_c07cdfd88871"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2590,6 +4083,13 @@
       "room": "Salla 204",
       "id": "class-372",
       "key": "[2,\"12:00\",\"13:30\",\"Testimi psikologjik\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Liridona Jemini\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_78851ecbf13d"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2603,6 +4103,13 @@
       "room": "Salla 108",
       "id": "class-278",
       "key": "[2,\"12:00\",\"14:15\",\"Hyrje në antropologji\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Zanita Halimi\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf968e43167c"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2616,6 +4123,13 @@
       "room": "Salla 05",
       "id": "class-349",
       "key": "[2,\"12:00\",\"14:15\",\"Psikologji kognitive\",\"Ligjërata\",\"Psikologji-3BA\",\"Linda Hoxha\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2629,6 +4143,14 @@
       "room": "Salla 04",
       "id": "class-21",
       "key": "[2,\"12:15\",\"13:45\",\"Histori Evropës Juglindore I\",\"Ushtrime\",\"Histori-2BA\",\"Fidan Zeneli\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_d711bd075274"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2642,6 +4164,13 @@
       "room": "Salla 128",
       "id": "class-260",
       "key": "[2,\"12:15\",\"13:45\",\"Hyrje në politikat sociale\",\"Ushtrime\",\"Punë Sociale-2BA\",\"Edin Lahi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2655,6 +4184,13 @@
       "room": "Salla 203B",
       "id": "class-135",
       "key": "[2,\"12:15\",\"13:45\",\"Hyrje në sociologji\",\"Ushtrime\",\"Sociologji-1BA-Grupi 2\",\"Albert Mecini\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_5d19e1ea36e1"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2668,6 +4204,13 @@
       "room": "Salla 014",
       "id": "class-326",
       "key": "[2,\"12:30\",\"14:00\",\"Bazat e statistikës\",\"Ushtrime\",\"Psikologji-1BA-Grupi 2\",\"Jon Konjufca\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_53cafe33e958"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_1fb689e3c371"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2681,6 +4224,13 @@
       "room": "Salla 114",
       "id": "class-367",
       "key": "[2,\"12:30\",\"14:00\",\"Çrregullimet psikologjike te fëmijët dhe adoleshentët\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Natyra Agani\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_373533986594"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2694,6 +4244,14 @@
       "room": "Salla 201",
       "id": "class-189",
       "key": "[2,\"12:30\",\"14:00\",\"Gjuhë angleze\",\"Ligjërata\",\"Shkenca Politike-1BA\",\"Meliha Brestovci\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2707,6 +4265,13 @@
       "room": "Salla 302",
       "id": "class-91",
       "key": "[2,\"12:45\",\"14:15\",\"Antropologji filozofike\",\"Ligjërata\",\"Filozofi-3BA\",\"Hasnije Ilazi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_10331acfba7b"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2720,6 +4285,13 @@
       "room": "Salla 203A",
       "id": "class-298",
       "key": "[2,\"12:45\",\"14:15\",\"Antropologji vizuele\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Ganimete Zogaj\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_b7e55729682a"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2733,6 +4305,14 @@
       "room": "Salla 202",
       "id": "class-223",
       "key": "[2,\"12:45\",\"14:15\",\"Politikat Publike\",\"Ligjërata\",\"Administrim Publik-3BA\",\"Bekim Baliqi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_5a2c0afff68b"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2746,6 +4326,14 @@
       "room": "Salla 106",
       "id": "class-269",
       "key": "[2,\"12:45\",\"15:00\",\"Puna sociale me persona në konflikt me ligjin\",\"Ligjërata\",\"Punë Sociale-3BA\",\"Rita Selimi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_a58a3e1e03ea"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2759,6 +4347,13 @@
       "room": "Salla 02",
       "id": "class-303",
       "key": "[2,\"12:45\",\"15:00\",\"Trashëgimia arkeologjike e Kosovës\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Ilir Culaj\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_98b2e663a248"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2772,6 +4367,14 @@
       "room": "Salla 03",
       "id": "class-26",
       "key": "[2,\"13:00\",\"15:15\",\"Histori Bashkëkohore Shqiptare I\",\"Ligjërata\",\"Histori-3BA\",\"Selim Bezeraj\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_ab416c1eb008"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2785,6 +4388,13 @@
       "room": "Salla 109",
       "id": "class-79",
       "key": "[2,\"13:15\",\"14:45\",\"Filozofi e Iluminizmit\",\"Ligjërata, Zgjedhore\",\"Filozofi-2BA\",\"Blerim Latifi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2798,6 +4408,13 @@
       "room": "Salla 103",
       "id": "class-213",
       "key": "[2,\"13:30\",\"15:00\",\"Globalizmi dhe Integrimet Rajonale\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Dorajet Imeri\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_d2b1516dfb42"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2811,6 +4428,13 @@
       "room": "Salla 105",
       "id": "class-339",
       "key": "[2,\"13:30\",\"15:00\",\"Psikologji sociale I\",\"Ushtrime\",\"Psikologji-2BA-Grupi 1\",\"Erëblir Kadriu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_5511356be48f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2824,6 +4448,13 @@
       "room": "Salla 101",
       "id": "class-157",
       "key": "[2,\"13:45\",\"15:15\",\"Sociologjia publike\",\"Ligjërata, Zgjedhore\",\"Sociologji-3BA\",\"Linda Gusia\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_242a57506a04"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2837,6 +4468,14 @@
       "room": "Salla 201",
       "id": "class-401",
       "key": "[2,\"14:00\",\"14:45\",\"Gjuhë angleze I\",\"Ushtrime\",\"Shkenca Politike-1BA\",\"Meliha Brestovci\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_5ec1490d282b",
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2850,6 +4489,13 @@
       "room": "Salla 04",
       "id": "class-11",
       "key": "[2,\"14:00\",\"15:30\",\"Histori e Vjetër Shqiptare\",\"Ushtrime\",\"Histori-1BA\",\"Fidan Zeneli\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_d711bd075274"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2863,6 +4509,13 @@
       "room": "Salla 204",
       "id": "class-392",
       "key": "[2,\"14:00\",\"15:30\",\"Këshillimi grupor\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Dashamir Bërxulli\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_52691209c249"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2876,6 +4529,14 @@
       "room": "Salla 203B",
       "id": "class-172",
       "key": "[2,\"14:00\",\"15:30\",\"Pabarazitë dhe shtresëzimi shoqëror\",\"Ushtrime\",\"Sociologji-1MA\",\"Lirika Demiri\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_c07cdfd88871"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2889,6 +4550,14 @@
       "room": "Salla 114",
       "id": "class-399",
       "key": "[2,\"14:00\",\"15:30\",\"Psikologjia e Artit\",\"Ligjërata\",\"Arte\",\"Liridona Jemini\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_78851ecbf13d"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_24840bf25f71",
+        "g_aa07bc9a34c0"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2902,6 +4571,14 @@
       "room": "Salla 202",
       "id": "class-206",
       "key": "[2,\"14:15\",\"15:00\",\"Histori e filozofisë politike\",\"Ushtrime, Zgjedhore\",\"Shkenca Politike-2BA\",\"Nehat Sadiku\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2915,6 +4592,13 @@
       "room": "Salla 108",
       "id": "class-54",
       "key": "[2,\"14:15\",\"15:45\",\"Histori e Mendimit Politik Modern\",\"Ushtrime\",\"Koha e Re-2MA\",\"Oktaj Hasani\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2928,6 +4612,13 @@
       "room": "Salla 05",
       "id": "class-43",
       "key": "[2,\"14:15\",\"15:45\",\"Historiografi botërore shek. XIX-XX\",\"Ushtrime\",\"Koha e Re-1MA\",\"Durim Abdullahu\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2941,6 +4632,13 @@
       "room": "Salla 302",
       "id": "class-384",
       "key": "[2,\"14:15\",\"15:45\",\"Teoritë e ndërhyrjes së komunitetit\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Mytaher Haskuka\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_ac2fa895039f"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2954,6 +4652,13 @@
       "room": "Salla 203A",
       "id": "class-227",
       "key": "[2,\"14:30\",\"16:00\",\"Partitë politike zgjedhjet dhe demokracia\",\"Ushtrime\",\"Administrim Publik-3BA-Grupi 1\",\"Lirije Palushi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_2853f3d9ed65"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2967,6 +4672,14 @@
       "room": "Salla 014",
       "id": "class-15",
       "key": "[2,\"14:30\",\"16:45\",\"Histori e Diplomacisë I\",\"Ligjërata\",\"Histori-2BA\",\"Nuri Bexheti\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_cff1d5548977"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -2980,19 +4693,13 @@
       "room": "Salla 109",
       "id": "class-403",
       "key": "[2,\"14:45\",\"16:15\",\"Gjuhë angleze I\",\"Ushtrime, Zgjedhore\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Meliha Brestovci\",\"Salla 109\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
-    },
-    {
-      "d": 2,
-      "start": "14:45",
-      "end": "16:15",
-      "title": "Struktura dhe ndryshimet sociale",
-      "tag": "Ligjërata",
-      "groups": "Sociologji-1BA",
-      "teacher": "Gëzim Selaci",
-      "room": "Salla 201",
-      "id": "class-130",
-      "key": "[2,\"14:45\",\"16:15\",\"Struktura dhe ndryshimet sociale\",\"Ligjërata\",\"Sociologji-1BA\",\"Gëzim Selaci\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3006,6 +4713,13 @@
       "room": "Salla 103",
       "id": "class-90",
       "key": "[2,\"15:00\",\"16:30\",\"Histori e filozofisë III - Idealizmi klasik gjerman\",\"Ligjërata\",\"Filozofi-3BA\",\"Hasnije Ilazi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_10331acfba7b"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3019,6 +4733,13 @@
       "room": "Salla 202",
       "id": "class-124",
       "key": "[2,\"15:00\",\"16:30\",\"Mbi Konceptin e Communitas dhe Immunitas\",\"Ushtrime, Zgjedhore\",\"Filozofi Politike-2MA\",\"Taulant Gashi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3032,6 +4753,13 @@
       "room": "Salla 102",
       "id": "class-361",
       "key": "[2,\"15:00\",\"16:30\",\"Psikologji zhvillimore e avancuar\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Zamira Hyseni\",\"Salla 102\"]",
+      "teacherIds": [
+        "t_2d6211676f45"
+      ],
+      "roomId": "r_9c3ca97a27ce",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3045,6 +4773,14 @@
       "room": "Salla 128",
       "id": "class-275",
       "key": "[2,\"15:00\",\"16:30\",\"Puna sociale me persona në konflikt me ligjin\",\"Ushtrime\",\"Punë Sociale-3BA\",\"Miranda Thaqi-Gashi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_d6fe4c9576c2"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3058,6 +4794,13 @@
       "room": "Salla 105",
       "id": "class-265",
       "key": "[2,\"15:00\",\"16:30\",\"Socializmi dhe integrimi\",\"Ushtrime, Zgjedhore\",\"Punë Sociale-2BA\",\"Edin Lahi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3071,6 +4814,14 @@
       "room": "Salla 106",
       "id": "class-232",
       "key": "[2,\"15:00\",\"17:15\",\"Metodat e Hulumtimit dhe Analiza\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA\",\"Artan Mustafa\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_5357cd98d192"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_3b1a1ec82eff",
+        "g_bf80ffca53fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3084,6 +4835,13 @@
       "room": "Salla 03",
       "id": "class-191",
       "key": "[2,\"15:15\",\"16:45\",\"Hyrje në shkencën politike\",\"Ushtrime\",\"Shkenca Politike-1BA-Grupi 2\",\"Butrint Berisha\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_34c5883935d5"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_5ec1490d282b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3097,6 +4855,15 @@
       "room": "Salla 101",
       "id": "class-84",
       "key": "[2,\"15:30\",\"17:00\",\"Filozofi e shkencës\",\"Ushtrime\",\"Filozofi-2BA, Psikologji-2BA\",\"Lekë Nikollbibaj\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_037af847b620"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_0deea2f37c0b",
+        "g_5511356be48f",
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3110,6 +4877,13 @@
       "room": "Salla 114",
       "id": "class-108",
       "key": "[2,\"15:30\",\"17:00\",\"Hyrje në ideologjitë moderne\",\"Ligjërata\",\"Filozofi Politike-1MA\",\"Blerim Latifi\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3123,6 +4897,13 @@
       "room": "Salla 204",
       "id": "class-169",
       "key": "[2,\"15:30\",\"17:00\",\"Sociologji e zhvillimit\",\"Ligjërata, Zgjedhore\",\"Sociologji-1MA-Zgjedhore 2\",\"Fadil Maloku\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_a67339c22f86"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3136,6 +4917,13 @@
       "room": "Salla 04",
       "id": "class-63",
       "key": "[2,\"15:30\",\"17:00\",\"Standardet ndërkombëtare të arkivistikës\",\"Ushtrime, Zgjedhore\",\"Arkivistikë-1MA\",\"Fidan Zeneli\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_d711bd075274"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3149,6 +4937,13 @@
       "room": "Salla 05",
       "id": "class-37",
       "key": "[2,\"15:45\",\"18:00\",\"Historiografi shqiptare shek. XIX-XX\",\"Ligjërata\",\"Koha e Re-1MA\",\"Selim Bezeraj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_ab416c1eb008"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3162,6 +4957,13 @@
       "room": "Salla 302",
       "id": "class-168",
       "key": "[2,\"16:00\",\"17:30\",\"Mediat dhe shoqëria\",\"Ligjërata, Zgjedhore\",\"Sociologji-1MA-Zgjedhore 1\",\"Artan Krasniqi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_af1b7c9b41e9"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_2f1aac9e6044"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3175,6 +4977,13 @@
       "room": "Salla 203B",
       "id": "class-180",
       "key": "[2,\"16:00\",\"17:30\",\"Sociologji e shëndetit dhe e sëmundjes\",\"Ushtrime\",\"Sociologji-2MA\",\"Bleona Kurteshi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3188,6 +4997,13 @@
       "room": "Salla 02",
       "id": "class-316",
       "key": "[2,\"16:00\",\"18:15\",\"Antropologjia kulturore\",\"Ligjërata\",\"Trashëgimi Kulturore-1MA\",\"Arsim Canolli\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_1fc10a5a0930"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_50294e38a6be"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3201,6 +5017,14 @@
       "room": "Salla 108",
       "id": "class-222",
       "key": "[2,\"16:00\",\"18:15\",\"Partitë politike zgjedhjet dhe demokracia\",\"Ligjërata\",\"Administrim Publik-3BA\",\"Dorajet Imeri\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_d2b1516dfb42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3214,6 +5038,13 @@
       "room": "Salla 203A",
       "id": "class-241",
       "key": "[2,\"16:00\",\"18:15\",\"Qeverisja Globale\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Bekim Baliqi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_5a2c0afff68b"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3227,6 +5058,13 @@
       "room": "Salla 109",
       "id": "class-387",
       "key": "[2,\"16:15\",\"17:00\",\"Metoda hulumtimi të avancuara\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Pozita 12\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3240,6 +5078,13 @@
       "room": "Salla 201",
       "id": "class-397",
       "key": "[2,\"16:30\",\"17:15\",\"Praktikum II\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Dardana Fetahu\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_52fa462f8a9e"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3253,6 +5098,13 @@
       "room": "Salla 105",
       "id": "class-118",
       "key": "[2,\"16:30\",\"18:00\",\"Filozofi e mediave\",\"Ligjërata, Zgjedhore\",\"Filozofi Politike-2MA\",\"Labinot Kelmendi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_a42984aa5f91"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3266,6 +5118,13 @@
       "room": "Salla 102",
       "id": "class-364",
       "key": "[2,\"16:30\",\"18:00\",\"Menaxhimi i Arsimit\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Zamira Hyseni\",\"Salla 102\"]",
+      "teacherIds": [
+        "t_2d6211676f45"
+      ],
+      "roomId": "r_9c3ca97a27ce",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3279,6 +5138,14 @@
       "room": "Salla 128",
       "id": "class-273",
       "key": "[2,\"16:30\",\"18:00\",\"Mirëqenia e fëmijëve\",\"Ushtrime\",\"Punë Sociale-3BA\",\"Miranda Thaqi-Gashi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_d6fe4c9576c2"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3292,6 +5159,13 @@
       "room": "Salla 103",
       "id": "class-264",
       "key": "[2,\"16:30\",\"18:00\",\"Sjellja njerëzore dhe mjedisi social\",\"Ushtrime, Zgjedhore\",\"Punë Sociale-2BA\",\"Edin Lahi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3305,6 +5179,13 @@
       "room": "Salla 014",
       "id": "class-49",
       "key": "[2,\"16:45\",\"19:00\",\"Histori e Artit shek. XIX-XX\",\"Ligjërata, Zgjedhore\",\"Koha e Re-2MA\",\"Nuri Bexheti\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_cff1d5548977"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3315,10 +5196,37 @@
       "tag": "Ushtrime",
       "groups": "Psikologji Klinike dhe Komuniteti-1MA",
       "teacher": "Pozita 13",
-      "room": "Salla 114",
+      "room": "Salla 04",
       "id": "class-389",
-      "key": "[2,\"17:00\",\"17:45\",\"Teoritë e ndërhyrjes së komunitetit\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Pozita 13\",\"Salla 114\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
+      "key": "[2,\"17:00\",\"17:45\",\"Teoritë e ndërhyrjes së komunitetit\",\"Ushtrime\",\"Psikologji Klinike dhe Komuniteti-1MA\",\"Pozita 13\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_b4d02777c56d"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.778Z"
+    },
+    {
+      "d": 2,
+      "start": "17:00",
+      "end": "18:30",
+      "title": "Gjuhë angleze I",
+      "tag": "Ligjërata",
+      "groups": "Arte-Grupi 1",
+      "teacher": "Meliha Brestovci",
+      "room": "Salla 114",
+      "id": "class-963f2a0f4ece83f7cc4cc349",
+      "key": "[2,\"17:00\",\"18:30\",\"Gjuhë angleze I\",\"Ligjërata\",\"Arte-Grupi 1\",\"Meliha Brestovci\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_678def684cdb"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_24840bf25f71"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.778Z"
     },
     {
       "d": 2,
@@ -3331,6 +5239,13 @@
       "room": "Salla 03",
       "id": "class-190",
       "key": "[2,\"17:00\",\"18:30\",\"Hyrje në shkencën politike\",\"Ushtrime\",\"Shkenca Politike-1BA-Grupi 1\",\"Butrint Berisha\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_34c5883935d5"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_b78cca1439a4"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3344,6 +5259,13 @@
       "room": "Salla 109",
       "id": "class-62",
       "key": "[2,\"17:00\",\"18:30\",\"Mbrojtja e trashëgimisë arkivore\",\"Ushtrime, Zgjedhore\",\"Arkivistikë-1MA\",\"Gentrit Smakaj\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_8d07627f5ecb"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3357,6 +5279,13 @@
       "room": "Salla 201",
       "id": "class-359",
       "key": "[2,\"17:15\",\"18:00\",\"Etika në psikologji\",\"Ushtrime, Zgjedhore\",\"Psikologji-3BA\",\"Dardana Fetahu\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_52fa462f8a9e"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3370,6 +5299,13 @@
       "room": "Salla 204",
       "id": "class-237",
       "key": "[2,\"17:15\",\"18:45\",\"Ekonomia Ndërkombëtare\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA-Zgjedhore 2\",\"Sejdi Rexhepi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_8f64b690b0d0"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_bf80ffca53fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3383,6 +5319,13 @@
       "room": "Salla 101",
       "id": "class-236",
       "key": "[2,\"17:15\",\"18:45\",\"Strategjitë dhe shkathtësitë e negocimit\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA-Zgjedhore 1\",\"Zenun Halili\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_1ca1f478bf79"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_3b1a1ec82eff"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3396,6 +5339,13 @@
       "room": "Salla 203B",
       "id": "class-113",
       "key": "[2,\"17:30\",\"19:00\",\"Hyrje në ideologjitë moderne\",\"Ushtrime\",\"Filozofi Politike-1MA\",\"Nehat Sadiku\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3409,6 +5359,14 @@
       "room": "Salla 302",
       "id": "class-170",
       "key": "[2,\"17:30\",\"19:00\",\"Metodat e hulumtimit empirik\",\"Ushtrime\",\"Sociologji-1MA\",\"Bleona Kurteshi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3422,6 +5380,13 @@
       "room": "Salla 202",
       "id": "class-179",
       "key": "[2,\"17:30\",\"19:00\",\"Sociologji e arsimit\",\"Ligjërata, Zgjedhore\",\"Sociologji-2MA\",\"Linda Gusia\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_242a57506a04"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3435,6 +5400,13 @@
       "room": "Salla 106",
       "id": "class-116",
       "key": "[2,\"18:00\",\"19:30\",\"Foucault: Dija dhe Pushteti\",\"Ligjërata\",\"Filozofi Politike-2MA\",\"Labinot Kelmendi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_a42984aa5f91"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3448,6 +5420,13 @@
       "room": "Salla 04",
       "id": "class-44",
       "key": "[2,\"18:00\",\"19:30\",\"Historiografi shqiptare shek. XIX-XX\",\"Ushtrime\",\"Koha e Re-1MA\",\"Nardi Gjata\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_5c53ee4d6474"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3461,6 +5440,14 @@
       "room": "Salla 103",
       "id": "class-274",
       "key": "[2,\"18:15\",\"19:45\",\"Aftësitë e kufizuara: Studime kritike\",\"Ushtrime\",\"Punë Sociale-3BA\",\"Rina Kadiri\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_908704e6a1ec"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3474,6 +5461,13 @@
       "room": "Salla 105",
       "id": "class-314",
       "key": "[2,\"18:15\",\"20:30\",\"Praktikat e menaxhimit të trashëgimisë kulturore\",\"Ligjërata\",\"Trashëgimi Kulturore-1MA\",\"Sedat Baraliu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_8d37e2a9eaa7"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_50294e38a6be"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3487,6 +5481,13 @@
       "room": "Salla 105",
       "id": "class-352",
       "key": "[3,\"08:45\",\"10:15\",\"Dinamikat dhe intervenimet në grup\",\"Ligjërata, Zgjedhore\",\"Psikologji-3BA\",\"Erëblir Kadriu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3500,6 +5501,13 @@
       "room": "Salla 109",
       "id": "class-86",
       "key": "[3,\"09:00\",\"10:30\",\"Filozofi e Iluminizmit\",\"Ushtrime, Zgjedhore\",\"Filozofi-2BA\",\"Taulant Gashi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3513,6 +5521,14 @@
       "room": "Salla 106",
       "id": "class-33",
       "key": "[3,\"09:00\",\"10:30\",\"Histori Bashkëkohore Shqiptare I\",\"Ushtrime\",\"Histori-3BA\",\"Oktaj Hasani\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3526,6 +5542,13 @@
       "room": "Salla 203B",
       "id": "class-67",
       "key": "[3,\"09:00\",\"10:30\",\"Shkrim akademik\",\"Ligjërata\",\"Filozofi-1BA\",\"Kristë Shtufi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_ffea481fcf6e"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3539,6 +5562,13 @@
       "room": "Salla 103",
       "id": "class-252",
       "key": "[3,\"09:00\",\"10:30\",\"Të drejtat e njeriut\",\"Ushtrime\",\"Punë Sociale-1BA\",\"Edin Lahi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3552,6 +5582,13 @@
       "room": "Salla 201",
       "id": "class-210",
       "key": "[3,\"09:00\",\"11:15\",\"E drejta Ndërkombëtare Publike\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Afrim Hoti\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_39935ba09b97"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3565,6 +5602,13 @@
       "room": "Salla 05",
       "id": "class-19",
       "key": "[3,\"09:00\",\"11:15\",\"Histori e Diplomacisë Evropiane\",\"Ligjërata, Zgjedhore\",\"Histori-2BA-Zgjedhore 2\",\"Albina Drançolli\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_77556fa6635a"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_950e421fd506"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3578,6 +5622,13 @@
       "room": "Salla 02",
       "id": "class-280",
       "key": "[3,\"09:00\",\"11:15\",\"Hyrje në trashëgimi kulturore\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Arsim Canolli\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_1fc10a5a0930"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3591,6 +5642,13 @@
       "room": "Salla 04",
       "id": "class-17",
       "key": "[3,\"09:00\",\"11:15\",\"Kontinuiteti Iliro-Arbëror\",\"Ligjërata, Zgjedhore\",\"Histori-2BA-Zgjedhore 1\",\"Muhamet Gllogjani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_0132021978ad"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3604,6 +5662,13 @@
       "room": "Salla 108",
       "id": "class-305",
       "key": "[3,\"09:00\",\"11:15\",\"Menaxhimi i trashëgimisë kulturore\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Durim Abdullahu\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3617,6 +5682,14 @@
       "room": "Salla 101",
       "id": "class-322",
       "key": "[3,\"09:00\",\"11:15\",\"Shkrimi akademik për psikologji\",\"Ligjërata\",\"Psikologji-1BA\",\"Fitim Uka\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_ca0f657ef8e7"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_1fb689e3c371",
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3630,6 +5703,13 @@
       "room": "Salla 03",
       "id": "class-3",
       "key": "[3,\"09:15\",\"11:30\",\"Histori Antike Botërore I\",\"Ligjërata\",\"Histori-1BA\",\"Arben Hajdari\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_fd51e728e37b"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3643,6 +5723,13 @@
       "room": "Salla 014",
       "id": "class-342",
       "key": "[3,\"09:30\",\"11:00\",\"Intervista terapeutike\",\"Ushtrime\",\"Psikologji-2BA-Grupi 2\",\"Pozita 13\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3656,6 +5743,13 @@
       "room": "Salla 204",
       "id": "class-393",
       "key": "[3,\"09:30\",\"11:00\",\"Parandalimi dhe shëndeti mendor në shkollë\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Kaltrina Kelmendi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_0aeee4dfd176"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3669,6 +5763,13 @@
       "room": "Salla 302",
       "id": "class-368",
       "key": "[3,\"09:45\",\"11:15\",\"Psikologji edukimi e avancuar\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Linda Hoxha\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3682,6 +5783,14 @@
       "room": "Salla 202",
       "id": "class-200",
       "key": "[3,\"10:00\",\"11:30\",\"Historia botërore bashkëkohore\",\"Ligjërata, Zgjedhore\",\"Shkenca Politike-2BA\",\"Ibrahim Gashi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_23cbd686b3af"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3695,6 +5804,13 @@
       "room": "Salla 114",
       "id": "class-371",
       "key": "[3,\"10:15\",\"11:45\",\"Analiza dhe modifikimi i sjelljes\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Mytaher Haskuka\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_ac2fa895039f"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3708,6 +5824,13 @@
       "room": "Salla 105",
       "id": "class-358",
       "key": "[3,\"10:30\",\"11:15\",\"Dinamikat dhe intervenimet në grup\",\"Ushtrime, Zgjedhore\",\"Psikologji-3BA\",\"Erëblir Kadriu\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3721,6 +5844,13 @@
       "room": "Salla 203B",
       "id": "class-77",
       "key": "[3,\"10:30\",\"12:00\",\"Filozofi e shkencës\",\"Ligjërata\",\"Filozofi-2BA\",\"Kristë Shtufi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_ffea481fcf6e"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3734,6 +5864,13 @@
       "room": "Salla 109",
       "id": "class-291",
       "key": "[3,\"10:30\",\"12:45\",\"Antropologji vizuele\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Zanita Halimi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_bf968e43167c"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3747,6 +5884,13 @@
       "room": "Salla 103",
       "id": "class-245",
       "key": "[3,\"10:30\",\"12:45\",\"Hyrje në psikologji\",\"Ligjërata\",\"Punë Sociale-1BA\",\"Njomza Llullaku\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_f4daac2c84f4"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3760,6 +5904,13 @@
       "room": "Salla 128",
       "id": "class-257",
       "key": "[3,\"10:45\",\"13:00\",\"Puna me të rinjtë\",\"Ligjërata\",\"Punë Sociale-2BA\",\"Rita Selimi\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_a58a3e1e03ea"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3773,6 +5924,13 @@
       "room": "Salla 204",
       "id": "class-139",
       "key": "[3,\"11:00\",\"12:30\",\"Shkrimi akademik\",\"Ushtrime\",\"Sociologji-1BA-Grupi 1\",\"Bleona Kurteshi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_4f6bd5899171"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3786,6 +5944,14 @@
       "room": "Salla 014",
       "id": "class-25",
       "key": "[3,\"11:00\",\"13:15\",\"Histori Moderne Shqiptare I\",\"Ligjërata\",\"Histori-3BA\",\"Bujar Dugolli\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_7180af80989a"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3799,6 +5965,13 @@
       "room": "Salla 105",
       "id": "class-73",
       "key": "[3,\"11:15\",\"12:45\",\"Filozofi e teknologjisë\",\"Ushtrime\",\"Filozofi-1BA\",\"Nehat Sadiku\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3812,6 +5985,14 @@
       "room": "Salla 04",
       "id": "class-22",
       "key": "[3,\"11:15\",\"12:45\",\"Histori e Diplomacisë I\",\"Ushtrime\",\"Histori-2BA\",\"Oktaj Hasani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3825,6 +6006,13 @@
       "room": "Salla 302",
       "id": "class-366",
       "key": "[3,\"11:15\",\"12:45\",\"Psikologji zhvillimore e avancuar\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Linda Hoxha\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3838,6 +6026,13 @@
       "room": "Salla 02",
       "id": "class-391",
       "key": "[3,\"11:15\",\"12:45\",\"Teknika të psikoterapisë të mbështetura në evidencë\",\"Ligjërata\",\"Psikologji Klinike dhe Komuniteti-2MA\",\"Fitim Uka\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_ca0f657ef8e7"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_3bca55c90178"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3851,6 +6046,14 @@
       "room": "Salla 101",
       "id": "class-319",
       "key": "[3,\"11:15\",\"13:30\",\"Psikologji e përgjithshme\",\"Ligjërata\",\"Psikologji-1BA\",\"Erëblir Kadriu\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_1fb689e3c371",
+        "g_661ea090e0c2"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3864,6 +6067,13 @@
       "room": "Salla 03",
       "id": "class-345",
       "key": "[3,\"11:30\",\"13:00\",\"Psikologji personaliteti\",\"Ushtrime\",\"Psikologji-2BA-Grupi 1\",\"Pozita 12\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_2d4bb14fd1c3"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_5511356be48f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3877,6 +6087,14 @@
       "room": "Salla 114",
       "id": "class-205",
       "key": "[3,\"11:45\",\"13:15\",\"Mediet dhe politika\",\"Ushtrime\",\"Shkenca Politike-2BA\",\"Elsa Krasniqi\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_f2100f868efe"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3890,6 +6108,13 @@
       "room": "Salla 203A",
       "id": "class-214",
       "key": "[3,\"11:45\",\"13:15\",\"Politika e vendeve në zhvillim\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Zenun Halili\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_1ca1f478bf79"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3903,6 +6128,14 @@
       "room": "Salla 202",
       "id": "class-224",
       "key": "[3,\"11:45\",\"13:15\",\"Qeverisja dhe shteti\",\"Ligjërata, Zgjedhore\",\"Administrim Publik-3BA\",\"Anton Vukpalaj\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_68ecc56576db"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3916,7 +6149,34 @@
       "room": "Salla 05",
       "id": "class-9",
       "key": "[3,\"12:00\",\"13:30\",\"Histori Antike Botërore I\",\"Ushtrime\",\"Histori-1BA\",\"Dren Brahimaj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_23164ea8dbfa"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
+    },
+    {
+      "d": 3,
+      "start": "12:00",
+      "end": "14:15",
+      "title": "Psikologji diferenciale",
+      "tag": "Ligjërata",
+      "groups": "Psikologji-3BA",
+      "teacher": "Kaltrina Kelmendi",
+      "room": "Salla 201",
+      "id": "class-351",
+      "key": "[3,\"12:00\",\"14:15\",\"Psikologji diferenciale\",\"Ligjërata\",\"Psikologji-3BA\",\"Kaltrina Kelmendi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_0aeee4dfd176"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_656c609f9596"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.778Z"
     },
     {
       "d": 3,
@@ -3929,19 +6189,13 @@
       "room": "Salla 204",
       "id": "class-94",
       "key": "[3,\"12:30\",\"14:00\",\"Teoritë e demokracisë\",\"Ligjërata, Zgjedhore\",\"Filozofi-3BA\",\"Valon Leci\",\"Salla 204\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
-    },
-    {
-      "d": 3,
-      "start": "12:30",
-      "end": "14:45",
-      "title": "Psikologji diferenciale",
-      "tag": "Ligjërata",
-      "groups": "Psikologji-3BA",
-      "teacher": "Kaltrina Kelmendi",
-      "room": "Salla 201",
-      "id": "class-351",
-      "key": "[3,\"12:30\",\"14:45\",\"Psikologji diferenciale\",\"Ligjërata\",\"Psikologji-3BA\",\"Kaltrina Kelmendi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_ecd61027fc6b"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3955,6 +6209,13 @@
       "room": "Salla 302",
       "id": "class-83",
       "key": "[3,\"12:45\",\"14:15\",\"Filozofi politike II\",\"Ushtrime\",\"Filozofi-2BA\",\"Nehat Sadiku\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3968,6 +6229,13 @@
       "room": "Salla 203B",
       "id": "class-72",
       "key": "[3,\"12:45\",\"14:15\",\"Shkrim akademik\",\"Ushtrime\",\"Filozofi-1BA\",\"Taulant Gashi\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3981,6 +6249,13 @@
       "room": "Salla 02",
       "id": "class-378",
       "key": "[3,\"12:45\",\"14:15\",\"Testimi psikologjik\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Linda Hoxha\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_86c7d50f3b6f"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -3994,6 +6269,13 @@
       "room": "Salla 04",
       "id": "class-309",
       "key": "[3,\"12:45\",\"14:15\",\"Trashëgimia arkeologjike e Kosovës\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-3BA\",\"Ilir Culaj\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_98b2e663a248"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_dd23c2520d6b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4007,6 +6289,13 @@
       "room": "Salla 109",
       "id": "class-290",
       "key": "[3,\"12:45\",\"15:00\",\"Antropologji e gjinisë\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Lumnije Kadriu\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_9b874d7df094"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4020,6 +6309,13 @@
       "room": "Salla 108",
       "id": "class-286",
       "key": "[3,\"13:00\",\"14:30\",\"Histori e qytetërimeve\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Durim Abdullahu\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4033,6 +6329,13 @@
       "room": "Salla 106",
       "id": "class-261",
       "key": "[3,\"13:00\",\"14:30\",\"Hulumtimet kualitative\",\"Ushtrime\",\"Punë Sociale-2BA\",\"Edin Lahi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4046,7 +6349,35 @@
       "room": "Salla 103",
       "id": "class-59",
       "key": "[3,\"13:00\",\"14:30\",\"Legjislacioni arkivor\",\"Ligjërata, Zgjedhore\",\"Arkivistikë-1MA\",\"Sefedin Rahimi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_dfc677b94f71"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
+    },
+    {
+      "d": 3,
+      "start": "13:00",
+      "end": "14:30",
+      "title": "Struktura dhe ndryshimet sociale",
+      "tag": "Ligjërata",
+      "groups": "Sociologji-1BA",
+      "teacher": "Gëzim Selaci",
+      "room": "Salla 128",
+      "id": "class-130",
+      "key": "[3,\"13:00\",\"14:30\",\"Struktura dhe ndryshimet sociale\",\"Ligjërata\",\"Sociologji-1BA\",\"Gëzim Selaci\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_606d7df459e8"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
+      "updatedAt": "2026-12-17T23:43:40.778Z"
     },
     {
       "d": 3,
@@ -4059,6 +6390,13 @@
       "room": "Salla 202",
       "id": "class-218",
       "key": "[3,\"13:15\",\"14:00\",\"Politika ne Lindjen e Mesme\",\"Ushtrime\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Viona Rashica\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_3b2de1ff223c"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4072,6 +6410,14 @@
       "room": "Salla 203A",
       "id": "class-201",
       "key": "[3,\"13:15\",\"14:45\",\"Të drejtat e njeriut dhe pakicat\",\"Ligjërata, Zgjedhore\",\"Shkenca Politike-2BA\",\"Afrim Hoti\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_39935ba09b97"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4085,6 +6431,14 @@
       "room": "Salla 05",
       "id": "class-34",
       "key": "[3,\"13:30\",\"15:00\",\"Histori Botërore Bashkëkohore I\",\"Ushtrime\",\"Histori-3BA\",\"Nardi Gjata\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_5c53ee4d6474"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_5b60439f76d5",
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4098,6 +6452,13 @@
       "room": "Salla 114",
       "id": "class-344",
       "key": "[3,\"13:30\",\"15:00\",\"Metodat e hulumtimit kualitativ\",\"Ushtrime\",\"Psikologji-2BA-Grupi 2\",\"Erëblir Kadriu\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_89f49d120ab5"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_c84a72dc6393"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4111,6 +6472,13 @@
       "room": "Salla 105",
       "id": "class-328",
       "key": "[3,\"13:30\",\"15:00\",\"Psikologji zhvillimore I\",\"Ushtrime\",\"Psikologji-1BA-Grupi 2\",\"Natyra Agani\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_373533986594"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_1fb689e3c371"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4124,6 +6492,13 @@
       "room": "Salla 03",
       "id": "class-36",
       "key": "[3,\"13:45\",\"16:00\",\"Historiografi botërore shek. XIX-XX\",\"Ligjërata\",\"Koha e Re-1MA\",\"Albina Drançolli\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_77556fa6635a"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4137,6 +6512,14 @@
       "room": "Salla 202",
       "id": "class-226",
       "key": "[3,\"14:00\",\"15:30\",\"Administratë Publike\",\"Ushtrime\",\"Administrim Publik-3BA\",\"Ardian Kastrati\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_221743ff7468"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4150,6 +6533,13 @@
       "room": "Salla 014",
       "id": "class-4",
       "key": "[3,\"14:00\",\"16:15\",\"Histori e Sistemeve Politike\",\"Ligjërata\",\"Histori-1BA\",\"Bujar Dugolli\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_7180af80989a"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4163,6 +6553,13 @@
       "room": "Salla 04",
       "id": "class-211",
       "key": "[3,\"14:15\",\"15:45\",\"Analizë e politikës së jashtme\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Dorajet Imeri\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_d2b1516dfb42"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4176,6 +6573,13 @@
       "room": "Salla 204",
       "id": "class-373",
       "key": "[3,\"14:15\",\"15:45\",\"Zhvillimi dhe zbatimi i intervenimeve parandaluese në shkolla\",\"Ligjërata\",\"Psikologji Shkollore dhe Këshillim-2MA\",\"Florim Gallopeni\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_20ca7207a1c4"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_71b49cc0e6df"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4189,6 +6593,13 @@
       "room": "Salla 108",
       "id": "class-287",
       "key": "[3,\"14:30\",\"16:00\",\"Hyrje në shkrimin akademik\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Durim Abdullahu\",\"Salla 108\"]",
+      "teacherIds": [
+        "t_bf70f6c6fa42"
+      ],
+      "roomId": "r_45e27d2c009a",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4202,6 +6613,13 @@
       "room": "Salla 103",
       "id": "class-64",
       "key": "[3,\"14:30\",\"16:00\",\"Legjislacioni arkivor\",\"Ushtrime, Zgjedhore\",\"Arkivistikë-1MA\",\"Sefedin Rahimi\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_dfc677b94f71"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4215,6 +6633,13 @@
       "room": "Salla 101",
       "id": "class-405",
       "key": "[3,\"14:30\",\"16:00\",\"Matjet dhe testimet në sport\",\"Ligjërata\",\"Sporte\",\"Bahri Gjinovci\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_14c16cfc6f80"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_339107c26d2c"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4228,6 +6653,13 @@
       "room": "Salla 302",
       "id": "class-101",
       "key": "[3,\"14:30\",\"16:00\",\"Teoritë e demokracisë\",\"Ushtrime, Zgjedhore\",\"Filozofi-3BA\",\"Nehat Sadiku\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4241,6 +6673,13 @@
       "room": "Salla 02",
       "id": "class-52",
       "key": "[3,\"14:45\",\"16:15\",\"Histori e Kosovës 1912-2008\",\"Ushtrime\",\"Koha e Re-2MA\",\"Oktaj Hasani\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_3bee453a03a7"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4254,6 +6693,13 @@
       "room": "Salla 128",
       "id": "class-149",
       "key": "[3,\"14:45\",\"16:15\",\"Sociologji e punës\",\"Ushtrime\",\"Sociologji-2BA\",\"Agnesa Haxhiu\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_768f4df37c24"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4267,6 +6713,14 @@
       "room": "Salla 201",
       "id": "class-128",
       "key": "[3,\"14:45\",\"17:00\",\"Hyrje në sociologji\",\"Ligjërata\",\"Sociologji-1BA\",\"Linda Gusia\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_242a57506a04"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4280,6 +6734,13 @@
       "room": "Salla 203A",
       "id": "class-110",
       "key": "[3,\"15:00\",\"16:30\",\"Etika dhe Politika\",\"Ushtrime\",\"Filozofi Politike-1MA\",\"Taulant Gashi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4293,6 +6754,13 @@
       "room": "Salla 109",
       "id": "class-75",
       "key": "[3,\"15:00\",\"16:30\",\"Etikë I\",\"Ligjërata\",\"Filozofi-2BA\",\"Hasnije Ilazi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_10331acfba7b"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_0deea2f37c0b"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4306,6 +6774,13 @@
       "room": "Salla 105",
       "id": "class-119",
       "key": "[3,\"15:00\",\"16:30\",\"Filozofi e të drejtave të njeriut\",\"Ligjërata, Zgjedhore\",\"Filozofi Politike-2MA\",\"Valon Leci\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_ecd61027fc6b"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4319,6 +6794,14 @@
       "room": "Salla 05",
       "id": "class-20",
       "key": "[3,\"15:00\",\"16:30\",\"Histori Botërore Mesjetare I\",\"Ushtrime\",\"Histori-2BA\",\"Dren Brahimaj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_23164ea8dbfa"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_950e421fd506",
+        "g_a7e68db2fee1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4332,6 +6815,13 @@
       "room": "Salla 114",
       "id": "class-250",
       "key": "[3,\"15:00\",\"16:30\",\"Hyrje në psikologji\",\"Ushtrime\",\"Punë Sociale-1BA\",\"Miranda Thaqi-Gashi\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_d6fe4c9576c2"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_dbb6f947ead7"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4345,6 +6835,13 @@
       "room": "Salla 106",
       "id": "class-263",
       "key": "[3,\"15:00\",\"16:30\",\"Puna me të rinjtë\",\"Ushtrime\",\"Punë Sociale-2BA\",\"Edin Lahi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_42c4df053e0e"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4358,6 +6855,14 @@
       "room": "Salla 202",
       "id": "class-198",
       "key": "[3,\"15:30\",\"17:00\",\"Mediet dhe politika\",\"Ligjërata\",\"Shkenca Politike-2BA\",\"Ardian Kastrati\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_221743ff7468"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4371,6 +6876,13 @@
       "room": "Salla 04",
       "id": "class-217",
       "key": "[3,\"15:45\",\"17:15\",\"Analizë e politikës së jashtme\",\"Ushtrime\",\"Marrëdhënie Ndërkombëtare-3BA\",\"Dorajet Imeri\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_d2b1516dfb42"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_aced77259450"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4384,6 +6896,13 @@
       "room": "Salla 203B",
       "id": "class-239",
       "key": "[3,\"15:45\",\"18:00\",\"Kuazi-shtetet në rendin botëror\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Anton Vukpalaj\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_68ecc56576db"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4397,6 +6916,13 @@
       "room": "Salla 302",
       "id": "class-182",
       "key": "[3,\"16:00\",\"17:30\",\"Migrimi dhe diaspora\",\"Ushtrime\",\"Sociologji-2MA\",\"Bleona Kurteshi\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4410,6 +6936,14 @@
       "room": "Salla 204",
       "id": "class-165",
       "key": "[3,\"16:00\",\"18:15\",\"Metodat e hulumtimit empirik\",\"Ligjërata\",\"Sociologji-1MA\",\"Shemsi Krasniqi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_7bccda1ed76c"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_2f1aac9e6044",
+        "g_d3f10f440ada"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4423,6 +6957,14 @@
       "room": "Salla 128",
       "id": "class-268",
       "key": "[3,\"16:15\",\"18:30\",\"Aftësitë e kufizuara: Studime kritike\",\"Ligjërata\",\"Punë Sociale-3BA\",\"Adile Shaqiri\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_798f13f9afe0"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4436,6 +6978,13 @@
       "room": "Salla 02",
       "id": "class-47",
       "key": "[3,\"16:15\",\"18:30\",\"Histori e Mendimit Politik Modern\",\"Ligjërata\",\"Koha e Re-2MA\",\"Ibrahim Gashi\",\"Salla 02\"]",
+      "teacherIds": [
+        "t_23cbd686b3af"
+      ],
+      "roomId": "r_bf50186fd991",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4449,6 +6998,13 @@
       "room": "Salla 014",
       "id": "class-35",
       "key": "[3,\"16:15\",\"18:30\",\"Metodologji dhe teori e shkencës\",\"Ligjërata\",\"Koha e Re-1MA\",\"Skender Lutfiu\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_8d67617e09b8"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4462,6 +7018,13 @@
       "room": "Salla 114",
       "id": "class-126",
       "key": "[3,\"16:30\",\"18:00\",\"Filozofi e të drejtave të njeriut\",\"Ushtrime, Zgjedhore\",\"Filozofi Politike-2MA\",\"Ridvan Emini\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_60b9d40d4546"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4475,6 +7038,13 @@
       "room": "Salla 109",
       "id": "class-262",
       "key": "[3,\"16:30\",\"18:00\",\"Këshillimi psiko-social\",\"Ushtrime\",\"Punë Sociale-2BA\",\"Miranda Thaqi-Gashi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_d6fe4c9576c2"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_b1951819c560"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4488,6 +7058,13 @@
       "room": "Salla 103",
       "id": "class-104",
       "key": "[3,\"16:30\",\"18:00\",\"Temat kryesore dhe metodat në Filozofi Politike\",\"Ligjërata\",\"Filozofi Politike-1MA\",\"Artan Mustafa\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_5357cd98d192"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4501,6 +7078,13 @@
       "room": "Salla 05",
       "id": "class-57",
       "key": "[3,\"16:30\",\"18:45\",\"Mbrojtja e trashëgimisë arkivore\",\"Ligjërata, Zgjedhore\",\"Arkivistikë-1MA\",\"Nuri Bexheti\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_cff1d5548977"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_5b04c639d283"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4514,6 +7098,14 @@
       "room": "Salla 202",
       "id": "class-221",
       "key": "[3,\"17:00\",\"19:15\",\"Administratë Publike\",\"Ligjërata\",\"Administrim Publik-3BA\",\"Ardian Kastrati\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_221743ff7468"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_8234b61aa40c",
+        "g_9cadabb53b83"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4527,6 +7119,14 @@
       "room": "Salla 201",
       "id": "class-235",
       "key": "[3,\"17:00\",\"19:15\",\"Studime bashkëkohore mbi Sigurinë\",\"Ligjërata\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA\",\"Adem Beha\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_c1c912d4e949"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_3b1a1ec82eff",
+        "g_bf80ffca53fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4540,6 +7140,13 @@
       "room": "Salla 203A",
       "id": "class-184",
       "key": "[3,\"17:30\",\"19:00\",\"Sociologji e arsimit\",\"Ushtrime, Zgjedhore\",\"Sociologji-2MA\",\"Bleona Kurteshi\",\"Salla 203A\"]",
+      "teacherIds": [
+        "t_056ebff2ee9a"
+      ],
+      "roomId": "r_f2f9e6828450",
+      "groupIds": [
+        "g_b0ffec955599"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4553,6 +7160,13 @@
       "room": "Salla 114",
       "id": "class-125",
       "key": "[3,\"18:00\",\"19:30\",\"Filozofi e mediave\",\"Ushtrime, Zgjedhore\",\"Filozofi Politike-2MA\",\"Ridvan Emini\",\"Salla 114\"]",
+      "teacherIds": [
+        "t_60b9d40d4546"
+      ],
+      "roomId": "r_0ed4b3928ad4",
+      "groupIds": [
+        "g_55f7e99b680f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4566,6 +7180,13 @@
       "room": "Salla 203B",
       "id": "class-243",
       "key": "[3,\"18:00\",\"19:30\",\"Shoqëria Civile dhe Demokracia në vendet e Evropës Juglindore\",\"Ligjërata, Zgjedhore\",\"Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA\",\"Anton Vukpalaj\",\"Salla 203B\"]",
+      "teacherIds": [
+        "t_68ecc56576db"
+      ],
+      "roomId": "r_b7855db85760",
+      "groupIds": [
+        "g_22456840961f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4579,6 +7200,13 @@
       "room": "Salla 103",
       "id": "class-106",
       "key": "[3,\"18:00\",\"19:30\",\"Teoritë filozofike të drejtësisë\",\"Ligjërata\",\"Filozofi Politike-1MA\",\"Valon Leci\",\"Salla 103\"]",
+      "teacherIds": [
+        "t_ecd61027fc6b"
+      ],
+      "roomId": "r_c2074f44770b",
+      "groupIds": [
+        "g_2260b6e91cbf"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4592,6 +7220,14 @@
       "room": "Salla 128",
       "id": "class-272",
       "key": "[3,\"18:30\",\"20:00\",\"Gjinia dhe diversiteti\",\"Ushtrime\",\"Punë Sociale-3BA\",\"Rina Kadiri\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_908704e6a1ec"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_24e6cde39c3c",
+        "g_2c019eb6b817"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4605,6 +7241,13 @@
       "room": "Salla 04",
       "id": "class-53",
       "key": "[3,\"18:30\",\"20:00\",\"Histori Ekonomike e Ballkanit XIX-XX\",\"Ushtrime\",\"Koha e Re-2MA\",\"Nardi Gjata\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_5c53ee4d6474"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4618,6 +7261,14 @@
       "room": "Salla 201",
       "id": "class-142",
       "key": "[4,\"08:15\",\"09:45\",\"Psikologji sociale\",\"Ushtrime, Zgjedhore\",\"Sociologji-1BA\",\"Shkurtë Bajgora\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_b36d5565970f"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4631,6 +7282,13 @@
       "room": "Salla 202",
       "id": "class-98",
       "key": "[4,\"09:00\",\"10:30\",\"Antropologji filozofike\",\"Ushtrime\",\"Filozofi-3BA\",\"Taulant Gashi\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4644,6 +7302,13 @@
       "room": "Salla 128",
       "id": "class-283",
       "key": "[4,\"09:00\",\"10:30\",\"Hyrje në antropologji\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Bubulinë Syla\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_c4152d40ef9d"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4657,6 +7322,13 @@
       "room": "Salla 04",
       "id": "class-41",
       "key": "[4,\"09:00\",\"11:15\",\"Historia e arsimit te shqiptarët\",\"Ligjërata, Zgjedhore\",\"Koha e Re-1MA\",\"Muhamet Gllogjani\",\"Salla 04\"]",
+      "teacherIds": [
+        "t_0132021978ad"
+      ],
+      "roomId": "r_cf2894b3340b",
+      "groupIds": [
+        "g_3430d4318190"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4670,6 +7342,13 @@
       "room": "Salla 101",
       "id": "class-159",
       "key": "[4,\"09:15\",\"10:45\",\"Sociologji e kulturës\",\"Ushtrime\",\"Sociologji-3BA\",\"Albert Mecini\",\"Salla 101\"]",
+      "teacherIds": [
+        "t_5d19e1ea36e1"
+      ],
+      "roomId": "r_f9fa326808bb",
+      "groupIds": [
+        "g_ee33a1ff10fa"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4683,6 +7362,13 @@
       "room": "Salla 03",
       "id": "class-288",
       "key": "[4,\"09:15\",\"11:30\",\"Teoritë antropologjike\",\"Ligjërata\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Arsim Canolli\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_1fc10a5a0930"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4696,19 +7382,13 @@
       "room": "Salla 302",
       "id": "class-365",
       "key": "[4,\"09:45\",\"11:15\",\"Metoda hulumtimi te avancuara\",\"Ushtrime\",\"Psikologji Shkollore dhe Këshillim-1MA\",\"Pozita 13\",\"Salla 302\"]",
-      "updatedAt": "2026-11-07T23:29:16.066Z"
-    },
-    {
-      "d": 4,
-      "start": "09:45",
-      "end": "11:45",
-      "title": "Hyrje në Histori",
-      "tag": "Ligjërata",
-      "groups": "Histori-1BA",
-      "teacher": "Enver Hoxhaj",
-      "room": "Salla 05",
-      "id": "class-1",
-      "key": "[4,\"09:45\",\"11:45\",\"Hyrje në Histori\",\"Ligjërata\",\"Histori-1BA\",\"Enver Hoxhaj\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_590b7a2da775"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_5ebf8fa8f88f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4722,6 +7402,14 @@
       "room": "Salla 201",
       "id": "class-129",
       "key": "[4,\"09:45\",\"12:00\",\"Metodat kuantitative në Sociologji\",\"Ligjërata\",\"Sociologji-1BA\",\"Artan Krasniqi\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_af1b7c9b41e9"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4735,6 +7423,13 @@
       "room": "Salla 014",
       "id": "class-30",
       "key": "[4,\"10:15\",\"12:30\",\"Trashëgimia kulturore e Kosovës\",\"Ligjërata, Zgjedhore\",\"Histori-3BA-Zgjedhore 2\",\"Arben Hajdari\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_fd51e728e37b"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_b520ed12a1dd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4748,6 +7443,13 @@
       "room": "Salla 106",
       "id": "class-97",
       "key": "[4,\"10:30\",\"12:00\",\"Histori e filozofisë III - Idealizmi klasik gjerman\",\"Ushtrime\",\"Filozofi-3BA\",\"Nehat Sadiku\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4761,6 +7463,13 @@
       "room": "Salla 128",
       "id": "class-285",
       "key": "[4,\"10:30\",\"12:00\",\"Hyrje në trashëgimi kulturore\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-1BA\",\"Bubulinë Syla\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_c4152d40ef9d"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_be41f9167130"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4774,6 +7483,14 @@
       "room": "Salla 202",
       "id": "class-197",
       "key": "[4,\"10:45\",\"13:00\",\"Politikë krahasimore e vendeve të Ballkanit\",\"Ligjërata\",\"Shkenca Politike-2BA\",\"Anton Vukpalaj\",\"Salla 202\"]",
+      "teacherIds": [
+        "t_68ecc56576db"
+      ],
+      "roomId": "r_f751a4702393",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4787,6 +7504,13 @@
       "room": "Salla 109",
       "id": "class-147",
       "key": "[4,\"11:30\",\"13:00\",\"Filozofi sociale\",\"Ligjërata, Zgjedhore\",\"Sociologji-2BA\",\"Hasnije Ilazi\",\"Salla 109\"]",
+      "teacherIds": [
+        "t_10331acfba7b"
+      ],
+      "roomId": "r_c59c74ebe1c8",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4800,6 +7524,13 @@
       "room": "Salla 204",
       "id": "class-99",
       "key": "[4,\"12:00\",\"13:30\",\"Estetikë\",\"Ushtrime\",\"Filozofi-3BA\",\"Nehat Sadiku\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_1211ae12e1cc"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4813,6 +7544,13 @@
       "room": "Salla 05",
       "id": "class-45",
       "key": "[4,\"12:00\",\"14:15\",\"Histori e Kosovës 1912-2008\",\"Ligjërata\",\"Koha e Re-2MA\",\"Bujar Dugolli\",\"Salla 05\"]",
+      "teacherIds": [
+        "t_7180af80989a"
+      ],
+      "roomId": "r_e7f30d8f6374",
+      "groupIds": [
+        "g_9ec3c7e27616"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4826,6 +7564,13 @@
       "room": "Salla 128",
       "id": "class-295",
       "key": "[4,\"12:15\",\"13:45\",\"Teoritë antropologjike\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Bubulinë Syla\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_c4152d40ef9d"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4839,6 +7584,14 @@
       "room": "Salla 201",
       "id": "class-132",
       "key": "[4,\"12:30\",\"14:00\",\"Antropologji sociale\",\"Ligjërata, Zgjedhore\",\"Sociologji-1BA\",\"Arsim Canolli\",\"Salla 201\"]",
+      "teacherIds": [
+        "t_1fc10a5a0930"
+      ],
+      "roomId": "r_d24d9cae0e93",
+      "groupIds": [
+        "g_4f6bd5899171",
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.066Z"
     },
     {
@@ -4852,6 +7605,13 @@
       "room": "Salla 106",
       "id": "class-70",
       "key": "[4,\"12:45\",\"14:15\",\"Hyrje në filozofi\",\"Ushtrime\",\"Filozofi-1BA\",\"Taulant Gashi\",\"Salla 106\"]",
+      "teacherIds": [
+        "t_76e83f23ecb8"
+      ],
+      "roomId": "r_84db63614597",
+      "groupIds": [
+        "g_864dec71b15f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4865,6 +7625,13 @@
       "room": "Salla 014",
       "id": "class-2",
       "key": "[4,\"12:45\",\"15:00\",\"Shkencat Ndihmëse të Historisë\",\"Ligjërata\",\"Histori-1BA\",\"Arben Hajdari\",\"Salla 014\"]",
+      "teacherIds": [
+        "t_fd51e728e37b"
+      ],
+      "roomId": "r_df0424bcdf4f",
+      "groupIds": [
+        "g_d7e4ac40a5cd"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4878,6 +7645,14 @@
       "room": "Salla 03",
       "id": "class-199",
       "key": "[4,\"13:00\",\"14:30\",\"Histori e filozofisë politike\",\"Ligjërata, Zgjedhore\",\"Shkenca Politike-2BA\",\"Blerim Latifi\",\"Salla 03\"]",
+      "teacherIds": [
+        "t_b0e86ccaa8aa"
+      ],
+      "roomId": "r_56b6104cb219",
+      "groupIds": [
+        "g_90c68d03a5e5",
+        "g_c445a1816a2f"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4891,6 +7666,13 @@
       "room": "Salla 105",
       "id": "class-144",
       "key": "[4,\"13:00\",\"14:30\",\"Sociologji e punës\",\"Ligjërata\",\"Sociologji-2BA\",\"Artan Krasniqi\",\"Salla 105\"]",
+      "teacherIds": [
+        "t_af1b7c9b41e9"
+      ],
+      "roomId": "r_9f8c52ff4861",
+      "groupIds": [
+        "g_07a7184529c8"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4904,6 +7686,13 @@
       "room": "Salla 128",
       "id": "class-296",
       "key": "[4,\"13:45\",\"15:15\",\"Metodat dhe teknikat e hulumtimit\",\"Ushtrime\",\"Antropologji dhe Trashëgimi Kulturore-2BA\",\"Bubulinë Syla\",\"Salla 128\"]",
+      "teacherIds": [
+        "t_c4152d40ef9d"
+      ],
+      "roomId": "r_994300876d49",
+      "groupIds": [
+        "g_a927af78e9fe"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4917,6 +7706,13 @@
       "room": "Salla 204",
       "id": "class-89",
       "key": "[4,\"14:00\",\"15:30\",\"Histori e filozofisë III - Idealizmi klasik gjerman\",\"Ligjërata\",\"Filozofi-3BA\",\"Hasnije Ilazi\",\"Salla 204\"]",
+      "teacherIds": [
+        "t_10331acfba7b"
+      ],
+      "roomId": "r_f58b64ef30bc",
+      "groupIds": [
+        "g_27ffa7d517b1"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4930,6 +7726,13 @@
       "room": "Salla 302",
       "id": "class-137",
       "key": "[4,\"14:00\",\"15:30\",\"Metodat kuantitative në Sociologji\",\"Ushtrime\",\"Sociologji-1BA-Grupi 2\",\"Agnesa Haxhiu\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_768f4df37c24"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_83d02ee639e6"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     },
     {
@@ -4943,7 +7746,188 @@
       "room": "Salla 302",
       "id": "class-136",
       "key": "[4,\"15:30\",\"17:00\",\"Metodat kuantitative në Sociologji\",\"Ushtrime\",\"Sociologji-1BA-Grupi 1\",\"Agnesa Haxhiu\",\"Salla 302\"]",
+      "teacherIds": [
+        "t_768f4df37c24"
+      ],
+      "roomId": "r_8411f1c1ced1",
+      "groupIds": [
+        "g_4f6bd5899171"
+      ],
       "updatedAt": "2026-11-07T23:29:16.067Z"
     }
-  ]
+  ],
+  "resourceVersion": 1,
+  "resources": {
+    "teachers": {
+      "t_c1c912d4e949": "Adem Beha",
+      "t_798f13f9afe0": "Adile Shaqiri",
+      "t_39935ba09b97": "Afrim Hoti",
+      "t_768f4df37c24": "Agnesa Haxhiu",
+      "t_5d19e1ea36e1": "Albert Mecini",
+      "t_77556fa6635a": "Albina Drançolli",
+      "t_b9d201d13597": "Aliriza Arënliu",
+      "t_68ecc56576db": "Anton Vukpalaj",
+      "t_fd51e728e37b": "Arben Hajdari",
+      "t_f492742dd3db": "Ardian Gola",
+      "t_221743ff7468": "Ardian Kastrati",
+      "t_1fc10a5a0930": "Arsim Canolli",
+      "t_46fd894508cd": "Arsim Sinani",
+      "t_af1b7c9b41e9": "Artan Krasniqi",
+      "t_5357cd98d192": "Artan Mustafa",
+      "t_200c24b646a7": "Astrit Salihu",
+      "t_52c318848e0b": "Avdyl Gashi",
+      "t_14c16cfc6f80": "Bahri Gjinovci",
+      "t_5b0fb46a8858": "Bardhok Bashota",
+      "t_5a2c0afff68b": "Bekim Baliqi",
+      "t_056ebff2ee9a": "Bleona Kurteshi",
+      "t_b0e86ccaa8aa": "Blerim Latifi",
+      "t_c4152d40ef9d": "Bubulinë Syla",
+      "t_7180af80989a": "Bujar Dugolli",
+      "t_8cbce6c72b73": "Bujar Thaqi",
+      "t_34c5883935d5": "Butrint Berisha",
+      "t_52fa462f8a9e": "Dardana Fetahu",
+      "t_52691209c249": "Dashamir Bërxulli",
+      "t_d2b1516dfb42": "Dorajet Imeri",
+      "t_23164ea8dbfa": "Dren Brahimaj",
+      "t_bf70f6c6fa42": "Durim Abdullahu",
+      "t_42c4df053e0e": "Edin Lahi",
+      "t_f2100f868efe": "Elsa Krasniqi",
+      "t_861d7d0c8af1": "Endrit Temaj",
+      "t_a45b291c8af5": "Enver Hoxhaj",
+      "t_89f49d120ab5": "Erëblir Kadriu",
+      "t_a67339c22f86": "Fadil Maloku",
+      "t_d711bd075274": "Fidan Zeneli",
+      "t_ca0f657ef8e7": "Fitim Uka",
+      "t_20ca7207a1c4": "Florim Gallopeni",
+      "t_b7e55729682a": "Ganimete Zogaj",
+      "t_8d07627f5ecb": "Gentrit Smakaj",
+      "t_606d7df459e8": "Gëzim Selaci",
+      "t_10331acfba7b": "Hasnije Ilazi",
+      "t_23cbd686b3af": "Ibrahim Gashi",
+      "t_98b2e663a248": "Ilir Culaj",
+      "t_0479e035821f": "Ilir Mazreku",
+      "t_3bbc839b4632": "Jehona Lushaku",
+      "t_53cafe33e958": "Jon Konjufca",
+      "t_0aeee4dfd176": "Kaltrina Kelmendi",
+      "t_ffea481fcf6e": "Kristë Shtufi",
+      "t_fc2862efc375": "Kujtime Boshtrakaj",
+      "t_a42984aa5f91": "Labinot Kelmendi",
+      "t_037af847b620": "Lekë Nikollbibaj",
+      "t_e5b86872b84d": "Leonora Bajrami",
+      "t_242a57506a04": "Linda Gusia",
+      "t_86c7d50f3b6f": "Linda Hoxha",
+      "t_78851ecbf13d": "Liridona Jemini",
+      "t_2853f3d9ed65": "Lirije Palushi",
+      "t_c07cdfd88871": "Lirika Demiri",
+      "t_9b874d7df094": "Lumnije Kadriu",
+      "t_678def684cdb": "Meliha Brestovci",
+      "t_dfa67379af98": "Mentor Hasani",
+      "t_886fcc0a0bbb": "Mexhit Shaqiri",
+      "t_d6fe4c9576c2": "Miranda Thaqi-Gashi",
+      "t_0132021978ad": "Muhamet Gllogjani",
+      "t_c93e27bb958b": "Muhamet Mala",
+      "t_ac2fa895039f": "Mytaher Haskuka",
+      "t_5c53ee4d6474": "Nardi Gjata",
+      "t_373533986594": "Natyra Agani",
+      "t_1211ae12e1cc": "Nehat Sadiku",
+      "t_cff1d5548977": "Nuri Bexheti",
+      "t_f4daac2c84f4": "Njomza Llullaku",
+      "t_3bee453a03a7": "Oktaj Hasani",
+      "t_2d4bb14fd1c3": "Pozita 12",
+      "t_590b7a2da775": "Pozita 13",
+      "t_60b9d40d4546": "Ridvan Emini",
+      "t_908704e6a1ec": "Rina Kadiri",
+      "t_a58a3e1e03ea": "Rita Selimi",
+      "t_8d37e2a9eaa7": "Sedat Baraliu",
+      "t_dfc677b94f71": "Sefedin Rahimi",
+      "t_8f64b690b0d0": "Sejdi Rexhepi",
+      "t_ab416c1eb008": "Selim Bezeraj",
+      "t_8d67617e09b8": "Skender Lutfiu",
+      "t_7bccda1ed76c": "Shemsi Krasniqi",
+      "t_b36d5565970f": "Shkurtë Bajgora",
+      "t_2f6d885b957b": "Tahir Latifi",
+      "t_76e83f23ecb8": "Taulant Gashi",
+      "t_ecd61027fc6b": "Valon Leci",
+      "t_3b2de1ff223c": "Viona Rashica",
+      "t_0fc87bdd5fb0": "Vjollca Krasniqi",
+      "t_2d6211676f45": "Zamira Hyseni",
+      "t_bf968e43167c": "Zanita Halimi",
+      "t_1ca1f478bf79": "Zenun Halili"
+    },
+    "groupNames": {
+      "g_be41f9167130": "Antropologji dhe Trashëgimi Kulturore-1BA Automatic Group Automatic Subgroup",
+      "g_a927af78e9fe": "Antropologji dhe Trashëgimi Kulturore-2BA Automatic Group Automatic Subgroup",
+      "g_dd23c2520d6b": "Antropologji dhe Trashëgimi Kulturore-3BA Automatic Group Automatic Subgroup",
+      "g_50294e38a6be": "Trashëgimi Kulturore-1MA Automatic Group Automatic Subgroup",
+      "g_24840bf25f71": "Arte-Grupi 1 Automatic Subgroup",
+      "g_aa07bc9a34c0": "Arte-Grupi 2 Automatic Subgroup",
+      "g_864dec71b15f": "Filozofi-1BA Automatic Group Automatic Subgroup",
+      "g_0deea2f37c0b": "Filozofi-2BA Automatic Group Automatic Subgroup",
+      "g_27ffa7d517b1": "Filozofi-3BA Automatic Group Automatic Subgroup",
+      "g_2260b6e91cbf": "Filozofi Politike-1MA Automatic Group Automatic Subgroup",
+      "g_55f7e99b680f": "Filozofi Politike-2MA Automatic Group Automatic Subgroup",
+      "g_d7e4ac40a5cd": "Histori-1BA Automatic Group Automatic Subgroup",
+      "g_a7e68db2fee1": "Histori-2BA-Zgjedhore 1 Automatic Subgroup",
+      "g_950e421fd506": "Histori-2BA-Zgjedhore 2 Automatic Subgroup",
+      "g_5b60439f76d5": "Histori-3BA-Zgjedhore 1 Automatic Subgroup",
+      "g_b520ed12a1dd": "Histori-3BA-Zgjedhore 2 Automatic Subgroup",
+      "g_3430d4318190": "Koha e Re-1MA Automatic Group Automatic Subgroup",
+      "g_9ec3c7e27616": "Koha e Re-2MA Automatic Group Automatic Subgroup",
+      "g_5b04c639d283": "Arkivistikë-1MA Automatic Group Automatic Subgroup",
+      "g_661ea090e0c2": "Psikologji-1BA-Grupi 1 Automatic Subgroup",
+      "g_1fb689e3c371": "Psikologji-1BA-Grupi 2 Automatic Subgroup",
+      "g_5511356be48f": "Psikologji-2BA-Grupi 1 Automatic Subgroup",
+      "g_c84a72dc6393": "Psikologji-2BA-Grupi 2 Automatic Subgroup",
+      "g_656c609f9596": "Psikologji-3BA Automatic Group Automatic Subgroup",
+      "g_5ebf8fa8f88f": "Psikologji Shkollore dhe Këshillim-1MA Automatic Group Automatic Subgroup",
+      "g_71b49cc0e6df": "Psikologji Shkollore dhe Këshillim-2MA Automatic Group Automatic Subgroup",
+      "g_b4d02777c56d": "Psikologji Klinike dhe Komuniteti-1MA Automatic Group Automatic Subgroup",
+      "g_3bca55c90178": "Psikologji Klinike dhe Komuniteti-2MA Automatic Group Automatic Subgroup",
+      "g_dbb6f947ead7": "Punë Sociale-1BA Automatic Group Automatic Subgroup",
+      "g_b1951819c560": "Punë Sociale-2BA Automatic Group Automatic Subgroup",
+      "g_2c019eb6b817": "Punë Sociale-3BA-Zgjedhore 1 Automatic Subgroup",
+      "g_24e6cde39c3c": "Punë Sociale-3BA-Zgjedhore 2 Automatic Subgroup",
+      "g_4f6bd5899171": "Sociologji-1BA-Grupi 1 Automatic Subgroup",
+      "g_83d02ee639e6": "Sociologji-1BA-Grupi 2 Automatic Subgroup",
+      "g_07a7184529c8": "Sociologji-2BA Automatic Group Automatic Subgroup",
+      "g_ee33a1ff10fa": "Sociologji-3BA Automatic Group Automatic Subgroup",
+      "g_2f1aac9e6044": "Sociologji-1MA-Zgjedhore 1 Automatic Subgroup",
+      "g_d3f10f440ada": "Sociologji-1MA-Zgjedhore 2 Automatic Subgroup",
+      "g_b0ffec955599": "Sociologji-2MA Automatic Group Automatic Subgroup",
+      "g_339107c26d2c": "Sporte Automatic Group Automatic Subgroup",
+      "g_b78cca1439a4": "Shkenca Politike-1BA-Grupi 1 Automatic Subgroup",
+      "g_5ec1490d282b": "Shkenca Politike-1BA-Grupi 2 Automatic Subgroup",
+      "g_c445a1816a2f": "Shkenca Politike-2BA-Grupi 1 Automatic Subgroup",
+      "g_90c68d03a5e5": "Shkenca Politike-2BA-Grupi 2 Automatic Subgroup",
+      "g_aced77259450": "Marrëdhënie Ndërkombëtare-3BA Automatic Group Automatic Subgroup",
+      "g_9cadabb53b83": "Administrim Publik-3BA-Grupi 1 Automatic Subgroup",
+      "g_8234b61aa40c": "Administrim Publik-3BA-Grupi 2 Automatic Subgroup",
+      "g_3b1a1ec82eff": "Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA-Zgjedhore 1 Automatic Subgroup",
+      "g_bf80ffca53fe": "Marrëdhënie Ndërkombëtare dhe Diplomaci-1MA-Zgjedhore 2 Automatic Subgroup",
+      "g_22456840961f": "Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA Automatic Group Automatic Subgroup"
+    },
+    "rooms": {
+      "r_bf50186fd991": "Salla 02",
+      "r_56b6104cb219": "Salla 03",
+      "r_cf2894b3340b": "Salla 04",
+      "r_e7f30d8f6374": "Salla 05",
+      "r_df0424bcdf4f": "Salla 014",
+      "r_f9fa326808bb": "Salla 101",
+      "r_9c3ca97a27ce": "Salla 102",
+      "r_c2074f44770b": "Salla 103",
+      "r_9f8c52ff4861": "Salla 105",
+      "r_84db63614597": "Salla 106",
+      "r_45e27d2c009a": "Salla 108",
+      "r_c59c74ebe1c8": "Salla 109",
+      "r_0ed4b3928ad4": "Salla 114",
+      "r_a8ae63f60a13": "Salla 127",
+      "r_994300876d49": "Salla 128",
+      "r_d24d9cae0e93": "Salla 201",
+      "r_f751a4702393": "Salla 202",
+      "r_f2f9e6828450": "Salla 203A",
+      "r_b7855db85760": "Salla 203B",
+      "r_f58b64ef30bc": "Salla 204",
+      "r_8411f1c1ced1": "Salla 302"
+    }
+  }
 }
