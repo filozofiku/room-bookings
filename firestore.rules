@@ -18,7 +18,7 @@ service cloud.firestore {
     }
     match /scheduleSubscriptions/{uid} {
       allow get: if studentAccount(uid) || mailWorker();
-      allow list: if mailWorker();
+      allow list: if mailWorker() || reportingWorker();
       function validSubscription() {
         let d=request.resource.data;
         return d.keys().hasOnly(['email','active','selections','createdAt','updatedAt']) &&
@@ -828,12 +828,30 @@ service cloud.firestore {
         request.resource.data.timezone == 'Europe/Tirane' && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
+    match /calendarSubscriberReports/{id} {
+      allow read: if reportingWorker();
+      allow create, update: if request.auth != null && request.auth.uid == 'calendar-reporting-worker' &&
+        request.auth.token.get('calendarReportingWorker',false) == true &&
+        id.matches('^[a-f0-9-]{36}$') &&
+        request.resource.data.keys().hasOnly(['active','identity','source','updatedAt']) &&
+        request.resource.data.active is bool &&
+        request.resource.data.identity in ['student','other','unknown'] &&
+        request.resource.data.source == 'google-calendar' && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
     match /reportSettings/{id} {
       allow read: if approved() && elevated();
       allow create, update: if reportingWorker() && id == 'traffic' &&
         request.resource.data.keys().hasOnly(['status','updatedAt','lastSuccessAt','lastCompleteDate','errorCode','hostname']) &&
         request.resource.data.status in ['ready','error'] && request.resource.data.hostname == 'filozofiku.github.io' &&
         request.resource.data.updatedAt == request.time;
+      allow create, update: if reportingWorker() && id == 'subscriptions' &&
+        request.resource.data.keys().hasOnly(['status','updatedAt','lastSuccessAt','calendarTrackedFrom','emailActive','calendarActive','calendarUnclassified']) &&
+        request.resource.data.status == 'ready' &&
+        request.resource.data.emailActive is int && request.resource.data.emailActive >= 0 &&
+        request.resource.data.calendarActive is int && request.resource.data.calendarActive >= 0 &&
+        request.resource.data.calendarUnclassified is int && request.resource.data.calendarUnclassified >= 0 &&
+        request.resource.data.lastSuccessAt == request.time && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
     // Historical per-period locks are retained for reference; daily locks are authoritative.

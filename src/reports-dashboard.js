@@ -79,6 +79,16 @@ export function createReportsDashboard(db,user){
       metric(text('Rezervime të krijuara','Reservations created'),r.direct+r.approved),metric(text('Kërkesa të dërguara','Requests submitted'),q.submitted),
       metric(text('Studentë të njoftuar','Student addresses reached'),n.recipients,text('Adresa të ndryshme me të paktën një mesazh të dërguar.','Distinct addresses with at least one message sent.')));
     root.append(overview);
+    const subscribers=panel(text('Abonimet në Orari im','My schedule subscriptions'),text('Numri aktual i studentëve të abonuar, pavarësisht periudhës së zgjedhur. Çdo student numërohet një herë brenda secilit shërbim; dy numrat mund të përfshijnë të njëjtët studentë.','Current student subscriber counts, independent of the selected period. Each student is counted once per service; the two counts may include the same students.'));
+    if(report.subscriptions){
+      const s=report.subscriptions;
+      subscribers.append(table([text('Shërbimi','Service'),text('Studentë të abonuar','Student subscribers')],[[text('Kalendar dhe widget · Google Calendar','Calendar and widget · Google Calendar'),s.calendarActive],[text('Njoftime me email','Email notifications'),s.emailActive]]));
+      subscribers.append(element('p',text('Përditësimi i fundit i abonimeve: ','Subscriptions last updated: ')+dateTime(s.lastSuccessAt),'report-note'));
+      if(s.calendarUnclassified)subscribers.append(element('p',text('Lidhje aktive Google Calendar ku identiteti studentor ende nuk është konfirmuar: ','Active Google Calendar connections whose student identity is not yet confirmed: ')+s.calendarUnclassified+'.','report-note'));
+      if(s.calendarTrackedFrom)subscribers.append(element('p',text('Regjistrimi i lidhjeve Google Calendar filloi më: ','Google Calendar connection tracking began: ')+dateTime(s.calendarTrackedFrom)+'. '+text('Lidhjet ekzistuese regjistrohen kur kryejnë kontrollin e ardhshëm automatik ose manual.','Existing connections are registered on their next automatic or manual check.'),'report-note'));
+      if(Date.now()-milliseconds(s.lastSuccessAt)>3600000)subscribers.append(element('p',text('Të dhënat e abonimeve nuk janë rifreskuar së fundmi. Shfaqet gjendja e fundit e ruajtur.','Subscription data has not refreshed recently. The last saved snapshot is shown.'),'report-note'));
+    }else subscribers.append(element('p',text('Statistikat e abonimeve nuk janë ende të disponueshme. Mungesa e të dhënave nuk llogaritet si zero.','Subscription statistics are not available yet. Missing data is not treated as zero.')));
+    subscribers.append(element('p',text('Kalendari numëron lidhjet aktive Google Calendar të identifikuara me email @student.uni-pr.edu. Abonimet anonime në Apple Calendar ose përmes URL-së dhe përdorimi i widget-it nuk mund të maten. Përgatitja apo hapja e lidhjes nuk numërohet si abonim.','Calendar counts cover active Google Calendar connections identified by @student.uni-pr.edu email. Anonymous Apple Calendar or URL subscriptions and widget use cannot be measured. Preparing or opening a link is not counted as subscribing.'),'report-note'));
     const coverage=panel(text('Periudha dhe mbulimi i raportit','Report period and coverage'));
     coverage.append(element('p',`${displayDate(report.start)} — ${displayDate(report.end)} · Europe/Tirane`));
     coverage.append(element('p',text('Veprimet numërohen sipas kohës së kryerjes, jo sipas datës së aktivitetit.','Actions are counted by when they occurred, not by the scheduled event date.')));
@@ -127,9 +137,9 @@ export function createReportsDashboard(db,user){
     try{
       const profile=await getDoc(doc(db,'users',user.uid));
       if(!profile.data()?.active||profile.data()?.canCancelAll!==true)throw Error('report-permission-denied');
-      const [control,trafficSettings,...snapshots]=await Promise.all([getDoc(doc(db,'settings/control')),getDoc(doc(db,'reportSettings/traffic')),...collections.map(name=>getDocs(collection(db,name)))]);
+      const [control,trafficSettings,subscriptionSettings,...snapshots]=await Promise.all([getDoc(doc(db,'settings/control')),getDoc(doc(db,'reportSettings/traffic')),getDoc(doc(db,'reportSettings/subscriptions')).catch(()=>null),...collections.map(name=>getDocs(collection(db,name)))]);
       if(disposed||ticket!==generation)return;
-      data={control:control.data()||{},trafficSettings:trafficSettings.data()||null,loadedAt:new Date().toISOString(),...Object.fromEntries(snapshots.map((snapshot,i)=>[collections[i],snapshot.docs.map(d=>({...d.data(),id:d.id}))]))};
+      data={control:control.data()||{},trafficSettings:trafficSettings.data()||null,subscriptionSettings:subscriptionSettings?.data()||null,loadedAt:new Date().toISOString(),...Object.fromEntries(snapshots.map((snapshot,i)=>[collections[i],snapshot.docs.map(d=>({...d.data(),id:d.id}))]))};
       render();
     }catch{
       if(disposed||ticket!==generation)return;data=null;report=null;root.replaceChildren();disableActions(true);

@@ -451,6 +451,50 @@ var FacultyCalendarSync = (() => {
  <\/script></body></html>`;
   }
 
+  // public-schedule/student-subscription-model.js
+  var isStudentEmail = (email) => typeof email === "string" && /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@student\.uni-pr\.edu$/i.test(email);
+
+  // public-schedule/firebase-config.js
+  var firebase_config_default = {
+    "apiKey": "AIzaSyBnL45QFQ5lHqDvcVnE9Q-GX1JquwrAuhM",
+    "authDomain": "filozofiku.firebaseapp.com",
+    "projectId": "filozofiku",
+    "appId": "1:460365940556:web:eddfb34eb9f8a13610f1e9",
+    "messagingSenderId": "460365940556"
+  };
+
+  // calendar-sync/reporting.js
+  function rememberSubscriberIdentity(props2, events) {
+    const emails = [...new Set(events.map((event) => typeof event.creator?.email === "string" ? event.creator.email.trim().toLowerCase() : "").filter(Boolean))];
+    if (emails.length === 1) props2.setProperty("personalSubscriberType", isStudentEmail(emails[0]) ? "student" : "other");
+    else if (emails.length > 1) props2.setProperty("personalSubscriberType", "unknown");
+  }
+  function reportPersonalConnection({ props: props2, automatic, now = Date.now }) {
+    const token = props2.getProperty("personalCalendarProfile"), previous = props2.getProperty("personalReportingId");
+    if (!token && !previous) return;
+    const active = Boolean(token && decodeCalendarProfile(token).selections.length && props2.getProperty("personalCalendarId") && automatic);
+    const identity = props2.getProperty("personalSubscriberType") || "unknown", state = JSON.stringify({ active, identity });
+    if (props2.getProperty("personalReportingState") === state && now() - Number(props2.getProperty("personalReportedAt") || 0) < 864e5) return;
+    const settings = PropertiesService.getScriptProperties(), refresh = settings.getProperty("SUBSCRIPTION_REPORTING_REFRESH_TOKEN");
+    if (!refresh) return;
+    const id = previous || Utilities.getUuid();
+    if (!previous) props2.setProperty("personalReportingId", id);
+    const response = UrlFetchApp.fetch("https://securetoken.googleapis.com/v1/token?key=" + encodeURIComponent(firebase_config_default.apiKey), { method: "post", contentType: "application/x-www-form-urlencoded", payload: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(refresh), muteHttpExceptions: true });
+    let auth;
+    try {
+      auth = JSON.parse(response.getContentText());
+    } catch {
+      throw Error("Calendar reporting authentication unavailable.");
+    }
+    if (response.getResponseCode() !== 200 || auth.user_id !== "calendar-reporting-worker" || !auth.id_token) throw Error("Calendar reporting authentication failed.");
+    const fields = { active: { booleanValue: active }, identity: { stringValue: identity }, source: { stringValue: "google-calendar" } };
+    const result = UrlFetchApp.fetch("https://firestore.googleapis.com/v1/projects/" + firebase_config_default.projectId + "/databases/(default)/documents:commit", { method: "post", headers: { Authorization: "Bearer " + auth.id_token }, contentType: "application/json", payload: JSON.stringify({ writes: [{ update: { name: "projects/" + firebase_config_default.projectId + "/databases/(default)/documents/calendarSubscriberReports/" + id, fields }, updateTransforms: [{ fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }] }] }), muteHttpExceptions: true });
+    if (result.getResponseCode() !== 200) throw Error("Calendar reporting write failed.");
+    props2.setProperty("personalReportingState", state);
+    props2.setProperty("personalReportedAt", String(now()));
+    props2.deleteProperty("personalReportingError");
+  }
+
   // calendar-sync/personal.js
   var PERSONAL_PROFILE = "personalCalendarProfile";
   var CALENDAR = "personalCalendarId";
@@ -523,6 +567,7 @@ var FacultyCalendarSync = (() => {
       let writes = 0, pending = false, failures = 0;
       const cursor = Number(props2.getProperty("personalCursor") || 0) % Math.max(1, events.length);
       for (const event of events) desired.add(digest2(selectionKey(event)));
+      const identityEvents = [...existing.values()].filter((event) => desired.has(event.id));
       for (let n = 0; n < events.length; n++) {
         const event = events[(cursor + n) % events.length], eventId = digest2(selectionKey(event)), body = googleEvent(event);
         body.extendedProperties.private.facultyPersonal = "v1";
@@ -544,6 +589,7 @@ var FacultyCalendarSync = (() => {
             result = api2(path + "/" + eventId + "?sendUpdates=none", "PATCH", body);
           }
           if (result?.id !== eventId || result.status === "cancelled") throw Error("Google did not confirm the activity.");
+          identityEvents.push(result);
           writes++;
         } catch (error) {
           if (error.status === 401) throw error;
@@ -562,6 +608,7 @@ var FacultyCalendarSync = (() => {
           writes++;
         }
       }
+      rememberSubscriberIdentity(props2, identityEvents);
       props2.setProperty("personalCount", String(events.length));
       props2.setProperty("personalPending", String(pending));
       props2.setProperty("personalLastSync", (/* @__PURE__ */ new Date()).toISOString());
@@ -710,12 +757,20 @@ var FacultyCalendarSync = (() => {
   }
   var items = () => Object.entries(props().getProperties()).filter(([key]) => key.startsWith(PREFIX2)).map(([, value]) => JSON.parse(value));
   var save = (item) => props().setProperty(PREFIX2 + selectionKey(item), JSON.stringify(item));
+  function reportConnection() {
+    try {
+      reportPersonalConnection({ props: props(), automatic: ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === HANDLER) });
+    } catch {
+      props().setProperty("personalReportingError", "Subscription reporting will retry on the next calendar check.");
+    }
+  }
   function locked(callback) {
     const lock = LockService.getUserLock();
     if (!lock.tryLock(1e3)) throw Error("A synchronization is already running. Please try again shortly.");
     try {
       return callback();
     } finally {
+      reportConnection();
       lock.releaseLock();
     }
   }
@@ -911,6 +966,7 @@ var FacultyCalendarSync = (() => {
   function reauthorize() {
     return locked(() => {
       removeTrigger();
+      reportConnection();
       ScriptApp.invalidateAuth();
       return { authorizationReset: true };
     });

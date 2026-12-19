@@ -2,6 +2,7 @@ import {calendarProfile,encodeCalendarProfile,decodeCalendarProfile} from '../pu
 import {personalEvents,readPersonalSources} from '../calendar-service/personal.js';
 import {googleEvent,selectionKey} from './core.js';
 import {calendarInstant} from '../src/calendar-export.js';
+import {rememberSubscriberIdentity} from './reporting.js';
 
 export const PERSONAL_PROFILE='personalCalendarProfile';
 const CALENDAR='personalCalendarId',NAME='Fakulteti Filozofik · Orari im';
@@ -47,6 +48,7 @@ export function synchronizePersonal({props,api,digest,interactive=false,clock=Da
   const existing=new Map(managedEvents(id,api).map(event=>[event.id,event])),desired=new Set(),start=clock();let writes=0,pending=false,failures=0;
   const cursor=Number(props.getProperty('personalCursor')||0)%Math.max(1,events.length);
   for(const event of events)desired.add(digest(selectionKey(event)));
+  const identityEvents=[...existing.values()].filter(event=>desired.has(event.id));
   for(let n=0;n<events.length;n++){
    const event=events[(cursor+n)%events.length],eventId=digest(selectionKey(event)),body=googleEvent(event);body.extendedProperties.private.facultyPersonal='v1';body.extendedProperties.private.facultySelection=selectionKey(event);
    if(sameCalendarEvent(existing.get(eventId)||{},body))continue;
@@ -55,7 +57,7 @@ export function synchronizePersonal({props,api,digest,interactive=false,clock=Da
     const path='/calendars/'+encodeURIComponent(id)+'/events';let result;
     if(existing.has(eventId))result=api(path+'/'+eventId+'?sendUpdates=none','PATCH',body);
     else try{result=api(path+'?sendUpdates=none','POST',{id:eventId,...body});}catch(error){if(error.status!==409)throw error;result=api(path+'/'+eventId+'?sendUpdates=none','PATCH',body);}
-    if(result?.id!==eventId||result.status==='cancelled')throw Error('Google did not confirm the activity.');writes++;
+    if(result?.id!==eventId||result.status==='cancelled')throw Error('Google did not confirm the activity.');identityEvents.push(result);writes++;
    }catch(error){if(error.status===401)throw error;failures++;writes++;errorState(props,error);}
   }
   // Never remove events after a partial/failed read or while new/changed events
@@ -64,6 +66,7 @@ export function synchronizePersonal({props,api,digest,interactive=false,clock=Da
    if(writes>=maxWrites||clock()-start>180000||clock()>=deadline){pending=true;break;}
    api('/calendars/'+encodeURIComponent(id)+'/events/'+event.id+'?sendUpdates=none','DELETE',undefined,[404,410]);writes++;
   }
+  rememberSubscriberIdentity(props,identityEvents);
   props.setProperty('personalCount',String(events.length));props.setProperty('personalPending',String(pending));props.setProperty('personalLastSync',new Date().toISOString());
   if(!failures){props.deleteProperty('personalError');props.deleteProperty('personalErrorStatus');}
   if(!events.length&&!pending&&!failures&&!profile.selections.length)props.deleteProperty(PERSONAL_PROFILE);

@@ -5,6 +5,7 @@ import {decodeCalendarProfile} from '../public-schedule/personal-calendar-model.
 import {readPersonalSources,personalEvents} from '../calendar-service/personal.js';
 import {PERSONAL_PROFILE,personalStatus,synchronizePersonal,setPersonalProfile} from './personal.js';
 import {personalConnectionPage} from './personal-page.js';
+import {reportPersonalConnection} from './reporting.js';
 const PREFIX='activity:',CALENDAR='facultyCalendarId',HANDLER='syncFacultyCalendar';
 const props=()=>PropertiesService.getUserProperties();
 const digest=text=>Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(b=>(b+256)%256).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -20,7 +21,13 @@ function api(path,method='GET',body,allowed=[]){
 }
 const items=()=>Object.entries(props().getProperties()).filter(([key])=>key.startsWith(PREFIX)).map(([,value])=>JSON.parse(value));
 const save=item=>props().setProperty(PREFIX+selectionKey(item),JSON.stringify(item));
-function locked(callback){const lock=LockService.getUserLock();if(!lock.tryLock(1000))throw Error('A synchronization is already running. Please try again shortly.');try{return callback();}finally{lock.releaseLock();}}
+function reportConnection(){
+ try{reportPersonalConnection({props:props(),automatic:ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===HANDLER)});}catch{props().setProperty('personalReportingError','Subscription reporting will retry on the next calendar check.');}
+}
+function locked(callback){const lock=LockService.getUserLock();if(!lock.tryLock(1000))throw Error('A synchronization is already running. Please try again shortly.');try{return callback();}finally{
+ reportConnection();
+ lock.releaseLock();
+}}
 function ensureTrigger(){if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===HANDLER))ScriptApp.newTrigger(HANDLER).timeBased().everyMinutes(5).create();}
 function removeTrigger(){ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()===HANDLER).forEach(t=>ScriptApp.deleteTrigger(t));}
 function syncItem(item,event){
@@ -94,7 +101,7 @@ export function checkPersonalCalendar(){return locked(()=>{
 });}
 export function stopPersonalCalendar(){return locked(()=>{props().deleteProperty(PERSONAL_PROFILE);props().setProperty('personalPending','false');if(!items().length)removeTrigger();return {...personalCalendarStatus(),action:'stopped'};});}
 // Explicit user action only; retain the calendar and selections for reconnection.
-export function reauthorize(){return locked(()=>{removeTrigger();ScriptApp.invalidateAuth();return {authorizationReset:true};});}
+export function reauthorize(){return locked(()=>{removeTrigger();reportConnection();ScriptApp.invalidateAuth();return {authorizationReset:true};});}
 export function page(request){
  if(request?.parameter?.schedule||request?.parameter?.calendar==='personal'){
   const token=request.parameter.schedule||null;if(token)decodeCalendarProfile(token);

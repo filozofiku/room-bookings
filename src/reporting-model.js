@@ -1,3 +1,4 @@
+import {subscriptionSnapshot} from './subscription-reporting.js';
 export const REPORT_ZONE='Europe/Tirane';
 export function milliseconds(value) {
   if(typeof value?.toMillis==='function')return value.toMillis();
@@ -123,7 +124,7 @@ export function summarizeReport(data,{start,end}) {
     requests:{submitted:count('requested'),approved:count('approved'),declined:count('declined'),pending:pendingRequests},
     responseMedianMs:median(responses),responseCount:responses.length,
     notifications:{...notificationCounts,messages:receipts.length,recipients:recipients.size,approximateMessages,undatedMessages:legacyUndated.size},
-    problems,traffic,trend:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)),events,
+    problems,traffic,subscriptions:subscriptionSnapshot(data.subscriptionSettings),trend:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date)),events,
     auditCompleteFrom:data.control?.auditCompleteFrom||null,historicalEvents:events.filter(e=>e.source==='historical').length,
     generatedAt:new Date().toISOString(),trafficStatus:data.trafficSettings||null
   };
@@ -139,9 +140,13 @@ export function reportCsv(report,labels={}) {
     ...Object.entries(report.problems).map(([k,v])=>['Sending problems',k,v]),
     ['Website','Visits',report.traffic?.visits??'Unavailable'],['Website','Page views',report.traffic?.pageViews??'Unavailable'],
     ['Website','Estimated visitors','Unsupported'],['Website','Days covered',report.traffic?.days??0],
+    ['Current subscriptions','Email student subscribers',report.subscriptions?.emailActive??'Unavailable','',report.subscriptions?new Date(milliseconds(report.subscriptions.lastSuccessAt)).toISOString():''],
+    ['Current subscriptions','Google Calendar student subscribers',report.subscriptions?.calendarActive??'Unavailable','',report.subscriptions?new Date(milliseconds(report.subscriptions.lastSuccessAt)).toISOString():''],
+    ['Current subscriptions','Google Calendar accounts with unconfirmed student identity',report.subscriptions?.calendarUnclassified??'Unavailable','',report.subscriptions?new Date(milliseconds(report.subscriptions.lastSuccessAt)).toISOString():''],
+    ['Current subscriptions','Coverage','Google connections only; anonymous Apple/URL subscriptions are unmeasured','',report.subscriptions?new Date(milliseconds(report.subscriptions.lastSuccessAt)).toISOString():''],
     ['History','Complete logging from',reportDate(report.auditCompleteFrom)||'Not enabled'],
     ['History','Reconstructed events',report.historicalEvents],['Report','Generated at',report.generatedAt],
     ...(report.traffic?.paths||[]).map(p=>['Website path',p.path,p.pageViews])];
   const cell=value=>'"'+String(value??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"';
-  return '\uFEFF'+rows.map((row,i)=>(i?[...row,report.start,report.end]:row).map(cell).join(',')).join('\r\n');
+  return '\uFEFF'+rows.map((row,i)=>(i&&row.length===3?[...row,report.start,report.end]:row).map(cell).join(',')).join('\r\n');
 }

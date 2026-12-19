@@ -136,3 +136,65 @@ Browser and security checks use the same isolated Playwright / Firebase test
 dependencies as the existing tests. Run `tests/reporting.browser.mjs` and
 `tests/reporting.rules.mjs` with `TEST_MODULES_DIR` set to those dependencies;
 the latter also requires the local `FIRESTORE_EMULATOR_HOST`.
+
+## Current student subscriptions
+
+The **Abonimet në Orari im** panel and CSV export contain separate current
+subscriber counts for **Kalendar dhe widget · Google Calendar** and **Njoftime
+me email**. These are snapshots, independent of the report's historical date
+filter. Each account is counted once per channel; do not add the two totals to
+estimate distinct students across channels. Missing snapshots show unavailable,
+not zero. The panel shows the snapshot time and flags snapshots older than an hour.
+
+Email counts come from active `scheduleSubscriptions` with a verified student
+address and at least one valid saved selection, deduplicated by normalized email.
+The reporting worker reads these privately; elevated browsers receive only the
+aggregate `reportSettings/subscriptions` document.
+
+Google connections are recorded only after an actual personal-calendar connection
+exists, with nonempty selections and an automatic synchronization trigger. Opening
+or preparing a connection link does not count. Existing connections join the
+registry on their next automatic/manual check. Updating selections reuses the same
+private reporting ID; stopping or clearing the connection records it as inactive.
+Older individually connected activities are outside this panel's scope.
+
+Student classification uses Google's read-only `creator.email` on the app-managed
+calendar events. It requires no additional Google scopes and never reads the
+primary calendar. A connection without an event creator that establishes student
+identity is shown separately as unconfirmed and is excluded from the student
+count. Nonstudent Google accounts are excluded. No email, calendar ID, OAuth token,
+or schedule selection is stored in the private `calendarSubscriberReports`
+registry: it contains only an opaque per-account ID, active state, classification,
+source and update time. Unchanged connections refresh their record once a day.
+The state is the last successfully reported application state; revocation outside
+the app cannot be observed until the service runs again.
+
+Anonymous Apple Calendar / URL subscriptions and actual widget installations
+cannot be measured reliably. The panel explicitly discloses that coverage; it
+never substitutes clicks or feed-fetch counts for students.
+
+Deployment:
+
+1. Deploy the tested Firestore rules. Only the reporting worker may list student
+   subscriptions or the calendar registry. Ordinary users and elevated staff
+   cannot list those private records. Only the dedicated
+   `calendar-reporting-worker` / `calendarReportingWorker` identity writes the
+   registry; it cannot read the registry or other private records.
+2. Run `node scripts/configure-calendar-reporting.mjs --apply` once. Put the
+   generated private `SUBSCRIPTION_REPORTING_REFRESH_TOKEN` into Script Properties
+   of the existing **user-accessing Google Calendar sync** project. Do not put it
+   in public config, source, URLs, logs or GitHub variables.
+3. Rebuild with `node scripts/build-calendar-sync.mjs`, save the bundle, and update
+   the existing deployment version. Keep its URL, execution identity and scopes.
+   The email worker and public calendar-feed project do not change. Reporting
+   failures are retried and do not prevent calendar synchronization.
+4. Publish the booking dashboard and new `reporting-subscriptions.yml` workflow.
+   It reuses the existing `REPORTING_FIREBASE_REFRESH_TOKEN` repository secret
+   and runs approximately every 15 minutes, independently of Cloudflare. Google
+   trigger and GitHub scheduling delays may add to this interval.
+5. Seed/refresh counts with
+   `node scripts/sync-subscription-reporting.mjs --admin --apply`, or dispatch the
+   new workflow. Without `--apply`, the script previews aggregate totals only.
+
+Tests: `subscription-reporting.test.mjs`, `subscription-reporting.rules.mjs`,
+`personal-calendar-worker.test.mjs` and the updated `reporting.browser.mjs`.

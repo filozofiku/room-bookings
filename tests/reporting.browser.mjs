@@ -11,7 +11,8 @@ const store=new Map([
  ['activityEvents/two__declined',{kind:'declined',entityId:'two',ownerUid:'other',source:'app',title:'Request',requestedAt:stamp('2026-11-14T10:00Z'),occurredAt:stamp('2026-11-15T10:00Z')}],
  ['studentNotifications/email',{booking:{title:'Panel'},kind:'students',createdAt:stamp('2026-11-15T10:00Z'),sentAt:stamp('2026-11-15T10:01Z'),recipients:['private@student.uni-pr.edu'],sentRecipients:['private@student.uni-pr.edu'],status:'sent'}],
  ['trafficDaily/2026-11-15',{visits:12,pageViews:37,complete:false,paths:[{path:'/',pageViews:30},{path:'/room-bookings/',pageViews:7}]}],
- ['reportSettings/traffic',{status:'ready',lastSuccessAt:stamp('2026-11-15T10:00Z')}]
+ ['reportSettings/traffic',{status:'ready',lastSuccessAt:stamp('2026-11-15T10:00Z')}],
+ ['reportSettings/subscriptions',{status:'ready',emailActive:9,calendarActive:2,calendarUnclassified:1,lastSuccessAt:stamp('2026-11-15T10:00Z'),calendarTrackedFrom:stamp('2026-11-15T09:00Z')}]
 ]);window.testStore=store;window.testQueries=[];
 export const collection=(db,path)=>path;export const doc=(db,...parts)=>({path:parts.join('/')});export const query=path=>path;export const where=(...args)=>args;export const serverTimestamp=()=>stamp('2026-11-15T10:00Z');export const runTransaction=async()=>{};
 export const getDoc=async ref=>{window.testQueries.push(ref.path);if(window.testDelay){await window.testDelay;}return {exists:()=>store.has(ref.path),data:()=>store.get(ref.path)};};
@@ -42,17 +43,26 @@ try{
  await page.evaluate(()=>window.testAuth({uid:'manager',displayName:'Manager'}));
  await page.waitForFunction(()=>document.getElementById('reports-content').textContent.includes('37'));
  assert.equal(await page.locator('#reports').isVisible(),true);assert.equal(await page.locator('#app').isVisible(),false);
+ assert.equal(await page.locator('.rail-links a[data-staff-only]:visible').count(),5);
+ assert.equal(await page.locator('#reports-link').getAttribute('aria-current'),'page');
  assert.equal(await page.locator('#reports-content img').count(),0);
  assert.match(await page.locator('#reports-content').textContent(),/Original <img/);
  assert.doesNotMatch(await page.locator('#reports-content').textContent(),/private@student/);
+ assert.equal(await page.locator('#reports-content article').filter({has:page.getByRole('heading',{name:'Abonimet në Orari im',exact:true})}).getByRole('row').filter({hasText:'Njoftime me email'}).innerText(),'Njoftime me email\t9');
+ assert.equal(await page.evaluate(()=>window.testQueries.includes('scheduleSubscriptions')||window.testQueries.includes('calendarSubscriberReports')),false);
  await page.selectOption('#languagePicker','en');
  assert.equal(await page.locator('#reports-heading').textContent(),'Statistics and reports');
+ assert.equal(await page.locator('#reports-link').isVisible(),true);
+ assert.equal(await page.locator('#reports-link').textContent(),'Statistics and reports');
  assert.equal(await page.locator('header h1').textContent(),'Statistics and reports');
  assert.match(await page.locator('#reports-content').textContent(),/Distinct addresses/);
  const download=page.waitForEvent('download');await page.click('#report-export');assert.match((await download).suggestedFilename(),/^faculty-report-2026-11-01-2026-11-15\.csv$/);
  await page.locator('#report-start-calendar button[aria-label="Next month"]').click();await page.locator('#report-start-calendar button[data-date="2026-12-01"]').click();assert.equal(await page.locator('#report-export').isDisabled(),true);
  await page.locator('#report-end-calendar button[aria-label="Next month"]').click();await page.locator('#report-end-calendar button[data-date="2026-12-31"]').click();assert.equal(await page.locator('#report-export').isDisabled(),false);
  assert.match(await page.locator('#reports-content').textContent(),/No synchronized traffic data/);
+ assert.match(await page.locator('#reports-content').textContent(),/Email notifications9/,'current counts do not follow historical date filters');
+ await page.evaluate(()=>window.savedSubscriptionStats=window.testStore.get('reportSettings/subscriptions'));await page.evaluate(()=>window.testStore.delete('reportSettings/subscriptions'));await page.click('#report-refresh');await page.waitForFunction(()=>document.getElementById('reports-content').textContent.includes('Subscription statistics are not available yet'));
+ await page.evaluate(()=>window.testStore.set('reportSettings/subscriptions',window.savedSubscriptionStats));await page.click('#report-refresh');await page.waitForFunction(()=>document.getElementById('reports-content').textContent.includes('Email notifications'));
  await page.selectOption('#report-period','month');
  await page.screenshot({path:'/tmp/fet-reporting-dashboard-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});

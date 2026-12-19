@@ -1,0 +1,24 @@
+name: Update student subscription statistics
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reporting-subscriptions
+  cancel-in-progress: false
+jobs:
+  synchronize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      REPORTING_FIREBASE_REFRESH_TOKEN: ${{ secrets.REPORTING_FIREBASE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/sync-subscription-reporting.mjs --apply
