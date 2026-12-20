@@ -1,5 +1,23 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+ "PËR PUBLIKUN":"FOR THE PUBLIC",
+ "PËR STUDENTËT":"FOR STUDENTS",
+ "Hyrja për studentët":"Student sign-in",
+ "Llogaria studentore":"Student account",
+ "Orari im është në dispozicion vetëm me llogari të verifikuar @student.uni-pr.edu.":"My schedule is available only with a verified @student.uni-pr.edu account.",
+ "Duke kontrolluar llogarinë studentore…":"Checking your student account…",
+ "Shihni kalendarin publik pa hyrë në llogari":"View the public calendar without signing in",
+ "Për të hapur Orarin tim, hyni me llogari të verifikuar @student.uni-pr.edu.":"To open My schedule, sign in with a verified @student.uni-pr.edu account.",
+ "Verifikoni emailin {email} për të hapur Orarin tim.":"Verify the email {email} to open My schedule.",
+ "Llogaria {email} nuk është llogari studentore. Përdorni emailin tuaj @student.uni-pr.edu.":"The account {email} is not a student account. Use your @student.uni-pr.edu email.",
+ "Llogaria studentore: {email}":"Student account: {email}",
+ "Hyrja nuk u ngarkua. Kontrolloni lidhjen dhe provoni përsëri.":"Sign-in could not load. Check your connection and try again.",
+ "Lejoni dritaren e hyrjes në shfletues dhe provoni përsëri.":"Allow the sign-in popup in your browser and try again.",
+ "Hyrja u mbyll. Provoni përsëri kur të jeni gati.":"Sign-in was closed. Try again when you are ready.",
+ "Hyrja nuk u krye. Kontrolloni lidhjen dhe provoni përsëri.":"Sign-in failed. Check your connection and try again.",
+ "Dalja nuk u krye. Provoni përsëri.":"Sign-out failed. Try again.",
+ "Dilni nga llogaria studentore":"Sign out of the student account",
+
  "Instaloni aplikacionin":"Install the app",
  "Hapni “Orari im” nga ekrani bazë i telefonit. Përzgjedhjet ruhen në këtë pajisje; orari aktual kërkon lidhje me internetin.":"Open “My schedule” from your phone’s home screen. Selections are saved on this device; the current schedule requires an internet connection.",
  "Aplikacioni është instaluar në këtë pajisje.":"The app is installed on this device.",

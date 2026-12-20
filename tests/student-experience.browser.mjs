@@ -1,3 +1,4 @@
+import {authorizeStudentFixture} from './fixtures/student-session.mjs';
 import {readFileSync,existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
@@ -35,18 +36,22 @@ async function setup(page){
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await setup(page);
- await page.goto('https://student.test/');await page.waitForSelector('#mainContent:not([hidden])');
- await page.click('#saveSchedule');await page.selectOption('#entity','Group 2 Automatic Subgroup');await page.click('#saveSchedule');
- await page.selectOption('#category','teachers');await page.selectOption('#entity','Teacher One');await page.click('#saveSchedule');
- await page.selectOption('#category','rooms');await page.selectOption('#entity','Salla 014');await page.click('#saveSchedule');
- await page.click('#showPersonalAgenda');assert.equal(await page.locator('#selectedTitle').textContent(),'Java ime');assert.equal(await page.locator('#category').inputValue(),'mine');assert.match(await page.url(),/#orari\/im$/);
+ await authorizeStudentFixture(page);
+ await page.goto('https://student.test/#orari/im');await page.waitForSelector('#mainContent:not([hidden])');
+ for(const name of ['Group 1','Group 2','Teacher One','Salla 014']){
+  await page.click('[data-personal-kind='+(name.startsWith('Group')?'subgroups':name.startsWith('Teacher')?'teachers':'rooms')+']');
+  await page.fill('#scheduleSearch',name);await page.locator('#scheduleSearchResults > li').filter({has:page.locator('strong',{hasText:name})}).first().locator('[data-add-selection]').click();
+ }
+ await page.fill('#scheduleSearch','');
+ await page.click('#showPersonalAgenda');assert.equal(await page.locator('#selectedTitle').textContent(),'Java ime');assert.equal(await page.locator('#navPersonal').getAttribute('aria-current'),'page');assert.match(await page.url(),/#orari\/im$/);
  assert.equal(await page.locator('#weekBody .event').count(),3,'the same class in group, teacher and room is shown once');
  await page.click('#viewList');assert.equal(await page.locator('#agendaView .agenda-entry').count(),3);
  assert.equal(await page.locator('#scheduleChangesList > li').count(),0);
+ assert.match(await page.locator('#scheduleChangesStatus').textContent(),/u ruajt për herë të parë/);
  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('faculty-schedule-observations-v1')));assert.equal(stored.entries[0].events.length,3);
  const subscriptions=await page.evaluate(()=>window.connectionSelects);
- // Search is independent of category; keyboard selection opens a labelled result.
- await page.fill('#scheduleSearch','127');await page.waitForSelector('#scheduleSearchResults button');assert.match(await page.locator('#scheduleSearchResults button').first().textContent(),/Salla 127.*Sallë/);
+ // Academic search is independent of category; keyboard selection opens a labelled result.
+ await page.click('#navSchedules');await page.fill('#scheduleSearch','127');await page.waitForSelector('#scheduleSearchResults button');assert.match(await page.locator('#scheduleSearchResults button').first().textContent(),/Salla 127.*Sallë/);
  assert.equal(await page.locator('#scheduleSearchResults').evaluate(e=>getComputedStyle(e).listStyleType),'none');assert.equal(await page.locator('#scheduleSearchResults button').first().evaluate(e=>getComputedStyle(e).textAlign),'left');
  await page.locator('#scheduleSearch').press('ArrowDown');await page.keyboard.press('Enter');assert.equal(await page.locator('#entity').inputValue(),'Salla 127');
  for(const [query,kind,name] of [['Teacher One','teachers','Teacher One'],['Group 2','subgroups','Group 2 Automatic Subgroup']]){
@@ -56,28 +61,33 @@ try{
  const originalActivityURL=page.url();await page.click('#closeDialog');assert.equal(await page.evaluate(()=>window.connectionSelects),subscriptions,'saving, combining and searching do not request another week');
  // A confirmed revisit sees all four kinds of change from locally recorded data.
  revision=1;await page.goto('https://student.test/#orari/im');await page.waitForSelector('#scheduleChangesList > li');
- assert.equal(await page.locator('#category').inputValue(),'mine');assert.equal(await page.locator('#agendaView .agenda-entry').count(),4);
+ assert.equal(await page.locator('#navPersonal').getAttribute('aria-current'),'page');assert.equal(await page.locator('#agendaView .agenda-entry').count(),4);
  assert.equal(await page.locator('#scheduleChangesList > li').count(),4);assert.equal(await page.locator('#scheduleChanges').evaluate(e=>e.open),true);
  const changes=await page.locator('#scheduleChangesList').textContent();for(const value of ['Salla u ndryshua','Mësimi u anulua','Orari u ndryshua','Aktivitet i ri','Më parë','Tani','Department decision'])assert(changes.includes(value),value);
  const roomChange=page.locator('#scheduleChangesList > li').filter({has:page.getByRole('heading',{name:'Salla u ndryshua',exact:true})});assert.match(await roomChange.textContent(),/Salla 014.*→.*Salla 127/);
  const roomLink=await roomChange.getByRole('link').getAttribute('href');assert.match(roomLink,/date=2026-12-07/);assert.match(roomLink,/activity=/);
+ // A visitor can leave the comparison collapsed and return without losing it.
+ await page.locator('#scheduleChanges').evaluate(e=>e.open=false);
+ await page.reload();await page.waitForSelector('#scheduleChangesList > li');
+ assert.equal(await page.locator('#scheduleChangesList > li').count(),4);
+ assert.match(await roomChange.textContent(),/Salla 014.*→.*Salla 127/);
  await roomChange.getByRole('link').click();await page.waitForSelector('#detailDialog[open]');assert.match(await page.locator('#modalDetails').textContent(),/Salla 127/);await page.click('#closeDialog');
  const beforeFailure=await page.evaluate(()=>localStorage.getItem('faculty-schedule-observations-v1'));
  await page.evaluate(()=>window.report({status:'error',message:'Offline',rows:[],days:{}}));assert.equal(await page.locator('#scheduleChangesList > li').count(),0);assert.match(await page.locator('#scheduleChangesStatus').textContent(),/Të dhënat e paplota/);assert.equal(await page.evaluate(()=>localStorage.getItem('faculty-schedule-observations-v1')),beforeFailure);
  await page.evaluate(()=>window.report(window.publicReady));await page.waitForSelector('#scheduleChangesList > li');assert.equal(await page.locator('#scheduleChangesList > li').count(),4);
  await page.selectOption('#languagePicker','en');assert.match(await page.locator('#scheduleChanges > summary').textContent(),/Changes since your last visit/);assert.match(await page.locator('#scheduleChangesList').textContent(),/Room changed|Class cancelled/);
- await page.setViewportSize({width:390,height:844});await page.fill('#scheduleSearch','Psikologji');assert.match(await page.locator('#scheduleSearchResults').textContent(),/Course/);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.setViewportSize({width:390,height:844});await page.click('[data-personal-kind=course]');await page.fill('#scheduleSearch','Psikologji');assert.match(await page.locator('#scheduleSearchResults').textContent(),/Course/);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.screenshot({path:'/tmp/fet-student-experience-mobile.png',fullPage:true});
  await page.getByRole('button',{name:'Mark as read',exact:true}).click();assert.equal(await page.locator('#scheduleChangesList > li').count(),0);
  await page.goto(roomLink);await page.waitForSelector('#detailDialog[open]');assert.match(await page.locator('#modalTitle').textContent(),/edukimi/);assert.match(await page.locator('#modalDetails').textContent(),/Room 127/);await page.click('#closeDialog');
  // Old activity links fail visibly instead of fabricating an event at an obsolete room.
  await page.goto(originalActivityURL);await page.waitForSelector('#mainContent:not([hidden])');await page.waitForFunction(()=>document.getElementById('savedFeedback').textContent.includes('not in the selected week'));assert.equal(await page.locator('#detailDialog').evaluate(e=>e.open),false);
- await page.click('#showPersonalAgenda');await page.click('#nextWeek');assert.equal(new URL(page.url()).searchParams.get('date'),'2026-12-14');assert.equal(await page.locator('#scheduleChangesList > li').count(),0,'a previously unseen week has its own baseline');
+ await page.click('#navPersonal');await page.click('#nextWeek');assert.equal(new URL(page.url()).searchParams.get('date'),'2026-12-14');assert.equal(await page.locator('#scheduleChangesList > li').count(),0,'a previously unseen week has its own baseline');
  await page.locator('#savedSchedules .saved-schedule').filter({hasText:'Group 2'}).getByRole('button',{name:'Remove Group 2 Automatic Subgroup',exact:true}).click();assert.equal(await page.locator('#scheduleChangesList > li').count(),0,'removing a saved schedule does not claim its classes were cancelled');
  assert.deepEqual(errors,[]);
  // localStorage may be blocked; in-memory selections and the agenda still work.
- const blocked=await browser.newPage({viewport:{width:390,height:844}}),blockedErrors=[];blocked.on('pageerror',e=>blockedErrors.push(e.message));await setup(blocked);
+ const blocked=await browser.newPage({viewport:{width:390,height:844}}),blockedErrors=[];blocked.on('pageerror',e=>blockedErrors.push(e.message));await setup(blocked);await authorizeStudentFixture(blocked);
  await blocked.addInitScript(()=>{Storage.prototype.getItem=()=>{throw Error('storage blocked')};Storage.prototype.setItem=()=>{throw Error('storage blocked')};});
- await blocked.goto('https://student.test/');await blocked.waitForSelector('#mainContent:not([hidden])');await blocked.click('#saveSchedule');await blocked.click('#showPersonalAgenda');assert(await blocked.locator('#agendaView .agenda-entry').count()>0);assert.match(await blocked.locator('#scheduleChangesStorage').textContent(),/nuk mund të ruhet/);assert.deepEqual(blockedErrors,[]);
+ await blocked.goto('https://student.test/#orari/im');await blocked.waitForSelector('#mainContent:not([hidden])');await blocked.click('[data-personal-kind=subgroups]');await blocked.fill('#scheduleSearch','Group 1');await blocked.locator('#scheduleSearchResults [data-add-selection]').first().click();await blocked.click('#showPersonalAgenda');assert(await blocked.locator('#agendaView .agenda-entry').count()>0);assert.match(await blocked.locator('#scheduleChangesStorage').textContent(),/nuk mund të ruhet/);assert.deepEqual(blockedErrors,[]);
  console.log('Student experience passed: deduplicated personal week, persistent comparisons, cancellation/room/time/new-activity changes, offline protection, acknowledgement, search and keyboard navigation, activity deep links, week/selection isolation, English, mobile and blocked storage.');
 }finally{await browser.close();}

@@ -1,3 +1,4 @@
+import {authorizeStudentFixture} from './fixtures/student-session.mjs';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
@@ -27,6 +28,7 @@ try{
  const context=await browser.newContext(),page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.clock.setFixedTime(new Date('2026-12-21T08:00Z'));
  await page.route('https://firestore.googleapis.com/**',route=>route.fulfill({json:{fields:encode(source.catalog).mapValue.fields}}));await page.route('https://static.cloudflareinsights.com/**',route=>route.abort());
+ await authorizeStudentFixture(page);
  await page.goto(origin+'/#orari/im');await page.waitForSelector('#mainContent:not([hidden])');
  const manifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel=manifest]').href)).json());assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'/?source=installed#orari/im');assert(manifest.icons.some(icon=>icon.sizes==='512x512'));
  await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));});

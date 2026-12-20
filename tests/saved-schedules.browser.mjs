@@ -1,3 +1,4 @@
+import {authorizeStudentFixture} from './fixtures/student-session.mjs';
 import {readFileSync,existsSync} from 'node:fs';import {createRequire} from 'node:module';import assert from 'node:assert/strict';
 const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`),{chromium}=require('playwright');
 const times=Array.from({length:8},(_,i)=>String(8+Math.floor(i/4)).padStart(2,'0')+':'+String(i%4*15).padStart(2,'0'));
@@ -21,18 +22,19 @@ try{
   else if(existsSync('public-schedule/'+path)){body=readFileSync('public-schedule/'+path);type=path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'text/javascript';}
   else return route.abort();return route.fulfill({body,contentType:type});
  });await page.route('https://static.cloudflareinsights.com/**',route=>route.abort());
- await page.goto('https://saved.test/');await page.waitForSelector('#mainContent:not([hidden])');
- assert.equal(await page.locator('#agendaView').isVisible(),true);
- await page.selectOption('#entity','Group 2 Automatic Subgroup');await page.click('#saveSchedule');
- assert.match(await page.locator('#savedSchedules').textContent(),/Group 2/);assert.equal(await page.locator('#saveSchedule').getAttribute('aria-pressed'),'true');
- await page.click('#viewWeek');await page.goto('https://saved.test/');await page.waitForSelector('#mainContent:not([hidden])');
- assert.equal(await page.locator('#entity').inputValue(),'Group 2 Automatic Subgroup');assert.equal(await page.locator('#weeklyView').isVisible(),true,'explicit view overrides mobile default');
+ await authorizeStudentFixture(page);
+ await page.goto('https://saved.test/#orari/im');await page.waitForSelector('#mainContent:not([hidden])');
+ assert.equal(await page.locator('#personalEmpty').isVisible(),true);await page.click('[data-personal-kind=subgroups]');
+ await page.fill('#scheduleSearch','Group 2');await page.locator('#scheduleSearchResults [data-add-selection]').first().click();
+ assert.match(await page.locator('#savedSchedules').textContent(),/Group 2/);assert.equal(await page.locator('#savedSchedules .saved-schedule').count(),1);
+ await page.click('#viewWeek');await page.goto('https://saved.test/#orari/im');await page.waitForSelector('#mainContent:not([hidden])');
+ assert.equal(await page.locator('#selectedTitle').textContent(),'Java ime');assert.equal(await page.locator('#weeklyView').isVisible(),true,'explicit view overrides mobile default');
  await page.goto('https://saved.test/#orari/teachers/Teacher%20One');await page.waitForSelector('#mainContent:not([hidden])');assert.equal(await page.locator('#entity').inputValue(),'Teacher One','deep links override saved default');
- await page.click('#saveSchedule');await page.locator('#savedSchedules .saved-schedule').filter({hasText:'Teacher One'}).getByRole('button',{name:'Bëjeni kryesor',exact:true}).click();
+ await page.click('#navPersonal');await page.click('[data-personal-kind=teachers]');await page.fill('#scheduleSearch','Teacher One');await page.locator('#scheduleSearchResults [data-add-selection]').first().click();await page.locator('#savedSchedules .saved-schedule').filter({hasText:'Teacher One'}).getByRole('button',{name:'Në krye',exact:true}).click();
  await page.click('#navToday');await page.selectOption('#todayScope','mine');
  assert.match(await page.locator('#todayNow').textContent(),/Course One/);assert.match(await page.locator('#todayUpcoming').textContent(),/Course Two/);
  // Removing a saved group narrows Today without changing the timetable itself.
- await page.click('#navSchedules');await page.locator('#savedSchedules .saved-schedule').filter({hasText:'Group 2'}).getByRole('button',{name:'Hiqni Group 2 Automatic Subgroup',exact:true}).click();
+ await page.click('#navPersonal');await page.locator('#savedSchedules .saved-schedule').filter({hasText:'Group 2'}).getByRole('button',{name:'Hiqni Group 2 Automatic Subgroup',exact:true}).click();
  await page.click('#navToday');assert.doesNotMatch(await page.locator('#todayUpcoming').textContent(),/Course Two/);
  await page.selectOption('#todayScope','all');assert.match(await page.locator('#todayUpcoming').textContent(),/Course Two/);
  await page.click('#navFree');await page.selectOption('#freeStart','0');await page.selectOption('#freeEnd','2');
@@ -43,7 +45,7 @@ try{
  await page.fill('#freeCapacity','99');await page.selectOption('#freeEnd','1');assert.equal(await page.locator('#roomResults .room-choice').count(),0);
  const alternative=page.locator('.room-alternatives button').filter({hasText:'08:30–08:45'});assert.equal(await alternative.count(),1);await alternative.click();assert.equal(await page.locator('#freeStart').inputValue(),'2');assert.equal(await page.locator('#freeEnd').inputValue(),'3');assert.equal(await page.locator('#freeCapacity').inputValue(),'99');assert.match(await page.locator('#roomResults').textContent(),/Salla 014/);
  await page.click('#navSchedules');await page.click('#nextWeek');assert.notEqual(await page.evaluate(()=>window.selectedDate),'2026-12-07');await page.click('#thisWeek');assert.equal(await page.evaluate(()=>window.selectedDate),'2026-12-07');
- await page.selectOption('#languagePicker','en');assert.equal(await page.locator('#savedHeading').textContent(),'My schedule');assert.equal(await page.locator('#thisWeek').textContent(),'This week');assert.match(await page.locator('#savedSchedules').textContent(),/Make default/);
+ await page.selectOption('#languagePicker','en');assert.equal(await page.locator('#savedHeading').textContent(),'Your selections');assert.equal(await page.locator('#thisWeek').textContent(),'This week');assert.match(await page.locator('#savedSchedules').textContent(),/Move to top/);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/fet-saved-schedules-mobile.png',fullPage:true});assert.deepEqual(errors,[]);
  console.log('Saved schedules passed: favourites, default schedule, deep links, Today filters, view preference, enriched room results, explicit filter relaxation, later slots, This week, languages and mobile layout.');
 }finally{await browser.close();}

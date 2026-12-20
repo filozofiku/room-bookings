@@ -171,3 +171,13 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 .personal-calendar-connection .tool-btn{display:inline-block;margin:5px 8px 5px 0;white-space:normal;text-decoration:none}
 .personal-calendar-connection input{display:block;width:100%;max-width:100%;min-width:0;margin:10px 0}
 .personal-calendar-connection p,.install-app p{overflow-wrap:anywhere}
+
+.rail-public-heading{border-top:0;margin-top:0;padding-top:10px}
+.student-access{max-width:760px;margin:24px 0;padding:28px}
+.student-access h2{font-size:24px;margin-top:0}
+.student-access p{overflow-wrap:anywhere}
+.student-access [role=alert]{padding:12px;border:1px solid #e3a2a8;border-radius:8px;color:#8a1420;background:#fff0f1}
+.student-session{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0}
+.student-session [data-student-identity]{flex:1;min-width:0;overflow-wrap:anywhere}
+.student-session [role=status]:empty{display:none}
+.student-session button{white-space:normal}

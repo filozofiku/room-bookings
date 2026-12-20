@@ -129,3 +129,5 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 .staff-public-note{padding-top:20px;border-top:1px solid var(--line);color:var(--ink-soft)}
 @media(min-width:801px){.sidebar-collapsed .rail-staff-heading,.sidebar-collapsed .rail-staff-note,.sidebar-collapsed .rail-account{display:none}.sidebar-collapsed [data-staff-entry],.sidebar-collapsed [data-staff-only]:first-of-type{border-top-color:var(--line)}}
 @media(max-width:800px){a[data-staff-entry]{grid-column:1/-1}.rail-staff-heading,.rail-staff-note,.rail-account{grid-column:1/-1}.rail-staff-heading{margin-top:4px;padding-top:12px}.rail-account{display:flex;align-items:center;justify-content:space-between;gap:12px}.rail-account [data-staff-identity]{margin:0}.rail-staff-note{margin-bottom:4px}#staff-access h2{font-size:21px}}
+
+.rail-public-heading{border-top:0;margin-top:0;padding-top:10px}
