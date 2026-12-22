@@ -1,1 +1,1 @@
-{"name":"booking-cancellation-mailer","private":true,"type":"module","dependencies":{"nodemailer":"^7.0.0"}}
+{"name":"booking-cancellation-mailer","private":true,"license":"PolyForm-Noncommercial-1.0.0","type":"module","dependencies":{"nodemailer":"^7.0.0"}}

@@ -29,6 +29,7 @@ jobs:
         run: |
           mkdir _site
           cp *.html *.js *.json *.css *.png *.webmanifest _site/
+          cp LICENSE NOTICE _site/
           rm -f _site/package*.json _site/build-calendar-classes.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1,3 +1,20 @@
+## Licence and attribution
+
+The original codebase and accompanying documentation are available **free of
+charge for non-commercial purposes**, in whole or in part, under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
+You may use, copy, modify and redistribute the code for the purposes permitted by
+that licence, including non-commercial projects and educational use.
+
+**Attribution is required, including when reusing only part of the code.** Retain
+the required credit and original-source links in [NOTICE](NOTICE), and give
+recipients a copy of the licence or its canonical URL when sharing the code.
+Commercial use outside the licence's permitted purposes requires separate
+permission from the relevant rights holders.
+
+Third-party code and assets retain their own licences; institutional branding and
+personal data are not licensed by this software licence. See [NOTICE](NOTICE).
+
 ## Personal schedules and booking workflows
 
 Students can subscribe to selected schedules and activities under **Orari im →

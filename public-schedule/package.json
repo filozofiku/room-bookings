@@ -1,6 +1,10 @@
 {
   "name": "faculty-public-timetable",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
-  "dependencies": {"linkedom": "0.18.14", "csv-parse": "6.1.0"}
+  "dependencies": {
+    "linkedom": "0.18.14",
+    "csv-parse": "6.1.0"
+  }
 }
