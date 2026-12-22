@@ -11,13 +11,13 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'cancellation-mail-worker' &&
         request.auth.token.get('cancellationMailWorker',false) == true;
     }
-    function studentAccount(uid) {
+    function scheduleAccount(uid) {
       return request.auth != null && request.auth.uid == uid &&
-        request.auth.token.get('email_verified',false) == true &&
-        request.auth.token.get('email','').lower().matches('^[a-z0-9!#$%&\x27*+/=?^_`{|}~-]+([.][a-z0-9!#$%&\x27*+/=?^_`{|}~-]+)*@student[.]uni-pr[.]edu$');
+        (request.auth.token.get('email_verified',false) == true &&
+        request.auth.token.get('email','').lower().matches('^[a-z0-9!#$%&\x27*+/=?^_`{|}~-]+([.][a-z0-9!#$%&\x27*+/=?^_`{|}~-]+)*@(student[.])?uni-pr[.]edu$') || approved());
     }
     match /scheduleSubscriptions/{uid} {
-      allow get: if studentAccount(uid) || mailWorker();
+      allow get: if scheduleAccount(uid) || mailWorker();
       allow list: if mailWorker() || reportingWorker();
       function validSubscription() {
         let d=request.resource.data;
@@ -26,9 +26,9 @@ service cloud.firestore {
           d.selections is map && d.selections.size() <= 150 &&
           d.updatedAt == request.time;
       }
-      allow create: if studentAccount(uid) && validSubscription() && request.resource.data.createdAt == request.time;
-      allow update: if studentAccount(uid) && validSubscription() && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if studentAccount(uid);
+      allow create: if scheduleAccount(uid) && validSubscription() && request.resource.data.createdAt == request.time;
+      allow update: if scheduleAccount(uid) && validSubscription() && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if scheduleAccount(uid);
     }
     // Private, immutable change snapshots. Only delivery state is mutable.
     match /scheduleChangeEvents/{id} {

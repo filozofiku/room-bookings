@@ -36,7 +36,8 @@ test('individual teaching subscriptions retain stable class IDs across repeated 
 test('new selections receive only subsequent changes; existing selections keep their start time',()=>{
  assert(subscribedToChange(selection([group]),event,catalog,periods));
  assert(!subscribedToChange(selection([group],{active:false}),event,catalog,periods));
- assert(!subscribedToChange(selection([group],{email:'other@example.test'}),event,catalog,periods));
+ assert(subscribedToChange(selection([group],{email:'faculty@uni-pr.edu'}),event,catalog,periods));
+ assert(!subscribedToChange(selection([group],{email:'invalid address'}),event,catalog,periods));
  assert(!subscribedToChange(selection([group],{createdAt:timestamp(300)}),event,catalog,periods));
  assert(!subscribedToChange(selection([group],{selections:{[subscriptionKey(group)]:timestamp(300)}}),event,catalog,periods));
  assert(subscribedToChange(selection([group],{updatedAt:timestamp(400)}),event,catalog,periods));

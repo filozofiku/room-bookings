@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {timestamp} from './firestore-rest.js';
-import {isStudentEmail,subscriptionSelections} from '../public-schedule/student-subscription-model.js';
+import {subscriptionSelections} from '../public-schedule/student-subscription-model.js';
 
 const clean=value=>String(value||'').normalize('NFC').replace(/\s+/g,' ').trim();
 const split=value=>clean(value).split(' · ').filter(Boolean);
@@ -41,7 +41,8 @@ export function matchesSelection(item,event,catalog={},periods=[]){
  });
 }
 export function subscribedToChange(subscription,event,catalog,periods){
- if(!subscription?.active||!isStudentEmail(subscription.email))return false;
+ // Rules bind each subscription email to its university or approved account.
+ if(!subscription?.active||typeof subscription.email!=='string'||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subscription.email))return false;
  const at=millis(event.occurredAt),created=millis(subscription.createdAt);
  return Number.isFinite(at)&&Number.isFinite(created)&&subscriptionSelections(subscription).some(({item,since})=>
   Number.isFinite(millis(since))&&at>=Math.max(created,millis(since))&&matchesSelection(item,event,catalog,periods));

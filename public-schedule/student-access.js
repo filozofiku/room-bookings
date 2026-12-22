@@ -1,22 +1,23 @@
-import {connectStudentAccount,isStudentAccount} from './student-account.js';
+import {connectStudentAccount} from './student-account.js';
+import {isScheduleAccount,isUniversityEmail} from './access-policy.js';
 
 export function createStudentAccess({root,session,t,connect=connectStudentAccount,onChange=()=>{}}){
- let api,connecting=false,busy=false,account=null,phase='checking',message='',active=false;
+ let api,connecting=false,busy=false,account=null,phase='checking',message='';
  const $=id=>root.querySelector('#'+id);
- const authorized=()=>phase==='ready'&&isStudentAccount(account);
- function render(visible=active){
-  active=visible;root.hidden=!active||authorized();session.hidden=!active||!authorized();
+ const authorized=()=>phase==='ready'&&isScheduleAccount(account);
+ function render(){
+  root.hidden=authorized();session.hidden=!authorized();
+  document.documentElement.dataset.siteAccess=authorized()?'ready':'locked';
   $('studentAccessLogin').disabled=busy||connecting;
-  $('studentAccessLogin').textContent=t(!api&&phase==='error'?'Provoni përsëri':account?'Ndryshoni llogarinë':'Hyni me emailin studentor');
+  $('studentAccessLogin').textContent=t(!api&&phase==='error'?'Provoni përsëri':account?'Ndryshoni llogarinë':'Hyni me llogarinë universitare');
   $('studentAccessStatus').setAttribute('role',['ineligible','error'].includes(phase)?'alert':'status');
-  const status=message||(phase==='checking'?'Duke kontrolluar llogarinë studentore…':phase==='ineligible'?(isStudentAccount({...account,emailVerified:true})?'Verifikoni emailin {email} për të hapur Orarin tim.':'Llogaria {email} nuk është llogari studentore. Përdorni emailin tuaj @student.uni-pr.edu.'):'Për të hapur Orarin tim, hyni me llogari të verifikuar @student.uni-pr.edu.');
+  const status=message||(phase==='checking'?'Duke kontrolluar llogarinë…':phase==='ineligible'?(isUniversityEmail(account?.email)?'Verifikoni emailin {email} për të hapur platformën.':'Llogaria {email} nuk ka qasje. Përdorni @uni-pr.edu ose @student.uni-pr.edu.'):'Për të hapur platformën, hyni me llogari të verifikuar @uni-pr.edu ose @student.uni-pr.edu.');
   $('studentAccessStatus').textContent=t(status,{email:account?.email||''});
-  session.querySelector('[data-student-identity]').textContent=authorized()?t('Llogaria studentore: {email}',{email:account.email}):'';
+  session.querySelector('[data-student-identity]').textContent=authorized()?t('Llogaria: {email}',{email:account.email}):'';
   session.querySelector('button').disabled=busy;
   session.querySelector('[role=status]').textContent=authorized()?t(message):'';
-  if(active&&!api&&!connecting&&phase!=='error')void initialize();
  }
- function changed(user){account=user||null;phase=isStudentAccount(account)?'ready':account?'ineligible':'signedOut';message='';render();onChange();}
+ function changed(user){account=user||null;phase=isScheduleAccount(account)?'ready':account?'ineligible':'signedOut';message='';render();onChange();}
  async function initialize(){
   if(connecting)return;connecting=true;phase='checking';render();
   try{api=await connect();api.watch(changed);}

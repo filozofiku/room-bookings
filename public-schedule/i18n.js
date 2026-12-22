@@ -1,5 +1,20 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+ "PËR UNIVERSITETIN":"FOR THE UNIVERSITY",
+ "ORARI PERSONAL":"PERSONAL SCHEDULE",
+ "Hyrja në platformë":"University sign-in",
+ "Llogaria universitare":"University account",
+ "Përdorni llogari të verifikuar @uni-pr.edu ose @student.uni-pr.edu. Përdoruesit e miratuar ruajnë autorizimet e tyre.":"Use a verified @uni-pr.edu or @student.uni-pr.edu account. Approved users retain their existing permissions.",
+ "Hyni me llogarinë universitare":"Sign in with your university account",
+ "Duke kontrolluar llogarinë…":"Checking your account…",
+ "Verifikoni emailin {email} për të hapur platformën.":"Verify the email {email} to open the website.",
+ "Llogaria {email} nuk ka qasje. Përdorni @uni-pr.edu ose @student.uni-pr.edu.":"The account {email} does not have access. Use @uni-pr.edu or @student.uni-pr.edu.",
+ "Për të hapur platformën, hyni me llogari të verifikuar @uni-pr.edu ose @student.uni-pr.edu.":"To open the website, sign in with a verified @uni-pr.edu or @student.uni-pr.edu account.",
+ "Me llogari universitare ose llogari të miratuar. Heqja e një përzgjedhjeje nga kjo pajisje nuk e ndal abonimin; menaxhojeni këtu.":"Use a university account or an approved account. Removing a selection from this device does not stop its subscription; manage it here.",
+ "Nuk jeni abonuar. Llogaria {email} nuk ka qasje në platformë. Përdorni llogari universitare ose llogari të miratuar.":"You are not subscribed. The account {email} does not have access. Use a university account or an approved account.",
+ "Përzgjedhja e kutive nuk krijon abonim. Abonimi aktivizohet vetëm me llogari universitare dhe me “Ruani abonimin”.":"Checking boxes does not create a subscription. Sign in with your university account and select “Save subscription”.",
+ "Nuk jeni abonuar. Për t’u abonuar, hyni me llogarinë universitare dhe klikoni “Ruani abonimin”.":"You are not subscribed. Sign in with your university account and select “Save subscription”.",
+
  "PËR PUBLIKUN":"FOR THE PUBLIC",
  "PËR STUDENTËT":"FOR STUDENTS",
  "Hyrja për studentët":"Student sign-in",

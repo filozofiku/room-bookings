@@ -131,3 +131,21 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 @media(max-width:800px){a[data-staff-entry]{grid-column:1/-1}.rail-staff-heading,.rail-staff-note,.rail-account{grid-column:1/-1}.rail-staff-heading{margin-top:4px;padding-top:12px}.rail-account{display:flex;align-items:center;justify-content:space-between;gap:12px}.rail-account [data-staff-identity]{margin:0}.rail-staff-note{margin-bottom:4px}#staff-access h2{font-size:21px}}
 
 .rail-public-heading{border-top:0;margin-top:0;padding-top:10px}
+
+/* One vertical navigation rail at every viewport size. */
+.university-rail{max-height:100dvh}
+.page-tools{display:flex;justify-content:flex-end;margin-bottom:16px}
+@media(max-width:800px){
+ body{margin-left:64px}
+ .university-rail{position:fixed;inset:0 auto 0 0;width:236px;display:flex;border-right:1px solid var(--line);border-bottom:0;background:white}
+ .rail-brand{display:flex;min-height:78px;padding:18px 10px}
+ .rail-links{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px}
+ .rail-links a{min-height:44px;font-size:13px}
+ .rail-staff-heading,.rail-staff-note,.rail-account,a[data-staff-entry]{grid-column:auto}
+ .sidebar-collapsed .university-rail{width:64px}
+ .sidebar-collapsed .rail-links{display:grid}
+ .sidebar-collapsed .rail-brand{justify-content:center;padding:18px 4px}
+ .sidebar-collapsed .rail-monogram,.sidebar-collapsed .rail-brand>div,.sidebar-collapsed .rail-links span,.sidebar-collapsed .rail-staff-heading,.sidebar-collapsed .rail-staff-note,.sidebar-collapsed .rail-account{display:none}
+ .sidebar-collapsed .rail-links a{justify-content:center;padding:10px 0}
+ .student-search-results li>button:first-child,.student-search-results li>.search-add{flex-basis:100%;width:100%}
+}

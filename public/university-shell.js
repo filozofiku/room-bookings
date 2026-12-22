@@ -12,7 +12,11 @@
  document.querySelectorAll('.rail-links a').forEach(link=>{
   const label=link.textContent.trim();link.setAttribute('aria-label',label);link.title=label;
  });
- try{apply(localStorage.getItem('faculty-sidebar-collapsed')==='true');}catch{apply(false);}
+ const mobile=matchMedia('(max-width:800px)');
+ const desktopPreference=()=>{try{return localStorage.getItem('faculty-sidebar-collapsed')==='true';}catch{return false;}};
+ apply(mobile.matches||desktopPreference());
+ mobile.addEventListener('change',()=>apply(mobile.matches||desktopPreference()));
+ document.querySelectorAll('.rail-links a').forEach(link=>link.addEventListener('click',()=>{if(mobile.matches)apply(true);}));
  button.addEventListener('click',()=>{
   const collapsed=!document.body.classList.contains('sidebar-collapsed');apply(collapsed);
   try{localStorage.setItem('faculty-sidebar-collapsed',String(collapsed));}catch{}

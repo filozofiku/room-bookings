@@ -1,16 +1,17 @@
-import {isStudentEmail,subscriptionKey,subscriptionSelections} from './student-subscription-model.js';
+import {subscriptionKey,subscriptionSelections} from './student-subscription-model.js';
 
 import {connectStudentAccount} from './student-account.js';
+import {isScheduleAccount,isUniversityEmail} from './access-policy.js';
 
 // Reuses the same Firebase session as the student entrance.
 export function createStudentSubscriptions({root,context,t,label,connect=connectStudentAccount}){
  let api,account=null,user=null,current=null,busy=false,connecting=false,message='',loaded=false,accountGeneration=0,phase='unconfirmed';
  const chosen=new Set();
  const $=id=>root.querySelector('#'+id);
- const eligible=value=>Boolean(value&&isStudentEmail(value.email)&&value.emailVerified);
+ const eligible=isScheduleAccount;
  function rejectAccount(value){
   phase='ineligible';
-  message=isStudentEmail(value?.email)?'Nuk jeni abonuar. Verifikoni emailin {email} përpara se të abonoheni.':'Nuk jeni abonuar. Llogaria {email} nuk është email studentor. Abonimi lejohet vetëm me email të verifikuar @student.uni-pr.edu.';
+  message=isUniversityEmail(value?.email)?'Nuk jeni abonuar. Verifikoni emailin {email} përpara se të abonoheni.':'Nuk jeni abonuar. Llogaria {email} nuk ka qasje në platformë. Përdorni llogari universitare ose llogari të miratuar.';
  }
  function renderStatus(){
   root.dataset.subscriptionState=phase;
@@ -18,12 +19,12 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
   $('studentEmailStatus').setAttribute('role',phase==='ineligible'||phase==='unknown'?'alert':'status');
   $('studentEmailStatus').textContent=t(message,{email:account?.email||''});
   const saved=new Set(current?.active?Object.keys(current.selections||{}):[]),dirty=saved.size!==chosen.size||[...chosen].some(key=>!saved.has(key));
-  $('studentEmailDraftHint').textContent=t(phase==='active'?(dirty?'Keni ndryshime të paruajtura. Njoftimet vazhdojnë vetëm për përzgjedhjet e ruajtura.':'Përzgjedhjet e ruajtura marrin njoftime me email.'):'Përzgjedhja e kutive nuk krijon abonim. Abonimi aktivizohet vetëm me email studentor dhe me “Ruani abonimin”.');
+  $('studentEmailDraftHint').textContent=t(phase==='active'?(dirty?'Keni ndryshime të paruajtura. Njoftimet vazhdojnë vetëm për përzgjedhjet e ruajtura.':'Përzgjedhjet e ruajtura marrin njoftime me email.'):'Përzgjedhja e kutive nuk krijon abonim. Abonimi aktivizohet vetëm me llogari universitare dhe me “Ruani abonimin”.');
  }
  function render(){
   const items=new Map([...context().saved,...subscriptionSelections(current).map(e=>e.item)].map(item=>[JSON.stringify([item.kind,item.name]),item]));
   $('studentEmailIdentity').textContent=account?.email?t('Llogaria: {email}',{email:account.email}):'';
-  $('studentEmailLogin').textContent=t(account?'Ndryshoni llogarinë':'Hyni me emailin studentor');
+  $('studentEmailLogin').textContent=t(account?'Ndryshoni llogarinë':'Hyni me llogarinë universitare');
   $('studentEmailLogin').hidden=Boolean(user);
   $('studentEmailLogout').hidden=!account;
   $('studentEmailLogout').textContent=t('Dilni nga llogaria');
@@ -68,7 +69,7 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
    }
    phase=current?.active?'active':'inactive';
    message=current?.active?'Abonimi është aktiv. Do të merrni email për ndryshimet e përzgjedhura.':'Nuk jeni abonuar. Zgjidhni oraret ose aktivitetet dhe klikoni “Ruani abonimin”.';
-  }else{phase='signedOut';message='Nuk jeni abonuar. Për t’u abonuar, hyni me email të verifikuar @student.uni-pr.edu dhe klikoni “Ruani abonimin”.';}loaded=true;}
+  }else{phase='signedOut';message='Nuk jeni abonuar. Për t’u abonuar, hyni me llogarinë universitare dhe klikoni “Ruani abonimin”.';}loaded=true;}
   catch{if(generation===accountGeneration){phase='unknown';message='Njoftimet nuk u ngarkuan. Mbyllni dhe rihapni këtë pjesë për të provuar përsëri.';}}
   finally{render();}
  }

@@ -181,3 +181,34 @@ legend{font-size:13px;font-weight:600;color:var(--ink-soft);padding:0 7px}
 .student-session [data-student-identity]{flex:1;min-width:0;overflow-wrap:anywhere}
 .student-session [role=status]:empty{display:none}
 .student-session button{white-space:normal}
+
+/* One vertical navigation rail at every viewport size. */
+.university-rail{max-height:100dvh}
+.page-tools{display:flex;justify-content:flex-end;margin-bottom:16px}
+@media(max-width:800px){
+ body{margin-left:64px}
+ .university-rail{position:fixed;inset:0 auto 0 0;width:236px;display:flex;border-right:1px solid var(--line);border-bottom:0;background:white}
+ .rail-brand{display:flex;min-height:78px;padding:18px 10px}
+ .rail-links{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px}
+ .rail-links a{min-height:44px;font-size:13px}
+ .rail-staff-heading,.rail-staff-note,.rail-account,a[data-staff-entry]{grid-column:auto}
+ .sidebar-collapsed .university-rail{width:64px}
+ .sidebar-collapsed .rail-links{display:grid}
+ .sidebar-collapsed .rail-brand{justify-content:center;padding:18px 4px}
+ .sidebar-collapsed .rail-monogram,.sidebar-collapsed .rail-brand>div,.sidebar-collapsed .rail-links span,.sidebar-collapsed .rail-staff-heading,.sidebar-collapsed .rail-staff-note,.sidebar-collapsed .rail-account{display:none}
+ .sidebar-collapsed .rail-links a{justify-content:center;padding:10px 0}
+ .student-search-results li>button:first-child,.student-search-results li>.search-add{flex-basis:100%;width:100%}
+}
+
+/* Hide application content until the shared Firebase session is authorized. */
+[data-site-access=locked] #mainContent,[data-site-access=locked] #loadStatus,[data-site-access=locked] .guide-main,[data-site-access=locked] .hero-p,[data-site-access=locked] #heroStatistics{display:none!important}
+.account-controls .student-access{margin:24px 0}
+@media print{[data-site-access=locked] .guide-main,[data-site-access=locked] #mainContent{display:none!important}}
+
+@media(max-width:600px){
+ #weekNavigation:not([hidden]){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;max-width:100%}
+ #weekRange{grid-column:1/-1;grid-row:1;text-align:center}
+ #previousWeek{grid-column:1;grid-row:2}#thisWeek{grid-column:2;grid-row:2}#nextWeek{grid-column:3;grid-row:2}
+ .personal-choices{grid-template-columns:minmax(0,1fr)}
+ .personal-choices button{min-height:140px}
+}

@@ -1,6 +1,7 @@
 import {dayIndex,reservationEvents} from './booking-model.js';
 import {markClassCancellation} from './regular-classes.js';
 import {resolveSelectedClass} from './activity-selections.js';
+import {teachingActive} from './semester.js';
 
 const clean=value=>String(value||'').normalize('NFC').replace(/\s+/g,' ').trim();
 const people=value=>[...new Set(String(value||'').split(/\s+·\s+/).map(clean).filter(Boolean))].sort();
@@ -34,7 +35,7 @@ export function combinedAgenda(saved,data,{dates,days={},rows=[],ready=false}={}
    const lesson=resolveSelectedClass(item,data);if(!lesson)continue;
    for(const date of dates){
     const known=Object.hasOwn(days,date),day=days[date];
-    if(day?.fetActive===false||ready&&known&&!day||lesson.d!==dayIndex(data.days,new Date(date+'T12:00:00Z').getUTCDay()))continue;
+    if(!teachingActive(date,day)||ready&&known&&!day||lesson.d!==dayIndex(data.days,new Date(date+'T12:00:00Z').getUTCDay()))continue;
     const source=lesson.savedSources?.[0]||item.source;
     events.push({...markClassCancellation(lesson,day,data.times,source.kind,source.name),date,savedSources:[item]});
    }
@@ -44,7 +45,7 @@ export function combinedAgenda(saved,data,{dates,days={},rows=[],ready=false}={}
   const savedSources=[item];
   for(const date of dates){
    const known=Object.hasOwn(days,date),day=days[date];
-   if(day?.fetActive===false||ready&&known&&!day)continue;
+   if(!teachingActive(date,day)||ready&&known&&!day)continue;
    const d=dayIndex(data.days,new Date(date+'T12:00:00Z').getUTCDay());
    for(const event of entity.e.filter(e=>e.d===d))events.push({...markClassCancellation(event,day,data.times,item.kind,item.name),date,savedSources});
   }

@@ -37,7 +37,8 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await setup(page);
  await authorizeStudentFixture(page);
  await page.goto('https://student.test/#orari/im');await page.waitForSelector('#mainContent:not([hidden])');
- assert.equal(await page.locator('.navigation button').first().getAttribute('id'),'navSchedules');
+ assert.equal(await page.locator('.navigation').count(),0);
+ assert.equal(await page.locator('.rail-links a').first().textContent(),'Udhëzuesi');
  assert.equal(await page.locator('#navPersonal').getAttribute('aria-current'),'page');
  assert.equal(await page.locator('#navSchedules').textContent(),'Kalendari akademik');
  assert.equal(await page.locator('#academicFilters').isVisible(),false);assert.equal(await page.locator('#personalSchedules').isVisible(),false);

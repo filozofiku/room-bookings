@@ -688,7 +688,7 @@ var UniversityMailer = (() => {
     });
   }
   function subscribedToChange(subscription, event, catalog, periods) {
-    if (!subscription?.active || !isStudentEmail(subscription.email)) return false;
+    if (!subscription?.active || typeof subscription.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subscription.email)) return false;
     const at = millis(event.occurredAt), created = millis(subscription.createdAt);
     return Number.isFinite(at) && Number.isFinite(created) && subscriptionSelections(subscription).some(({ item, since }) => Number.isFinite(millis(since)) && at >= Math.max(created, millis(since)) && matchesSelection(item, event, catalog, periods));
   }

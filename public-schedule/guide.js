@@ -1,7 +1,9 @@
 import {getLanguage,initLanguage,t} from './i18n.js';
+import {createStudentAccess} from './student-access.js';
+const access=createStudentAccess({root:document.getElementById('studentAccess'),session:document.getElementById('studentSession'),t,onChange:()=>{if(access.authorized())openAnchor();}});
 
-// Instructions are already in the HTML. Search, language and printing use no
-// account service, timetable requests or database connection.
+// Instructions are in the HTML; the shared university entrance gates the guide.
+// Search, language and printing need no timetable or booking feed.
 const nodes=[...document.querySelectorAll('[data-guide-en]')];
 const original=new Map(nodes.map(node=>[node,node.textContent]));
 const topics=[...document.querySelectorAll('.guide-topic')];
@@ -17,7 +19,7 @@ function filter(){
  if(!words.length)beforeSearch=null;
  for(const group of groups)group.hidden=![...group.querySelectorAll('.guide-topic')].some(topic=>!topic.hidden);
  const count=topics.filter(topic=>!topic.hidden).length;
- status.textContent=getLanguage()==='en'?(count?count+' guides. All instructions are available without signing in.':'No matching guide. Try another word.'):(count?count+' udhëzime. Të gjitha udhëzimet mund të lexohen pa hyrë në llogari.':'Nuk u gjet udhëzim. Provoni një fjalë tjetër.');
+ status.textContent=getLanguage()==='en'?(count?count+' guides.':'No matching guide. Try another word.'):(count?count+' udhëzime.':'Nuk u gjet udhëzim. Provoni një fjalë tjetër.');
 }
 function refresh(){
  const english=getLanguage()==='en';
@@ -26,11 +28,11 @@ function refresh(){
  document.querySelector('meta[name=description]').content=english?'Step-by-step guidance for students and academic staff using the faculty timetable and room bookings.':'Udhëzime hap pas hapi për studentët dhe stafin akademik mbi orarin dhe rezervimin e sallave.';
  search.placeholder=english?'E.g. booking, cancellation, calendar':'P.sh. rezervim, anulim, kalendar';
  for(const link of document.querySelectorAll('.rail-links a')){link.title=link.textContent.trim();link.setAttribute('aria-label',link.textContent.trim());}
- filter();
+ access.render();filter();
 }
 function openAnchor(){
  let id;try{id=decodeURIComponent(location.hash.slice(1));}catch{return;}
- const target=document.getElementById(id);if(!target)return;
+ const target=document.getElementById(id);if(!target||!access.authorized())return;
  search.value='';filter();const topic=target.closest('.guide-topic');if(topic)topic.open=true;
  (topic?.querySelector('summary')||target.querySelector('h2')||target).focus({preventScroll:true});target.scrollIntoView({block:'start'});
 }

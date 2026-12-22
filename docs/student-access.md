@@ -1,44 +1,40 @@
-# Public, student and staff navigation
+# University website access
 
-The timetable, guide and booking portal use the same sidebar order:
+The timetable and guide require sign-in with a verified `@uni-pr.edu` or
+`@student.uni-pr.edu` account. Approved active teachers and administrators also
+retain access. University accounts without a `users` profile get the same reading,
+personal-schedule and opt-in subscription access as students; this creates no
+staff profile and grants no booking, cancellation, approval or reporting rights.
+Firestore remains authoritative for staff actions and private subscription data.
 
-- **PËR PUBLIKUN**: Kalendari akademik, Sot, Sallat e lira, Udhëzuesi.
-- **PËR STUDENTËT**: Orari im.
-- **PËR STAFIN AKADEMIK**: existing staff tools and sign-in.
+The shared Firebase adapter restores the account before loading the timetable and
+live booking feed. Signing out locks the content immediately, closes activity
+modals and stops the booking listeners. Account switching rechecks eligibility.
+The guide uses the same entrance. Failed authentication and blocked popups show a
+retry action. Google’s account chooser accepts both university domains.
 
-The public landing page opens the academic calendar. Public pages and the guide
-remain available without signing in. Direct `#orari/im` links, including the
-installed app's start URL, display the student entrance until Firebase restores
-or establishes a verified `@student.uni-pr.edu` account. A domain hint in Google's
-account chooser is supplemented with an actual verified-domain check. Staff,
-other domains, unverified student accounts, failed connections and blocked popups
-receive a visible status or error. Authentication problems do not block public
-navigation.
+The only application navigation is a vertical sidebar, including on phones. Its
+first destination is Udhëzuesi. It collapses on mobile and after a mobile tab is
+selected. Staff links continue to depend on the approved profile.
 
-`student-account.js` creates one shared Firebase connection for the student
-entrance and email subscription controls. Signing in under Orari im does not
-create an email subscription. Opening **Njoftime me email** uses the signed-in
-student and loads that student's subscription without another popup; selecting
-schedules and clicking **Ruani abonimin** is still required. Existing server rules
-continue to protect private subscription records and verified student-only writes.
-Signing out from either student control locks Orari im immediately and closes any
-personal activity dialog. Firebase's authentication watcher also handles sign-out
-or account changes from another tab. Staff accounts retain their existing staff
-permissions, but cannot enter the student workspace with a staff address.
+A visit to the root preserves the bare URL through sign-in, restored sessions,
+initial rendering and background updates. Selecting a destination, schedule or
+week then updates the URL. Explicit shared links retain their date and selection.
+Regular teaching is bounded by 15 September–31 December 2026, excluding holidays,
+even when live calendar metadata is missing or incorrectly says `fetActive:true`.
+Dated reservations remain independent.
 
-Saved schedule choices remain local to the browser/device, as before. The entrance
-controls access to the personal workspace; the underlying faculty timetable
-continues to be public. Calendar-service authorization remains a separate Google
-Calendar consent step.
+Saved choices stay on the device. Email notifications still require explicit
+selection and saving; sign-in alone never subscribes anyone. Subscription rules
+bind each record to its account’s email and UID. The email worker accepts the
+same subscriptions, including faculty accounts. Rebuild its generated Code.gs and
+save it in the existing Apps Script project without changing properties or triggers.
 
-Publish the new modules, updated timetable HTML/translations/styles and guide to
-the public site, and the corresponding sidebar and styles to the booking site.
-No Firebase rule, account-permission, email-worker or calendar-service deployment
-is needed. The service worker still caches only its offline page and icons.
+The user chose application sign-in on GitHub Pages. Raw static exports and calendar
+feeds remain public, as do the sanitized reference/feed Firestore reads needed by
+existing calendar services. This is not private file hosting.
 
-Validation: `student-access.browser.mjs` checks navigation, public routes, invalid
-and unverified accounts, shared email sign-in, subscription confirmation, restored
-sessions, logout, popup errors, English and mobile layout. Existing personal
-schedule/calendar regression suites use an explicit authenticated student fixture;
-the email-control suite continues to test account switching and subscription
-errors separately.
+Validation: university-access.test.mjs, student-access.browser.mjs,
+user-guide.browser.mjs, personal-calendar.browser.mjs and the subscription and
+reporting Firestore emulator suites cover access, preserved staff permissions,
+URLs, navigation, semester boundaries, subscriptions, sign-out and mobile layout.

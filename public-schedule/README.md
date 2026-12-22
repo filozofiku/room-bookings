@@ -41,6 +41,9 @@ and checks the signed-in user's own `users/{uid}` document. Only an account with
 `active: true` and role `teacher` or `admin` sees the two reservation links and
 sign-out controls. Both sites use this check, matching the existing Firestore
 rules, which remain authoritative.
+Staff with `canCancelAll: true` also see **Statistika dhe raporte** on every
+public and booking page. The reports link stays hidden for regular staff,
+unapproved or inactive accounts, and signed-out visitors.
 Access detection runs independently of the public timetable and booking feed.
 If it fails, visitors can still use the public pages and the staff entrance.
 
@@ -81,6 +84,13 @@ The feed uses Firebase listeners and consumes Firestore reads for public visitor
 No Cloud Functions or paid server is required by this implementation.
 
 ## Checks
+
+Schedule comparisons use snapshots of the selected week and saved schedules in
+this browser. The first confirmed visit establishes a baseline; it cannot recover
+earlier edits from the booking history. Detected changes retain that baseline
+across reloads until **Shënoni si të lexuara** is selected. Page renders and live
+updates do not acknowledge changes. Storage is limited to four week/selection
+combinations, with at most 1,000 activities each.
 
 Run `node --test tests/booking-model.test.mjs` and `npm run build` in the booking
 repository. Security integration tests are in `tests/public-bookings.rules.mjs`;
@@ -166,3 +176,19 @@ month calendar for the available-room date selector. `dates.js` provides written
 Albanian/English dates across week headings, event details, Today, availability,
 and the FET generation date. Month names render consistently without relying on
 the browser having Albanian locale data. Internal dates remain ISO strings.
+
+## University sign-in and semester boundary
+
+The application now requires university sign-in, including the guide. Verified
+`@uni-pr.edu` and `@student.uni-pr.edu` accounts can use the timetable and Orari im;
+approved staff retain their existing permissions. Unregistered university
+accounts receive student-level access. The raw files and existing calendar feeds
+remain public on GitHub Pages by explicit choice. See
+[`docs/student-access.md`](../docs/student-access.md) for current access behavior,
+deployment and checks; it supersedes historical anonymous/student-only access
+descriptions above. Publish the matching subscription rules and email worker.
+
+Udhëzuesi is the first sidebar destination. All application navigation stays
+vertical on desktop and phones. The root URL remains bare until a visitor makes
+a selection; explicit shared links still work. Regular weekly teaching ends on
+31 December 2026 in every dated view, even without live calendar metadata.

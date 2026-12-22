@@ -16,13 +16,17 @@ test('student subscriptions enforce verified email ownership and private worker 
  const project='demo-student-subscriptions',env=await initializeTestEnvironment({projectId:project,firestore:{rules:readFileSync('firestore.rules','utf8')}});await env.clearFirestore();
  const student=env.authenticatedContext('ana',{email:'ana@student.uni-pr.edu',email_verified:true}).firestore();
  const stranger=env.authenticatedContext('bob',{email:'bob@student.uni-pr.edu',email_verified:true}).firestore();
+ const faculty=env.authenticatedContext('faculty',{email:'faculty@uni-pr.edu',email_verified:true}).firestore();
  const worker=env.authenticatedContext('cancellation-mail-worker',{cancellationMailWorker:true}).firestore();
  const owner=env.authenticatedContext('owner',{name:'Owner'}).firestore(),anon=env.unauthenticatedContext().firestore();
  const seed=(path,data)=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),path),data));
  const selected=JSON.stringify({kind:'rooms',name:'Room 1'}),path='scheduleSubscriptions/ana';
  const subscription={email:'ana@student.uni-pr.edu',active:true,selections:{[selected]:serverTimestamp()},createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
  try{
-  for(const claims of [{email:'ana@student.uni-pr.edu',email_verified:false},{email:'ana@uni-pr.edu',email_verified:true},{email:'ana@student.uni-pr.edu.evil',email_verified:true},{email:'ana@gmail.com',email_verified:true}]){
+  await assertSucceeds(setDoc(doc(faculty,'scheduleSubscriptions/faculty'),{...subscription,email:'faculty@uni-pr.edu'}));
+  await assertFails(setDoc(doc(faculty,'users/faculty'),{active:true,role:'teacher'}));
+  await assertFails(getDocs(collection(faculty,'reservations')));
+  for(const claims of [{email:'ana@student.uni-pr.edu',email_verified:false},{email:'ana@student.uni-pr.edu.evil',email_verified:true},{email:'ana@gmail.com',email_verified:true}]){
    const rejected=env.authenticatedContext('ana',claims).firestore();await assertFails(setDoc(doc(rejected,path),{...subscription,email:claims.email}));
   }
   await assertFails(setDoc(doc(anon,path),subscription));await assertFails(setDoc(doc(stranger,path),subscription));
