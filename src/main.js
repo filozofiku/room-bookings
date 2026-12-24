@@ -1,3 +1,4 @@
+import {EXAM_SESSION,EXAM_GROUPS,isExam,examDate,examError,modeLabel} from '../public-schedule/exams.js';
 import {bt,getLanguage,locale,initLanguage,displayRoom,displayGroup} from './booking-i18n.js';
 const requestedSection=new URLSearchParams(location.search).get('section');
 const managementView=['my-reservations','requests'].includes(requestedSection);
@@ -126,7 +127,7 @@ function renderConfirmation(data) {
     [bt('Grupet e studentëve'),data.groupIds.map(id=>displayGroup(catalog.groups[id] || id)).join(', ') || bt('Pa grup të studentëve')],
     [bt('Mësimdhënësit'),data.teacherIds.map(id=>catalog.teachers[id] || id).join(', ') || bt('Pa mësimdhënës')],
     [bt('Përfshijeni në emailin javor'),data.isPublic ? bt('Po — çdo të hënë në 08:00') : bt('Jo')],
-    [bt('Mënyra e zhvillimit'),data.mode==='online' ? bt('Online') : bt('Fizik')],
+    [bt('Mënyra e zhvillimit'),bt(modeLabel(data.mode))],
     [bt('Rezervuar nga'),data.creatorName]
   ];
   if(data.replacementDate)fields.push([bt('Data e mësimit që zëvendësohet'),displayDate(data.replacementDate)]);
@@ -220,7 +221,7 @@ function renderAvailability() {
     const li=document.createElement('li');
     const id=conflict.resourceId;
     const name=catalog?.groups?.[id]?displayGroup(catalog.groups[id]):catalog?.teachers?.[id]||displayRoom(rooms.find(r=>r.id===id)?.name||id);
-    li.textContent=bt('{name}: i zënë në {time}',{name,time:conflict.periodIds.map(id=>reservationTime([id],periods)).join(', ')});
+    li.textContent=conflict.daily?bt('{name}: ka tashmë një provim në këtë datë.',{name}):bt('{name}: i zënë në {time}',{name,time:conflict.periodIds.map(id=>reservationTime([id],periods)).join(', ')});
     list.append(li);
   }
   if(!conflicts.length&&!blocked){
@@ -490,7 +491,7 @@ function requestDetails(data) {
     bt("Kërkuesi: {v0}",{v0:data.creatorName}),bt("Lloji: {v0}",{v0:bt(data.eventType)}),
     bt("Grupet: {v0}",{v0:data.groupIds.map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup')}),
     bt("Mësimdhënësit: {v0}",{v0:data.teacherIds.map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')}),
-    bt("Emaili javor: {v0} · {v1}",{v0:data.isPublic?bt('Po'):bt('Jo'),v1:data.mode==='online'?bt('Online'):bt('Fizik')})];
+    bt("Emaili javor: {v0} · {v1}",{v0:data.isPublic?bt('Po'):bt('Jo'),v1:bt(modeLabel(data.mode))})];
   if(data.classMove)lines.push(bt('Mësimi origjinal')+': '+displayDate(data.classMove.originalDate)+' · '+reservationTime(data.classMove.original.periodIds,periods)+' · '+data.classMove.original.roomName,bt('Arsyeja')+': '+data.classMove.reason);
   if(data.replacementDate)lines.push(bt('Data e mësimit që zëvendësohet')+': '+displayDate(data.replacementDate));
   lines.push(...replacementDetails(data).map(([label,value])=>bt(label)+': '+bt(value)));
@@ -530,7 +531,7 @@ function decisionCard(decision) {
     [bt('Mësimdhënësit'),(data.teacherIds||[]).map(id=>catalog.teachers[id]||id).join(', ')||bt('Pa mësimdhënës')],
     [bt('Grupet e studentëve'),(data.groupIds||[]).map(id=>displayGroup(catalog.groups[id]||id)).join(', ')||bt('Pa grup të studentëve')],
     [bt('Përfshijeni në emailin javor'),data.isPublic?bt('Po'):bt('Jo')],
-    [bt('Mënyra e zhvillimit'),data.mode==='online'?bt('Online'):bt('Fizik')],
+    [bt('Mënyra e zhvillimit'),bt(modeLabel(data.mode))],
     ...(data.location?[[bt('Lokacioni'),data.location]]:[]),
     ...(data.onlineUrl?[[bt('Linku i ngjarjes online'),data.onlineUrl]]:[]),
     ...(localizedText(data).description?[[bt('Përshkrimi i aktivitetit'),localizedText(data).description]]:[]),
@@ -728,7 +729,7 @@ function historyField(key,data){
  if(key==='lessonType')return bt({lecture:'Ligjëratë',exercises:'Ushtrime'}[data.lessonType]||'—');if(key==='courseType')return bt({obligatory:'Obligative',elective:'Zgjedhore'}[data.courseType]||'—');if(key==='periodIds')return reservationTime(data.periodIds||[],periods);
  if(key==='roomId')return displayRoom(rooms.find(r=>r.id===data.roomId)?.name||bt('Pa sallë'));
  if(key==='teacherIds'||key==='groupIds')return(data[key]||[]).map(id=>(key==='teacherIds'?catalog.teachers:catalog.groups)?.[id]||id).join(', ')||'—';
- if(key==='mode')return bt(data.mode==='online'?'Online':'Fizik');return data[key]||'—';
+ if(key==='mode')return bt(modeLabel(data.mode));return data[key]||'—';
 }
 function bookingHistory(row){
  const id=row.decision?.reservationId||row.data.reservationId||row.id,uid=currentUser.uid;
@@ -878,11 +879,11 @@ async function createReservation(event) {
   let periodIds;
   try { periodIds = selectedPeriodIds(); } catch(e) { return bookingMessage(errText(e),true); }
   if (!replacement && !title) return bookingMessage(bt('Shkruani titullin e aktivitetit.'), true);
-  if(requiresPrivateVisibility($('event-type').value) && $('visibility').value==='public')return bookingMessage(bt('Zëvendësimi i mësimit dhe kolokiumi nuk përfshihen në emailin javor.'),true);
-  if (date < settings.startDate || date > settings.endDate) return bookingMessage(bt('Data është jashtë semestrit të konfiguruar.'),true);
+  if(requiresPrivateVisibility($('event-type').value) && $('visibility').value==='public')return bookingMessage(bt(isExam($('event-type').value)?'Provimet nuk përfshihen në emailin javor.':'Zëvendësimi i mësimit dhe kolokiumi nuk përfshihen në emailin javor.'),true);
+  if (isExam($('event-type').value) ? !examDate(date) : (date < settings.startDate || date > settings.endDate)) return bookingMessage(bt(isExam($('event-type').value)?'Provimet rezervohen nga 15 janari deri më 15 shkurt 2027.':'Data është jashtë semestrit të konfiguruar.'),true);
   if (!settings.bookingOpen) return bookingMessage(bt('Rezervimet janë pezulluar gjatë përditësimit të orarit.'),true);
   const onlineUrl = $('mode').value === 'online' ? $('online-url').value.trim() : '';
-  if ($('mode').value === 'online') {
+  if ($('mode').value === 'online' && (onlineUrl || !isExam($('event-type').value))) {
     try { if (!/^https?:$/.test(new URL(onlineUrl).protocol) || onlineUrl.length > 2000) throw Error(); }
     catch { return bookingMessage(bt('Vendosni një link të vlefshëm që fillon me https:// ose http://.'), true); }
   }
@@ -898,6 +899,7 @@ async function createReservation(event) {
   const data = {title, titleEn, date, roomId, periodIds, description, descriptionEn, location, studentEmails, groupIds:checked('groups'), teacherIds:checked('teachers'),
     eventType:$('event-type').value, isPublic:$('visibility').value === 'public', mode:$('mode').value, onlineUrl,
     creatorName:edit?.data.creatorName || currentUser.displayName || 'Mësimdhënës'};
+  const examValidation=examError(data);if(examValidation)return bookingMessage(bt(examValidation),true);
   if(data.eventType==='Zëvendësim i mësimit') {
     const missing=[];
     if(!data.groupIds.length)missing.push(bt('Për zëvendësim të mësimit, zgjidhni të paktën një grup të studentëve.'));
@@ -1093,6 +1095,7 @@ async function loadApp() {
   periods = periodSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.id.localeCompare(b.id));
   if (!catalogSnap.exists()) throw new BookingError(bt('Orari i grupeve dhe i mësimdhënësve nuk është konfiguruar.'));
   catalog = catalogSnap.data();
+  catalog={...catalog,groups:{...catalog.groups,...EXAM_GROUPS}};
   courses=timetableCourses(courseSnap.docs.map(d=>({id:d.id,...d.data()})),catalog);
   fillOptions($('room'),[{id:'',name:bt('Pa sallë')},...rooms],r=>r.id,r=>r.name);
   if (rooms.length) $('room').value = rooms[0].id;
@@ -1115,6 +1118,8 @@ async function loadApp() {
   $('date').value = localToday >= settings.startDate && localToday <= settings.endDate ? localToday : settings.startDate;
   $('date').min = settings.startDate;
   $('date').max = settings.endDate;
+  if(new URLSearchParams(location.search).get('eventType')==='Provim')$('event-type').value='Provim';
+  updateParticipantRequirements();
   $('app').hidden = false;
   if(managementView){
    $('management-scope').hidden=false;
@@ -1141,11 +1146,28 @@ function updateCourseOptions(){
   $('replacement-course-hint').textContent=bt(!courses.length?'Nuk ka lëndë në orarin e importuar. Kontaktoni administratorin.':!available.length?'Nuk ka lëndë për grupet e përzgjedhura.':selectedGroups().length?'Lëndët janë filtruar sipas grupeve të përzgjedhura.':'Zgjidhni grupin e studentëve për të filtruar lëndët.');
 }
 function updateParticipantRequirements() {
+  const exam=isExam($('event-type').value);
   const required=isReplacement($('event-type').value);
+  if(settings){
+    $('date').min=exam?EXAM_SESSION.startDate:settings.startDate;
+    $('date').max=exam?EXAM_SESSION.endDate:settings.endDate;
+    if((exam||$('date').value)&&($('date').value<$('date').min||$('date').value>$('date').max))$('date').value=$('date').min;
+    dateCalendar.render();
+  }
+  const submission=$('mode').querySelector('[value=submission]');submission.hidden=submission.disabled=!exam;
+  if(!exam&&$('mode').value==='submission')$('mode').value='physical';
+  for(const input of $('groups').querySelectorAll('input')){
+    const incompatible=exam!==Object.hasOwn(EXAM_GROUPS,input.value);
+    input.disabled=Boolean(movingClass)||incompatible;
+    if(incompatible)input.checked=false;
+  }
+  filterChoices('groups');
+  updateExamRoom();
   const privateOnly=requiresPrivateVisibility($('event-type').value);
   $('visibility').querySelector('[value="public"]').disabled=privateOnly;
   if(privateOnly)$('visibility').value='private';
   $('visibility-restriction').hidden=!privateOnly;
+  $('visibility-restriction').querySelector('small').textContent=bt(exam?'Provimet nuk përfshihen në emailin javor.':'Zëvendësimi i mësimit dhe kolokiumi nuk përfshihen në emailin javor.');
   $('visibility').onchange();
   $('replacement-fields').hidden=!required;
   for(const id of ['replacement-course','replacement-date','replacement-lesson-type','replacement-course-type']){
@@ -1154,7 +1176,7 @@ function updateParticipantRequirements() {
   $('title-field').hidden=$('english-fields').hidden=required;
   $('title').required=!required;$('title').disabled=$('title-en').disabled=required;
   updateCourseOptions();
-  $('groups-hint').textContent=bt(required?'Për zëvendësim të mësimit, zgjidhni të paktën një grup të studentëve.':'Mund të zgjidhni një ose më shumë grupe. Pa përzgjedhje: pa grup të studentëve.');
+  $('groups-hint').textContent=bt(exam?'Për provim, zgjidhni një ose më shumë grupe. Çdo grup mund të ketë vetëm një provim në ditë.':required?'Për zëvendësim të mësimit, zgjidhni të paktën një grup të studentëve.':'Mund të zgjidhni një ose më shumë grupe. Pa përzgjedhje: pa grup të studentëve.');
   $('teachers-hint').textContent=bt(required?'Për zëvendësim të mësimit, zgjidhni të paktën një mësimdhënës.':'Mund të zgjidhni një ose më shumë mësimdhënës. Pa përzgjedhje: pa mësimdhënës.');
   updateRequestHint();
 }
@@ -1162,7 +1184,7 @@ function filterChoices(kind) {
   const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('sq').trim();
   const search = normalize($(`${kind}-search`).value);
   const labels = [...$(kind).querySelectorAll('label')];
-  for (const label of labels) label.hidden = !normalize(label.textContent).includes(search)&&!normalize(label.dataset.sourceName||'').includes(search);
+  for (const label of labels) label.hidden = kind==='groups'&&isExam($('event-type').value)!==Object.hasOwn(EXAM_GROUPS,label.querySelector('input').value) || !normalize(label.textContent).includes(search)&&!normalize(label.dataset.sourceName||'').includes(search);
   const matches = labels.filter(label=>!label.hidden).length;
   const selected = $(kind).querySelectorAll('input:checked').length;
   $(`${kind}-results`).textContent = bt("{v0} · {v1} të përzgjedhur",{v0:matches ? bt("{v0} rezultate",{v0:matches}) : bt('Nuk u gjet asnjë rezultat.'),v1:selected});
@@ -1185,7 +1207,7 @@ $('room').onchange = () => { updateLocationField();readAvailability().catch(e =>
 $('booking-form').onsubmit = createReservation;
 $('refresh-availability').onclick=()=>readAvailability({force:true}).catch(e=>message(errText(e),true));
 for(const id of ['title','title-en','replacement-course'])$(id).addEventListener('input',renderBookingSummary);
-$('event-type').onchange = ()=>{updateParticipantRequirements();refreshSelectedAvailability();};
+$('event-type').onchange = ()=>{updateParticipantRequirements();readAvailability().catch(e=>message(errText(e),true));};
 $('stop-editing').onclick = ()=>{clearFormDraft();stopEditing();};
 $('email-delivery-section').addEventListener('toggle',()=>{if($('email-delivery-section').open&&!managementEmailLoaded)readEmailDelivery();});
 $('refresh-email-delivery').onclick=readEmailDelivery;
@@ -1226,7 +1248,16 @@ $('description-en').oninput = () => {
  $('description-en-count').className=count&&(count<100||count>500)?'error':'';
 };
 function updateLocationField(){ $('location-field').hidden=$('mode').value!=='physical'||$('room').value!==''; }
-$('mode').onchange = () => { $('online-field').hidden = $('mode').value !== 'online';updateLocationField(); };
+function updateExamRoom(){
+  const exam=isExam($('event-type').value),physical=$('mode').value==='physical',none=$('room').querySelector('option[value=""]');
+  $('room').disabled=exam&&!physical;
+  if(none)none.disabled=Boolean(movingClass)||exam&&physical;
+  if(exam&&!physical)$('room').value='';
+  if(exam&&physical&&!$('room').value&&rooms.length)$('room').value=rooms[0].id;
+  $('online-field').hidden=$('mode').value!=='online';
+  updateLocationField();
+}
+$('mode').onchange = () => { updateExamRoom();updateRequestHint();refreshSelectedAvailability(); };
 updateLocationField();
 for (const id of ['from','through']) $(id).addEventListener('change', () => { if(movingClass&&id==='from'){const start=periods.findIndex(p=>p.id===$('from').value);$('through').value=periods[start+movingClass.lesson.periodIds.length-1]?.id||'';} $('selection-hint').textContent = '';refreshSelectedAvailability(); });
 for(const id of ['requests-section','reservations-section'])$(id).hidden=true;

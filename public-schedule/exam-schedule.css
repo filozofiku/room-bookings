@@ -1,0 +1,12 @@
+.exam-filters{display:grid;grid-template-columns:2fr 2fr 1fr;gap:1rem;margin:1.5rem 0}
+.exam-filters label{display:block;margin-bottom:.4rem}
+.exam-filters input,.exam-filters select{box-sizing:border-box;width:100%;min-height:44px}
+.exam-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1rem}
+.exam-card{border:1px solid #ddd4cf;border-top:3px solid #99080d;border-radius:8px;padding:1rem;background:#fff}
+.exam-card h4{font-size:1.15rem;margin:.3rem 0 1rem}
+.exam-card p{font-weight:600;color:#99080d}
+.exam-card dt{font-size:.85rem;color:#645b56;margin-top:.6rem}
+.exam-card dd{margin:.15rem 0;overflow-wrap:anywhere}
+.exam-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+@media(max-width:700px){.exam-filters{grid-template-columns:1fr}.exam-heading{align-items:flex-start}}
+@media print{.exam-filters,[data-exam-book],[data-exam-retry]{display:none}.exam-card{break-inside:avoid}}

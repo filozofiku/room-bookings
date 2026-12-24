@@ -7,6 +7,7 @@ export function bookingText(booking, language = 'sq') {
 }
 export {localDate} from './dates.js';
 import {formatDateTime} from './dates.js';
+import {EXAM_GROUPS,isExam} from './exams.js';
 export {replacementDetails} from './replacement-details.js';
 export function bookingRows(bookings, rooms, periods, catalog = {}) {
   return bookings.map(booking => {
@@ -15,7 +16,8 @@ export function bookingRows(bookings, rooms, periods, catalog = {}) {
     if ((booking.roomId && !room) || !slots?.length || slots.some(p => !p || !/^\d{2}:\d{2}$/.test(p.start) || !/^\d{2}:\d{2}$/.test(p.end))) {
       throw new Error('Rezervimet nuk përputhen me sallat ose orët.');
     }
-    return {...booking, room: room?.name || '', groups:(booking.groupIds || []).map(id=>catalog.groups?.[id] || id), groupNames:(booking.groupIds || []).map(id=>catalog.groupNames?.[id] || catalog.groups?.[id] || id), teachers:(booking.teacherIds || []).map(id=>catalog.teachers?.[id] || id), slots: slots.sort((a,b) => a.start.localeCompare(b.start))};
+    const groupCatalog=isExam(booking)?EXAM_GROUPS:catalog.groups;
+    return {...booking, room: room?.name || '', groups:(booking.groupIds || []).map(id=>groupCatalog?.[id] || id), groupNames:(booking.groupIds || []).map(id=>isExam(booking)?EXAM_GROUPS[id]||id:catalog.groupNames?.[id] || catalog.groups?.[id] || id), teachers:(booking.teacherIds || []).map(id=>catalog.teachers?.[id] || id), slots: slots.sort((a,b) => a.start.localeCompare(b.start))};
   }).sort((a,b) => a.slots[0].start.localeCompare(b.slots[0].start) || a.room.localeCompare(b.room));
 }
 export function overlaps(booking, roomName, start, end) {

@@ -137,10 +137,11 @@ service cloud.firestore {
       return (booking.ownerUid == request.auth.uid && !requiresApproval() && booking.creatorName == bookingName() &&
         (!specialRoom(booking.roomId) || elevated())) || approvedRequest(id,booking);
     }
-    function canBook(date) {
+    function canBook(d) {
+      let date = d.date;
       let config = controls();
       return approved() && config.bookingOpen == true && config.slotStorage == 'resources-v2' &&
-        date >= config.startDate && date <= config.endDate &&
+        (d.eventType == 'Provim' ? (date >= '2027-01-15' && date <= '2027-02-15') : (date >= config.startDate && date <= config.endDate)) &&
         dayAllowed(date);
     }
     function dayPath(date) {
@@ -160,7 +161,7 @@ service cloud.firestore {
       let ids = resources(d);
       let p = d.periodIds;
       let n = p.size();
-      return ids.size() == 0 ? [] : [
+      return ids.size() == 0 ? [] : (n == 1 ? periodKeys(ids, '__' + p[0]).split('[|]') : [
         n > 0 ? periodKeys(ids, '__' + p[0]) : '',
         n > 1 ? periodKeys(ids, '__' + p[1]) : '',
         n > 2 ? periodKeys(ids, '__' + p[2]) : '',
@@ -177,7 +178,7 @@ service cloud.firestore {
         n > 13 ? periodKeys(ids, '__' + p[13]) : '',
         n > 14 ? periodKeys(ids, '__' + p[14]) : '',
         n > 15 ? periodKeys(ids, '__' + p[15]) : ''
-      ].join('|').split('[|]').removeAll(['']);
+      ].join('|').split('[|]').removeAll([''])).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds, '__exam_day').split('[|]') : []);
     }
     function freeOfFet(d, expected) {
       let day = getAfter(dayPath(d.date)).data;
@@ -196,7 +197,29 @@ service cloud.firestore {
         date is string && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
         date >= config.startDate && date <= config.endDate && exists(dayPath(date));
     }
+    function validExam(d) {
+      let config = controls();
+      let c = catalog();
+      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','ownerUid','creatorName','createdAt','groupIds','teacherIds','eventType','isPublic','mode','onlineUrl','location','description','descriptionEn','revision','updatedAt','studentEmails']) &&
+        validStudentEmails(d.get('studentEmails',[])) &&
+        d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
+        d.get('titleEn','') is string && d.get('titleEn','').size() <= 120 &&
+        d.date is string && d.date >= '2027-01-15' && d.date <= '2027-02-15' &&
+        d.groupIds is list && d.groupIds.toSet().size() == d.groupIds.size() &&
+        d.groupIds.join(';').matches('^eg_(0[1-9]|[12][0-9]|3[0-6])(;eg_(0[1-9]|[12][0-9]|3[0-6]))*$') &&
+        d.teacherIds is list && d.teacherIds.toSet().size() == d.teacherIds.size() && c.teachers.keys().hasAll(d.teacherIds) &&
+        d.periodIds is list && d.periodIds.size() > 0 && d.periodIds.size() <= 16 && d.periodIds.join(',') in config.validPeriodRanges &&
+        d.roomId is string && (d.mode == 'physical' ? (d.roomId != '' && d.roomId in c.rooms) : (d.mode in ['online','submission'] && d.roomId == '')) &&
+        d.onlineUrl is string && (d.onlineUrl == '' || (d.mode == 'online' && d.onlineUrl.size() <= 2000 && d.onlineUrl.matches('^https?://[^ /]+.*$'))) &&
+        d.isPublic == false && d.get('location','') == '' && d.get('description','') == '' && d.get('descriptionEn','') == '';
+    }
     function valid(d) {
+      return d.eventType == 'Provim' ? validExam(d) : validStandard(d);
+    }
+    function validPublished(d) {
+      return d.eventType == 'Provim' ? validExam(d) : validEventDetails(d);
+    }
+    function validStandard(d) {
       let config = controls();
       let resourceCatalog = catalog();
       let description = d.get('description','');
@@ -223,17 +246,17 @@ service cloud.firestore {
         d.isPublic is bool && d.mode in ['physical','online'] && d.onlineUrl is string &&
         (d.mode == 'physical' ? d.onlineUrl == '' : (d.onlineUrl.size() <= 2000 && d.onlineUrl.matches('^https?://[^ /]+.*$')));
     }
-    // Course/date details and English text are checked on publicBookings and
-    // matched atomically to reservations. Pending proposals validate them here
-    // before entering the queue. This keeps reservation writes within the rules
-    // expression limit, including edits with private student notifications.
+    // Exam fields are validated on publicBookings, then matched exactly to the
+    // private reservation in the same commit. Private recipients are validated
+    // on reservations. Pending proposals validate both via their required notice.
+    // Splitting validation keeps multi-date edits within the expression limit.
     function validEventDetails(d) {
       let title = d.get('titleEn','');
       let description = d.get('descriptionEn','');
-      return title is string && title.size() <= 120 && description is string &&
+      return d.eventType == 'Provim' || (title is string && title.size() <= 120 && description is string &&
         (description == '' || (d.isPublic && validEnglishDescription(description,title == '' ? d.title : title))) &&
         (d.eventType != 'Zëvendësim i mësimit' || ((!specialRoom(d.roomId) || elevated()) && validReplacement(d,controls()))) &&
-        (!('classMove' in d) || validMoveMetadata(d));
+        (!('classMove' in d) || validMoveMetadata(d)));
     }
     function validMoveMetadata(d) {
       let m=d.classMove;
@@ -288,7 +311,7 @@ service cloud.firestore {
     }
     function sameSlots(a,b) {
       return a.date == b.date && a.roomId == b.roomId && a.periodIds == b.periodIds &&
-        a.get('groupIds',[]).toSet() == b.groupIds.toSet() && a.get('teacherIds',[]).toSet() == b.teacherIds.toSet();
+        a.get('groupIds',[]).toSet() == b.groupIds.toSet() && a.get('teacherIds',[]).toSet() == b.teacherIds.toSet() && (a.get('eventType','') == 'Provim') == (b.get('eventType','') == 'Provim');
     }
     function studentChangeRecorded(id, suffix) {
       let path=/databases/$(database)/documents/reservations/$(id);
@@ -407,7 +430,7 @@ service cloud.firestore {
     match /reservations/{reservationId} {
       allow get: if approved() && !exists(/databases/$(database)/documents/reservations/$(reservationId));
       allow read: if approved() && (resource.data.ownerUid == request.auth.uid || elevated());
-      allow create: if canBook(request.resource.data.date) && valid(request.resource.data) &&
+      allow create: if canBook(request.resource.data) && (request.resource.data.eventType == 'Provim' ? validStudentEmails(request.resource.data.get('studentEmails',[])) : validStandard(request.resource.data)) &&
         mayCreate(reservationId,request.resource.data) &&
         activityRecorded(reservationId,'__created') &&
         teacherNoticeRecorded(reservationId,request.resource.data,'created') &&
@@ -417,7 +440,7 @@ service cloud.firestore {
       function validReservationEdit() {
         let before=resource.data;
         let after=request.resource.data;
-        return canBook(after.date) && mayCancel(before) && valid(after) &&
+        return canBook(after) && mayCancel(before) && (after.eventType == 'Provim' ? validStudentEmails(after.get('studentEmails',[])) : validStandard(after)) &&
         activityRecorded(reservationId,'__edit__' + string(after.revision)) &&
         !requiresApproval() && (elevated() || (!(specialRoom(before.roomId) || specialRoom(after.roomId))) || sameSchedule(before,after)) &&
         after.get('classMove',null) == before.get('classMove',null) && after.ownerUid == before.ownerUid && after.creatorName == before.creatorName &&
@@ -438,7 +461,7 @@ service cloud.firestore {
     }
     match /reservationRequests/{id} {
       allow read: if approved() && (elevated() || resource.data.ownerUid == request.auth.uid);
-      allow create: if canBook(request.resource.data.date) && !elevated() && valid(request.resource.data) &&
+      allow create: if canBook(request.resource.data) && !elevated() && valid(request.resource.data) &&
         activityRecorded(id,'__requested') &&
         (requiresApproval() || specialRoom(request.resource.data.roomId) || ('classMove' in request.resource.data && specialRoom(request.resource.data.classMove.original.roomId))) && request.resource.data.ownerUid == request.auth.uid &&
         request.resource.data.creatorName == bookingName() && (!('classMove' in request.resource.data) || mayPlanMove(request.resource.data)) &&
@@ -462,7 +485,7 @@ service cloud.firestore {
           !exists(/databases/$(database)/documents/requestDecisions/$(id)) &&
           getAfter(/databases/$(database)/documents/requestNotifications/$(id)).data.booking == d.booking;
       }
-      allow create: if approved() && !elevated() && canBook(request.resource.data.booking.date) && validEditRequest() && activityRecorded(id,'__requested');
+      allow create: if approved() && !elevated() && canBook(request.resource.data.booking) && validEditRequest() && activityRecorded(id,'__requested');
       allow update: if ownerWithdrawal();
       allow delete: if approved() && elevated() && getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.reservationId == resource.data.reservationId &&
         activityRecorded(id,getAfter(/databases/$(database)/documents/requestDecisions/$(id)).data.outcome == 'approved' ? '__approved' : '__declined');
@@ -717,10 +740,10 @@ service cloud.firestore {
     }
     match /publicBookings/{id} {
       allow read: if true;
-      allow create: if approved() && validEventDetails(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
+      allow create: if approved() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
         mayCreate(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         publicMatches(id, getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow update: if approved() && validEventDetails(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
+      allow update: if approved() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         // Publication is required atomically. Check the teacher queue here to
         // leave room for private student validation on the reservation write.
         teacherEditRecorded(id,get(/databases/$(database)/documents/reservations/$(id)).data,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&

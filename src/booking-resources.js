@@ -1,15 +1,17 @@
-export const EVENT_TYPES = ['Zëvendësim i mësimit', 'Konferencë', 'Panel', 'Mbrojtje publike','Mbledhje','Tryezë','Diskutim','Punëtori','Ligjëratë e ftuar','Ceremoni','Kolokium','Ekspozitë'];
+import {examDayKeys} from '../public-schedule/exams.js';
+export const EVENT_TYPES = ['Zëvendësim i mësimit', 'Provim', 'Konferencë', 'Panel', 'Mbrojtje publike','Mbledhje','Tryezë','Diskutim','Punëtori','Ligjëratë e ftuar','Ceremoni','Kolokium','Ekspozitë'];
 export function resourceIds(booking) {
   return [...(booking.groupIds || []), ...(booking.teacherIds || []), ...(booking.roomId ? [booking.roomId] : [])];
 }
 export function slotKeys(booking) {
-  return resourceIds(booking).flatMap(id => booking.periodIds.map(period => `${id}__${period}`));
+  return [...resourceIds(booking).flatMap(id => booking.periodIds.map(period => `${id}__${period}`)),...examDayKeys(booking)];
 }
 export function conflictMessage(booking, locks, busyKeys, releasedKeys = []) {
   const released = new Set(releasedKeys);
   const busy = new Set(busyKeys.filter(key=>!released.has(key)));
   const overlaps = ids => ids.some(id => booking.periodIds.some(p => locks[`${id}__${p}`] || busy.has(`${id}__${p}`)));
   const messages = [];
+  if(examDayKeys(booking).some(key=>locks[key]||busy.has(key)))messages.push('Ky grup ka tashmë një provim në këtë datë. Zgjidhni një ditë tjetër.');
   if (overlaps(booking.groupIds || [])) messages.push('Grupi i studentëve nuk është i lirë në intervalin e përzgjedhur.');
   if (overlaps(booking.roomId ? [booking.roomId] : [])) messages.push('Salla nuk është e lirë në intervalin e përzgjedhur.');
   if (overlaps(booking.teacherIds || [])) messages.push('Mësimdhënësi nuk është i lirë në intervalin e përzgjedhur.');

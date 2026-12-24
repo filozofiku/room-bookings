@@ -1,5 +1,6 @@
 import {resourceIds, restrictedMakeupRoom} from './booking-resources.js';
 import {MAX_PERIODS} from './booking-ui.js';
+import {examDayKeys} from '../public-schedule/exams.js';
 
 // The advisory check uses the same locks and released-class keys as saving.
 // Only the reservation being edited is excluded, and only on its original date.
@@ -15,7 +16,8 @@ export function availabilityModel({date, day, locks = {}, busyKeys = [], editing
 export function bookingConflicts(booking, model) {
   return resourceIds(booking).flatMap(resourceId => {
     const periodIds = booking.periodIds.filter(id => model.busy.has(`${resourceId}__${id}`));
-    return periodIds.length ? [{resourceId, periodIds}] : [];
+    const daily=examDayKeys(booking).includes(`${resourceId}__exam_day`)&&model.busy.has(`${resourceId}__exam_day`);
+    return periodIds.length||daily ? [{resourceId, periodIds, ...(daily?{daily:true}:{})}] : [];
   });
 }
 

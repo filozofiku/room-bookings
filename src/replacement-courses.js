@@ -1,6 +1,6 @@
 // Courses come from the imported timetable, never from user-entered titles.
 export const isReplacement = type => type === 'Zëvendësim i mësimit';
-export const requiresPrivateVisibility = type => isReplacement(type) || type === 'Kolokium';
+export const requiresPrivateVisibility = type => isReplacement(type) || type === 'Kolokium' || type === 'Provim';
 
 export function timetableCourses(roomDays, catalog) {
   const courses = new Map();
