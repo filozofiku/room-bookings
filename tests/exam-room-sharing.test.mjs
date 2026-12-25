@@ -32,3 +32,8 @@ test('timetable reconciliation preserves shared exam occupancy and rejects forei
  const result=reconcileReservations(rows,calendar,weekly,existing);assert.equal(Object.keys(result.days.get(exam.date).examRooms[examSessionKey(exam)].bookings).length,2);
  assert.throws(()=>reconcileReservations([rows[0],{id:'foreign',data:{...second,ownerUid:'b'}}],calendar,weekly,existing),/Reservations overlap/);
 });
+test('valid claim and index ordering does not prevent cancellation or alter another session',()=>{
+ const other={...exam,ownerUid:'b',teacherIds:['t2'],groupIds:['eg_02'],periodIds:['p3','p4']};let day=changeOccupancy(changeOccupancy(sharedDay(),'one',null,exam),'other',null,other);
+ const own=examSessionKey(exam),foreign=examSessionKey(other);day.examRooms[own].bookings.one=day.examRooms[own].bookings.one.split('|').reverse().join('|');day.examBusy[foreign]=day.examBusy[foreign].split('|').reverse().join('|');const preserved=day.examBusy[foreign];
+ day=changeOccupancy(day,'one',exam,null);assert.equal(day.examBusy[foreign],preserved);assert.equal(day.examRooms[own],undefined);
+});

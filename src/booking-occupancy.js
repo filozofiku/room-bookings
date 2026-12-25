@@ -40,7 +40,7 @@ export function changeOccupancy(day={},id,before,after){
  let result={...day,bookings:{...day.bookings}};
  if(before){
   if(exclusiveKeys(before,day).some(key=>result.bookings[key]!==id))throw Error('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');
-  if(sharedExam(before,day)&&day.examRooms?.[examSessionKey(before)]?.bookings?.[id]!==sharedKeys(before,day).join('|'))throw Error('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');
+  if(sharedExam(before,day)){const claim=day.examRooms?.[examSessionKey(before)]?.bookings?.[id];if(typeof claim!=='string'||claim.split('|').sort().join('|')!==sharedKeys(before,day).join('|'))throw Error('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');}
   result=omitOccupancy(result,id);
  }
  if(after){
