@@ -13,11 +13,12 @@ const {updateReservation}=await import(root+'/src/update-reservation.js');
 const {notifyTeachers}=await import(root+'/src/teacher-notifications.js');
 const {recordActivity}=await import(root+'/src/activity-events.js');
 const {BookingError}=await import(root+'/src/booking-ui.js');
+const {changeOccupancy}=await import(root+'/src/booking-occupancy.js');
 const {slotKeys}=await import(root+'/src/booking-resources.js');
 const {deliverCancellation}=await import(root+'/mailer/cancellation-email.js');
 const main=readFileSync(root+'/src/main.js','utf8');
 const cancelSource=main.slice(main.indexOf('async function cancelReservation('),main.indexOf('function openLinkedSection(',main.indexOf('async function cancelReservation(')));
-const deps=['doc','runTransaction','db','BookingError','bt','slotKeys','currentUser','canCancelAll','serverTimestamp','notifyTeachers','recordActivity'];
+const deps=['doc','runTransaction','db','BookingError','bt','slotKeys','currentUser','canCancelAll','serverTimestamp','notifyTeachers','recordActivity','changeOccupancy'];
 const makeCancel=new Function(...deps,cancelSource+'; return cancelReservation;');
 const date='2026-12-07',timestamp=ms=>({toMillis:()=>ms}),actor={uid:'actor',displayName:'Teacher A',email:'a@uni-pr.edu'};
 function fixture({teachers=['ta'],elevated=false,owner='actor'}={}){
@@ -69,7 +70,7 @@ for(const s of cases)await test(s.name,async()=>{
  const f=fixture(s.options);
  if(s.action==='create')notifyTeachers({set:(ref,value)=>f.store.set(ref.path,value)},f.db,'event',f.booking,actor.uid,'created');
  if(s.action==='edit')await updateReservation(f.db,'event',0,{...f.booking,title:'Updated title'},actor);
- if(s.action==='cancel')await makeCancel(firestore.doc,firestore.runTransaction,f.db,BookingError,t=>t,slotKeys,actor,!!s.options.elevated,firestore.serverTimestamp,notifyTeachers,recordActivity)('event','Audit cancellation');
+ if(s.action==='cancel')await makeCancel(firestore.doc,firestore.runTransaction,f.db,BookingError,t=>t,slotKeys,actor,!!s.options.elevated,firestore.serverTimestamp,notifyTeachers,recordActivity,changeOccupancy)('event','Audit cancellation');
  if(s.action==='class'){f.store.set('calendarDays/'+date,{weekday:'1',fetActive:true,bookingAllowed:true});f.store.set('eventDays/'+date,{bookings:{}});await setClassCancelled(f.db,'class-1',date,true,actor,'Audit cancellation');}
  const observed=await deliver(f);assert.deepEqual(observed.recipients,s.expected);
 });

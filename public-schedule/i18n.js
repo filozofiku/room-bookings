@@ -22,6 +22,7 @@ export const EN={
 "Orari i provimeve nuk u ngarkua. Provoni përsëri.":"The exam schedule could not load. Please try again.",
 "Duke ngarkuar provimet…":"Loading exams…",
 "{count} provime":"{count} exams",
+"{count} provim":"{count} exam",
 "Nuk ka provime që përputhen me përzgjedhjen.":"No exams match your selection.",
 "Rifreskoni provimet":"Refresh exams",
 

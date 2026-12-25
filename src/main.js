@@ -1,3 +1,4 @@
+import {changeOccupancy,occupancyConflict} from './booking-occupancy.js';
 import {EXAM_SESSION,EXAM_GROUPS,isExam,examDate,examError,modeLabel} from '../public-schedule/exams.js';
 import {bt,getLanguage,locale,initLanguage,displayRoom,displayGroup} from './booking-i18n.js';
 const requestedSection=new URLSearchParams(location.search).get('section');
@@ -192,7 +193,7 @@ function fillOptions(element, values, getValue, getLabel) {
 }
 function selectedBooking() {
   return {date:$('date').value, roomId:$('room').value, periodIds:selectedPeriodIds(),
-    eventType:$('event-type').value,
+    eventType:$('event-type').value,mode:$('mode').value,ownerUid:editing?.data.ownerUid||currentUser?.uid,
     groupIds:[...$('groups').querySelectorAll('input:checked')].map(input=>input.value),
     teacherIds:[...$('teachers').querySelectorAll('input:checked')].map(input=>input.value)};
 }
@@ -223,7 +224,7 @@ function renderAvailability() {
     status.className='error';status.textContent=bt('Rezervimet janë të mbyllura për këtë datë.');return;
   }
   let booking;try{booking=selectedBooking();}catch(e){status.className='error';status.textContent=errText(e);return;}
-  const model=availabilityModel({...state,editing,moving:movingClass});
+  const model=availabilityModel({...state,editing,moving:movingClass,booking:selectedBooking()});
   const conflicts=bookingConflicts(booking,model);
   const blocked=restrictedMakeupRoom(booking,canCancelAll);
   status.textContent=bt(blocked?MAKEUP_ROOM_NOTICE:conflicts.length?'Ka përplasje në intervalin e zgjedhur.':'Burimet e zgjedhura janë të lira sipas kontrollit të fundit.');
@@ -275,9 +276,9 @@ function renderRoomSlots() {
   $('slots').replaceChildren();
   if(!state||state.date!==$('date').value||state.status!=='ready')return;
   if(!roomId){$('slots').textContent=bt('Pa sallë të përzgjedhur.');return;}
-  const model=availabilityModel({...state,editing,moving:movingClass});
+  const model=availabilityModel({...state,editing,moving:movingClass,booking:selectedBooking()});
   occupied=new Map(periods.map(p=>[p.id,!state.day.bookingAllowed?'closed':model.busy.has(`${roomId}__${p.id}`)?
-    (state.locks[`${roomId}__${p.id}`]&&!(editing?.data.date===state.date&&state.locks[`${roomId}__${p.id}`]===editing.id)?'booking':'fet'):null]));
+    ((state.locks[`${roomId}__${p.id}`]||state.occupancy?.examBusy&&Object.values(state.occupancy.examBusy).some(keys=>keys.split('|').includes(`${roomId}__${p.id}`)))&&!(editing?.data.date===state.date&&state.locks[`${roomId}__${p.id}`]===editing.id)?'booking':'fet'):null]));
   for(const p of periods){
     const item=document.createElement('div');item.className='slot';
     const time=document.createElement('time');time.textContent=p.label;
@@ -307,7 +308,7 @@ async function readAvailability({force=false}={}) {
       if($('booking-message').textContent===bt(availabilityErrorMessage))$('booking-message').textContent='';
       availabilityErrorMessage='';
     }
-    availabilityState={date,day,locks:booked.data()?.bookings||{},busyKeys:weekly?.data()?.busyKeys||[],status:'ready',checkedAt:Date.now()};
+    availabilityState={date,day,occupancy:booked.data()||{},locks:booked.data()?.bookings||{},busyKeys:weekly?.data()?.busyKeys||[],status:'ready',checkedAt:Date.now()};
     renderAvailability();renderRoomSlots();return availabilityState;
   }catch(error){
     if(generation!==availabilityGeneration||user!==currentUser?.uid)return null;
@@ -955,7 +956,7 @@ async function createReservation(event) {
     const checked=await readAvailability({force:true});
     if(!checked||data.date!==$('date').value)throw new BookingError('Përzgjedhja ndryshoi. Kontrolloni të dhënat dhe provoni përsëri.');
     if(!checked.day.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
-    const model=availabilityModel({...checked,editing:edit,moving:movingClass});
+    const model=availabilityModel({...checked,editing:edit,moving:movingClass,booking:{...data,ownerUid:edit?.data.ownerUid||ownerUid}});
     const advisoryConflict=conflictMessage(data,Object.fromEntries([...model.busy].map(key=>[key,'busy'])),[]);
     if(advisoryConflict)throw new BookingError(advisoryConflict);
     if(!await confirmReservation({...data,studentEmails}))return;
@@ -979,9 +980,8 @@ async function createReservation(event) {
       const day = daySnap.data();
       const weeklyRef = doc(db,'weeklyResources',String(day.weekday));
       const occupancy = await tx.get(occupancyRef);
-      const locks = occupancy.exists() ? {...occupancy.data().bookings} : {};
       const weeklySnap = day.fetActive ? await tx.get(weeklyRef) : null;
-      const conflict = conflictMessage(data, locks, weeklySnap?.exists() ? weeklySnap.data().busyKeys : [],day.releasedKeys||[]);
+      const conflict = occupancyConflict({...data,ownerUid},occupancy.data()||{},weeklySnap?.exists()?weeklySnap.data().busyKeys:[],day.releasedKeys||[]);
       if (conflict) throw new BookingError(conflict);
       const booking={...data,ownerUid,createdAt:serverTimestamp()};
       tx.set(reservationRef, booking);
@@ -990,9 +990,7 @@ async function createReservation(event) {
       const {studentEmails:privateEmails,ownerUid:privateOwner,...publicData}=booking;
       tx.set(publicRef, publicData);
       if(studentEmails.length)tx.set(doc(db,'studentNotifications',reservationRef.id),{booking,recipients:studentEmails,kind:'students',status:'pending',createdAt:serverTimestamp()});
-      const keys = slotKeys(data);
-      for (const key of keys) locks[key] = reservationRef.id;
-      if (keys.length) tx.set(occupancyRef, {bookings:locks, changedReservationId:reservationRef.id});
+      if(slotKeys(data).length)tx.set(occupancyRef,changeOccupancy(occupancy.data()||{},reservationRef.id,null,booking));
     });
     clearFormDraft();$('copy-notice').hidden=true;
     $('student-emails').value = '';
@@ -1030,10 +1028,7 @@ async function cancelReservation(id, reason = '') {
     if (otherOwner && (!reason.trim() || reason.length > 2000)) throw new BookingError(bt('Shkruani arsyen e anulimit (deri në 2000 karaktere).'));
     const occupancyRef = doc(db,'eventDays',booking.date);
     const occupancy = await tx.get(occupancyRef);
-    const locks = occupancy.exists() ? {...occupancy.data().bookings} : {};
-    if (slotKeys(booking).some(p => locks[p] !== id)) throw new BookingError(bt('Të dhënat e rezervimit nuk përputhen. Kontaktoni administratorin.'));
-    slotKeys(booking).forEach(p => delete locks[p]);
-    if (slotKeys(booking).length) tx.set(occupancyRef, {bookings:locks, changedReservationId:id});
+    if(slotKeys(booking).length)tx.set(occupancyRef,changeOccupancy(occupancy.data()||{},id,booking,null));
     if (otherOwner) tx.set(doc(db,'cancellationNotifications',id), {booking,reason:reason.trim(),cancelledBy:currentUser.uid,cancellerName:currentUser.displayName||'Mësimdhënës',createdAt:serverTimestamp(),status:'pending'});
     notifyTeachers(tx,db,id,booking,currentUser.uid,'cancelled',reason.trim(),currentUser.displayName);
     const recipients=booking.studentEmails??students.data()?.recipients??[];

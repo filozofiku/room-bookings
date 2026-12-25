@@ -31,7 +31,7 @@ function prepare(snapshots) {
     }
     calendar.set(date,{...day,cancelledClasses,releasedKeys:[...new Set(Object.keys(cancelledClasses).flatMap(id=>parsed.regularClasses.get(id).keys))].sort()});
   }
-  const result=reconcileReservations(data.reservations,calendar,parsed.weekly);
+  const result=reconcileReservations(data.reservations,calendar,parsed.weekly,map(data.eventDays));
   const writes=[];
   const set=(path,value)=>writes.push({path,data:value});
   function compare(collection,desired,remove=false) {
@@ -55,7 +55,7 @@ function prepare(snapshots) {
   const existingRooms=map(data.rooms);
   compare('rooms',new Map(Object.entries(parsed.catalog.rooms).map(([id,name])=>[id,{...existingRooms.get(id),name}])));
   const oldDays=map(data.eventDays);
-  for (const {id} of data.eventDays) if (!result.days.has(id)) result.days.set(id,{...oldDays.get(id),bookings:{}});
+  for (const {id} of data.eventDays) if (!result.days.has(id)) result.days.set(id,{...oldDays.get(id),bookings:{},...(oldDays.get(id).examRoomStorage?{examRooms:{},examBusy:{}}:{})});
   for (const [date,day] of result.days) {
     day.changedReservationId=result.updates.filter(u=>u.after.date===date).at(-1)?.id || oldDays.get(date)?.changedReservationId || day.changedReservationId;
   }

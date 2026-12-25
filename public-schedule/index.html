@@ -321,14 +321,14 @@
   </section>
   <section id="examPanel" class="card" hidden aria-labelledby="examHeading">
     <div class="exam-heading"><h2 id="examHeading">Afati Janar 2027</h2><a data-exam-book class="tool-btn">Rezervoni një provim</a></div>
-    <p>15 janar – 15 shkurt 2027. Vetëm provimet e konfirmuara.</p>
-    <p>Çdo grup studentësh mund të ketë vetëm një provim në ditë.</p>
+    <p class="exam-description">15 janar – 15 shkurt 2027. Vetëm provimet e konfirmuara.</p>
+    <p class="exam-note">Çdo grup studentësh mund të ketë vetëm një provim në ditë.</p>
     <div class="exam-filters">
       <div><label for="examSearch">Kërkoni provimin</label><input id="examSearch" type="search" data-exam-search autocomplete="off"></div>
       <div><label for="examGroup">Grupi i studentëve</label><select id="examGroup" data-exam-group><option value="">Të gjitha grupet</option></select></div>
       <div><label for="examMode">Mënyra e zhvillimit</label><select id="examMode" data-exam-mode><option value="">Të gjitha mënyrat</option><option value="physical">Fizikisht</option><option value="online">Online</option><option value="submission">Dorëzim i detyrës</option></select></div>
     </div>
-    <p data-exam-status role="status" aria-live="polite"></p><button type="button" class="tool-btn" data-exam-retry>Rifreskoni provimet</button>
+    <div class="exam-toolbar"><p data-exam-status role="status" aria-live="polite"></p><button type="button" class="tool-btn" data-exam-retry>Rifreskoni provimet</button></div>
     <div data-exam-results></div>
   </section>
   <div class="footnote">Të dhënat bazohen në oraret e zyrtare të publikuara. Për ndryshimet zyrtare, kontakto administratën e fakultetit.</div>

@@ -1,5 +1,6 @@
+import {changeOccupancy,exclusiveKeys,occupancyConflict} from './booking-occupancy.js';
 import {doc,runTransaction,serverTimestamp} from 'firebase/firestore';
-import {slotKeys,conflictMessage,needsReapproval} from './booking-resources.js';
+import {slotKeys,needsReapproval} from './booking-resources.js';
 import {BookingError} from './booking-ui.js';
 import {parseStudentEmails} from './student-emails.js';
 import {recordActivity} from './activity-events.js';
@@ -29,12 +30,11 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   const weekly=day.fetActive?await tx.get(doc(db,'weeklyResources',String(day.weekday))):null;
   const oldRef=doc(db,'eventDays',before.date),newRef=doc(db,'eventDays',data.date);
   const oldSnap=await tx.get(oldRef),newSnap=before.date===data.date?oldSnap:await tx.get(newRef);
-  const oldLocks={...(oldSnap.data()?.bookings||{})};
-  const oldKeys=slotKeys(before);
-  if(oldKeys.some(key=>oldLocks[key]!==id))throw new BookingError('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');
-  oldKeys.forEach(key=>delete oldLocks[key]);
-  const newLocks=before.date===data.date?oldLocks:{...(newSnap.data()?.bookings||{})};
-  const conflict=conflictMessage(data,newLocks,weekly?.data()?.busyKeys||[],day.releasedKeys||[]);
+  const oldState=oldSnap.data()||{},newState=newSnap.data()||{};
+  const oldKeys=exclusiveKeys(before,oldState);
+  const released=changeOccupancy(oldState,id,before,null);
+  const destination=before.date===data.date?released:newState;
+  const conflict=occupancyConflict({...data,ownerUid:before.ownerUid},destination,weekly?.data()?.busyKeys||[],day.releasedKeys||[]);
   if(conflict)throw new BookingError(conflict);
   const booking={...data,...(before.classMove?{classMove:before.classMove}:{}),studentEmails:recipients,ownerUid:before.ownerUid,creatorName:before.creatorName,createdAt:before.createdAt,revision:expectedRevision+1,updatedAt:serverTimestamp()};
   const {ownerUid,studentEmails,...published}=booking;
@@ -42,9 +42,10 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
   notifyTeacherModification(tx,db,id,before,booking,user);
   recordActivity(tx,db,'edited',id,booking,user,{before});
-  const newKeys=slotKeys(booking);newKeys.forEach(key=>newLocks[key]=id);
-  if(before.date!==data.date && oldKeys.length)tx.set(oldRef,{bookings:oldLocks,changedReservationId:id});
-  if(newKeys.length || (before.date===data.date && oldKeys.length))tx.set(newRef,{bookings:newLocks,changedReservationId:id});
+  const sameSlots=before.date===booking.date&&before.roomId===booking.roomId&&JSON.stringify(before.periodIds)===JSON.stringify(booking.periodIds)&&JSON.stringify([...(before.groupIds||[])].sort())===JSON.stringify([...(booking.groupIds||[])].sort())&&JSON.stringify([...(before.teacherIds||[])].sort())===JSON.stringify([...(booking.teacherIds||[])].sort())&&(before.eventType==='Provim')===(booking.eventType==='Provim');
+  const newKeys=slotKeys(booking);
+  if(!sameSlots&&before.date!==data.date&&slotKeys(before).length)tx.set(oldRef,released);
+  if(!sameSlots&&(newKeys.length||(before.date===data.date&&slotKeys(before).length)))tx.set(newRef,changeOccupancy(destination,id,null,booking));
   tx.set(doc(db,'modificationNotifications',`${id}__${booking.revision}`),{
    reservationId:id,before,booking,previousKeys:oldKeys,modifiedBy:user.uid,modifierName:user.displayName||'Mësimdhënës',createdAt:serverTimestamp(),status:before.ownerUid===user.uid?'recorded':'pending'
   });

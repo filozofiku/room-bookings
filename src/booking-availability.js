@@ -1,22 +1,27 @@
+import {occupancyLocks,omitOccupancy} from './booking-occupancy.js';
 import {resourceIds, restrictedMakeupRoom} from './booking-resources.js';
 import {MAX_PERIODS} from './booking-ui.js';
 import {examDayKeys} from '../public-schedule/exams.js';
 
 // The advisory check uses the same locks and released-class keys as saving.
 // Only the reservation being edited is excluded, and only on its original date.
-export function availabilityModel({date, day, locks = {}, busyKeys = [], editing, moving}) {
+export function availabilityModel({date, day, locks = {}, busyKeys = [], editing, moving, occupancy, booking}) {
   const released = new Set([...(day?.releasedKeys||[]),...(moving&&moving.originalDate===date?moving.lesson.keys:[])]);
   const busy = new Set(day?.fetActive ? busyKeys.filter(key => !released.has(key)) : []);
   for (const [key, owner] of Object.entries(locks)) {
     if (!editing || editing.data.date !== date || owner !== editing.id) busy.add(key);
   }
-  return {day, busy};
+  const current=editing?.data.date===date?omitOccupancy(occupancy||{bookings:locks},editing.id):occupancy;
+  const exclusiveBusy=new Set(busy);
+  for(const key of Object.keys(occupancyLocks({...current,bookings:{}},booking)))busy.add(key);
+  return {day,busy,exclusiveBusy,occupancy:current};
 }
 
 export function bookingConflicts(booking, model) {
+  const busy=new Set([...model.exclusiveBusy||model.busy,...Object.keys(occupancyLocks({...model.occupancy,bookings:{}},booking))]);
   return resourceIds(booking).flatMap(resourceId => {
-    const periodIds = booking.periodIds.filter(id => model.busy.has(`${resourceId}__${id}`));
-    const daily=examDayKeys(booking).includes(`${resourceId}__exam_day`)&&model.busy.has(`${resourceId}__exam_day`);
+    const periodIds = booking.periodIds.filter(id => busy.has(`${resourceId}__${id}`));
+    const daily=examDayKeys(booking).includes(`${resourceId}__exam_day`)&&busy.has(`${resourceId}__exam_day`);
     return periodIds.length||daily ? [{resourceId, periodIds, ...(daily?{daily:true}:{})}] : [];
   });
 }

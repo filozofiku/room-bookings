@@ -65,7 +65,11 @@ try{
  assert.equal(await student.locator('#schedulesPanel').isVisible(),false);assert.equal(await student.locator('[data-portal-page=exams]').getAttribute('aria-current'),'page');
  await student.selectOption('#examGroup','eg_27');assert.equal(await student.locator('.exam-card').count(),0);
  await student.selectOption('#examGroup','eg_26');await student.selectOption('#languagePicker','en');assert.match(await student.locator('.exam-card').textContent(),/Assignment submission/);
+ const desktopSpacing=await student.evaluate(()=>{const panel=document.getElementById('examPanel').getBoundingClientRect(),filters=document.querySelector('.exam-filters').getBoundingClientRect(),card=document.querySelector('.exam-card').getBoundingClientRect();return {filterInset:filters.left-panel.left,cardInset:card.left-panel.left,rightInset:panel.right-card.right};});
+ assert(desktopSpacing.filterInset>=20&&desktopSpacing.cardInset>=20&&desktopSpacing.rightInset>=20,'exam content is inset from the white container');
+ await student.screenshot({path:'/tmp/fet-exams-redesign-desktop.png',fullPage:true});
  await student.setViewportSize({width:390,height:844});assert.equal(await student.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await student.screenshot({path:'/tmp/fet-exams-redesign-mobile.png',fullPage:true});
  await student.click('#navSchedules');assert.equal(await student.evaluate(()=>window.examStopped),true);assert.equal(await student.locator('#examPanel').isVisible(),false);
  assert.deepEqual(errors,[]);console.log('Exam booking, daily conflicts, exam tab, filters, English and mobile checks passed.');
 }finally{await browser.close();}

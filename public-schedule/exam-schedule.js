@@ -14,11 +14,11 @@ export function createExamSchedule({root,t,language,config,connect=connectExamSc
     results.replaceChildren();feedback.className=status==='error'?'error':'hint';
     if(status!=='ready'){feedback.textContent=t(status==='error'?'Orari i provimeve nuk u ngarkua. Provoni përsëri.':'Duke ngarkuar provimet…');return;}
     const filtered=examRows(rows,{group:group.value,mode:mode.value,search:search.value});
-    feedback.textContent=t('{count} provime',{count:filtered.length});
+    feedback.textContent=t(filtered.length===1?'{count} provim':'{count} provime',{count:filtered.length});
     if(!filtered.length){results.append(node('p',t('Nuk ka provime që përputhen me përzgjedhjen.')));return;}
     let date='',list;
     for(const exam of filtered){
-      if(exam.date!==date){date=exam.date;const section=node('section','');section.append(node('h3',formatDate(date,language())));list=node('div','');list.className='exam-day';section.append(list);results.append(section);}
+      if(exam.date!==date){date=exam.date;const section=node('section','');section.className='exam-date-section';section.append(node('h3',formatDate(date,language())));list=node('div','');list.className='exam-day';section.append(list);results.append(section);}
       const card=node('article','');card.className='exam-card';
       card.append(node('p',exam.slots[0].start+'–'+exam.slots.at(-1).end),node('h4',bookingText(exam,language()).title));
       const details=node('dl','');

@@ -1,3 +1,4 @@
+import {changeOccupancy,sharedDay,sharedStorage} from '../src/booking-occupancy.js';
 import {parse} from 'csv-parse/sync';
 import {DOMParser} from 'linkedom';
 import {resourceId} from './resource-schedule.mjs';
@@ -99,7 +100,7 @@ export function parseCsvResourceSchedule(csv, fet, periods, previousCatalog) {
   return {catalog,regularClasses,weekly:busy.map(keys=>({busyKeys:[...keys.keys()].sort()})),weeklyRooms,rows:rows.length,activities:activityIds.size};
 }
 
-export function reconcileReservations(reservations, calendar, weekly) {
+export function reconcileReservations(reservations, calendar, weekly, existingDays=new Map()) {
   const busy=weekly.map(d=>new Set(d.busyKeys)),updates=[],days=new Map();
   for (const {id,data:before} of reservations) {
     const date=calendar.get(before.date);
@@ -119,11 +120,9 @@ export function reconcileReservations(reservations, calendar, weekly) {
       revision:(before.revision||0)+1
     } : before;
     if (changed) updates.push({id,before,after,removed});
-    for (const key of slotKeys(after)) {
-      if (!days.has(after.date)) days.set(after.date,{bookings:{},changedReservationId:id});
-      const locks=days.get(after.date).bookings;
-      if (locks[key]) throw Error(`Reservations overlap: ${locks[key]}/${id}/${key}`);
-      locks[key]=id;
+    if(slotKeys(after).length){
+      const empty=sharedStorage(existingDays.get(after.date))?sharedDay():{bookings:{}};
+      try{days.set(after.date,changeOccupancy(days.get(after.date)||empty,id,null,after));}catch(error){throw Error(`Reservations overlap: ${id}: ${error.message}`);}
     }
   }
   return {updates,days};

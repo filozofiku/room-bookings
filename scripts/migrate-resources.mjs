@@ -1,3 +1,5 @@
+import {changeOccupancy,sharedDay,sharedStorage} from '../src/booking-occupancy.js';
+import {EXAM_GROUPS,isExam} from '../public-schedule/exams.js';
 // Dry run unless --apply. Keep booking paused until rules and both sites are deployed.
 import admin from 'firebase-admin';
 import {writeFileSync} from 'node:fs';
@@ -32,24 +34,20 @@ try {
     for (const reservation of reservations.docs) {
       const d = reservation.data();
       if (!ranges.includes(d.periodIds.join(','))) throw Error(`Invalid periods: ${reservation.id}`);
-      if ((d.roomId && !parsed.catalog.rooms[d.roomId]) || (d.groupIds||[]).some(id=>!parsed.catalog.groups[id]) || (d.teacherIds||[]).some(id=>!parsed.catalog.teachers[id])) throw Error(`Unknown resource: ${reservation.id}`);
+      if ((d.roomId && !parsed.catalog.rooms[d.roomId]) || (d.groupIds||[]).some(id=>!(isExam(d)?EXAM_GROUPS:parsed.catalog.groups)[id]) || (d.teacherIds||[]).some(id=>!parsed.catalog.teachers[id])) throw Error(`Unknown resource: ${reservation.id}`);
       const keys = slotKeys(d), date = dates.get(d.date);
       if (!date) throw Error(`Missing date: ${reservation.id}`);
       if (date.fetActive && keys.some(key=>parsed.weekly[Number(date.weekday)].busyKeys.includes(key))) throw Error(`FET conflict: ${reservation.id}`);
       if (!keys.length) continue;
-      const day = days.get(d.date) || {bookings:{},changedReservationId:reservation.id};
-      for (const key of keys) {
-        if (day.bookings[key]) throw Error(`Overlapping reservation: ${reservation.id}`);
-        day.bookings[key] = reservation.id;
-      }
-      days.set(d.date,day);
+      const original=oldDays.docs.find(day=>day.id===d.date)?.data();
+      days.set(d.date,changeOccupancy(days.get(d.date)||(sharedStorage(original)?sharedDay():{bookings:{}}),reservation.id,null,d));
     }
     console.log(JSON.stringify({apply,rooms:Object.keys(parsed.catalog.rooms).length,groups:Object.keys(parsed.catalog.groups).length,teachers:Object.keys(parsed.catalog.teachers).length,reservations:reservations.size,days:days.size,generatedAt:parsed.generatedAt}));
     if (apply) {
       const backup = `/tmp/fet-before-resources-${Date.now()}.json`;
       const rows = snap=>snap.docs.map(d=>({id:d.id,...d.data()}));
       writeFileSync(backup,JSON.stringify({control:current.data(),reservations:rows(reservations),eventDays:rows(oldDays),weeklyResources:rows(oldWeekly),catalog:oldCatalog.data()},null,2),{mode:0o600});
-      for (const old of oldDays.docs) if (!days.has(old.id)) days.set(old.id,{...old.data(),bookings:{}});
+      for (const old of oldDays.docs) if (!days.has(old.id)) days.set(old.id,{...old.data(),bookings:{},...(sharedStorage(old.data())?{examRooms:{},examBusy:{}}:{})});
       const writes = [...days].map(([id,data])=>[`eventDays/${id}`,data]);
       writes.push(['resourceCatalog/current',parsed.catalog],...parsed.weekly.map((d,i)=>[`weeklyResources/${i}`,d]));
       for (let i=0;i<writes.length;i+=200) {

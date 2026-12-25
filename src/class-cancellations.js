@@ -1,3 +1,4 @@
+import {occupancyLocks} from './booking-occupancy.js';
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {BookingError} from './booking-ui.js';
 import {recordRegularChange} from './schedule-change-events.js';
@@ -28,7 +29,7 @@ export async function setClassCancelled(db,classId,date,cancelled,user,reason=''
     const cancelledClasses={...day.cancelledClasses};
     if(Boolean(cancelledClasses[classId])===cancelled)return;
     if(!cancelled&&cancelledClasses[classId]?.moveReservationId&&(await tx.get(doc(db,'reservations',cancelledClasses[classId].moveReservationId))).exists())throw new BookingError('Anuloni fillimisht rezervimin zëvendësues për ta rikthyer mësimin origjinal.');
-    if(!cancelled && lesson.keys.some(key=>occupancy.data()?.bookings?.[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
+    if(!cancelled && lesson.keys.some(key=>occupancyLocks(occupancy.data()||{})[key]))throw new BookingError('Mësimi nuk mund të rikthehet: salla, grupi ose mësimdhënësi është rezervuar ndërkohë.');
     const released=new Set(day.releasedKeys||[]);
     const by=lesson.teacherIds.find(id=>teacherIds.includes(id))||lesson.teacherIds[0];
     const notifyOthers=elevated||lesson.teacherIds.some(id=>!teacherIds.includes(id));

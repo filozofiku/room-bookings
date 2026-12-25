@@ -81,3 +81,49 @@ the rule suite uses the local Firestore emulator on port 8080.
 Final validation passed: production build, 37 unit test files, 21 emulator
 security checks, the exam browser suite, and the existing booking browser
 regression suite.
+
+## Shared rooms for one user's exams
+
+Physical exams created by the **same booking owner** may overlap in the **same
+room** for different student cohorts. The room and selected teachers are held by
+all of that owner's overlapping exam records. Different owners cannot overlap in
+that room; non-overlapping exams by different owners remain allowed. A teacher
+cannot be assigned simultaneously to different rooms. Online exams, submissions,
+regular activities, and the one-exam-per-cohort-per-day rule retain their conflict
+checks. Approval uses the original request owner's identity, including when an
+administrator approves or edits another person's exam.
+
+Exam `eventDays` use `examRoomStorage: 'sessions-v1'`. `bookings` retains exclusive
+student-group period locks and daily cohort locks. `examRooms` holds separate
+claims grouped by room and booking owner; `examBusy` is the distinct union of
+room/teacher periods for each group of claims. All fields change in the same
+transaction as the booking, publication, notifications and schedule revision.
+Removing or moving one exam releases only its own claim and preserves every
+remaining claim. Metadata-only edits do not rewrite occupancy.
+
+Security rules validate exact claim keys and indexes, preserve other claims, and
+reject owner forgery, index tampering, removal of another reservation's locks,
+and downgrades to the old day format. Date-document writes require a companion
+reservation creation, revision increment, or deletion; that required reservation
+write enforces staff authorization. Large exams use exact key-count and pattern
+checks to stay within Firestore's expression budget. Existing day formats remain
+supported outside the migration.
+
+After deploying the tested rules and both clients, run the preview and then the
+atomic upgrade:
+
+```sh
+node scripts/configure-exam-room-sharing.mjs
+node scripts/configure-exam-room-sharing.mjs --apply
+```
+
+The upgrade is limited to the 32 exam dates. It verifies occupancy against the
+confirmed reservations before writing, saves a private backup in `/tmp`, and
+advances the public schedule revision. It does not change exam records or pause
+booking. Re-running it is safe. Already-open older booking pages should reload
+following the upgrade. Timetable import and resource-migration tools preserve
+the new format.
+
+The exam tab now has responsive inner padding, a grouped filter area, a compact
+refresh toolbar, and consistent card spacing. Desktop and mobile browser checks
+assert that controls and cards remain inset from the white container.

@@ -1,6 +1,7 @@
+import {changeOccupancy,occupancyConflict} from './booking-occupancy.js';
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {BookingError} from './booking-ui.js';
-import {conflictMessage,isSpecialRoom,restrictedMakeupRoom,scheduleChanged,slotKeys} from './booking-resources.js';
+import {isSpecialRoom,restrictedMakeupRoom,scheduleChanged,slotKeys} from './booking-resources.js';
 import {recordActivity} from './activity-events.js';
 export function classMoveOriginal(lesson,date){return {title:lesson.publicInfo.subject,date,roomId:lesson.roomId,roomName:lesson.publicInfo.room||'',periodIds:lesson.periodIds,teacherIds:lesson.teacherIds,groupIds:lesson.groupIds};}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -24,8 +25,8 @@ export async function prepareClassMove(tx,db,booking,user){
  if(restrictedMakeupRoom(booking,profile.canCancelAll))throw new BookingError('Në sallat 102 dhe 127 nuk mund të rezervoni “Zëvendësim i mësimit”. Për aktivitetet e tjera mund të dërgoni kërkesë për miratim.');
  const weekly=target.fetActive?(await tx.get(doc(db,'weeklyResources',String(target.weekday)))).data():null;
  const released=[...(target.releasedKeys||[]),...(booking.date===move.originalDate?lesson.keys:[])];
- const conflict=conflictMessage(booking,occupied.data()?.bookings||{},weekly?.busyKeys||[],released);if(conflict)throw new BookingError(conflict);
- return {profile,lesson,source,originalRef,locks:{...(occupied.data()?.bookings||{})},requiresApproval:profile.requiresApproval===true||!profile.canCancelAll&&(isSpecialRoom(lesson.roomId)||isSpecialRoom(booking.roomId))};
+ const conflict=occupancyConflict(booking,occupied.data()||{},weekly?.busyKeys||[],released);if(conflict)throw new BookingError(conflict);
+ return {profile,lesson,source,originalRef,occupancy:occupied.data()||{},locks:{...(occupied.data()?.bookings||{})},requiresApproval:profile.requiresApproval===true||!profile.canCancelAll&&(isSpecialRoom(lesson.roomId)||isSpecialRoom(booking.roomId))};
 }
 export function commitClassMove(tx,db,id,booking,user,state){
  const {lesson,source,originalRef,profile}=state,move=booking.classMove;
@@ -46,8 +47,7 @@ export async function submitClassMove(db,data,user){
   }else{
    tx.set(ref,booking);const {ownerUid,studentEmails,...published}=booking;tx.set(doc(db,'publicBookings',ref.id),published);
    commitClassMove(tx,db,ref.id,booking,user,state);
-   for(const key of slotKeys(booking))state.locks[key]=ref.id;
-   tx.set(doc(db,'eventDays',booking.date),{bookings:state.locks,changedReservationId:ref.id});recordActivity(tx,db,'created',ref.id,booking,user,{method:'direct'});
+   tx.set(doc(db,'eventDays',booking.date),changeOccupancy(state.occupancy,ref.id,null,booking));recordActivity(tx,db,'created',ref.id,booking,user,{method:'direct'});
   }
   if(booking.studentEmails?.length)tx.set(doc(db,'studentNotifications',ref.id),{booking,recipients:booking.studentEmails,kind:'students',status:state.requiresApproval?'awaiting-approval':'pending',createdAt:serverTimestamp()});
   return {id:ref.id,requestOnly:state.requiresApproval};

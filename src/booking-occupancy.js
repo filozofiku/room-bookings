@@ -1,0 +1,56 @@
+import {slotKeys,conflictMessage} from './booking-resources.js';
+export const EXAM_ROOM_STORAGE='sessions-v1';
+export const examSessionKey=booking=>booking.roomId+'__'+booking.ownerUid;
+export const sharedDay=()=>({bookings:{},examRoomStorage:EXAM_ROOM_STORAGE,examRooms:{},examBusy:{}});
+export const sharedStorage=day=>day?.examRoomStorage===EXAM_ROOM_STORAGE;
+export const sharedExam=(booking,day)=>sharedStorage(day)&&booking?.eventType==='Provim'&&booking.mode==='physical'&&Boolean(booking.roomId);
+export function sharedKeys(booking,day){
+ return sharedExam(booking,day)?[booking.roomId,...booking.teacherIds||[]].flatMap(id=>booking.periodIds.map(p=>`${id}__${p}`)).sort():[];
+}
+export function exclusiveKeys(booking,day){
+ const shared=new Set(sharedKeys(booking,day));return slotKeys(booking).filter(key=>!shared.has(key));
+}
+const index=claims=>[...new Set(Object.values(claims).flatMap(value=>value.split('|')))].sort().join('|');
+export function omitOccupancy(day={},id){
+ const result={...day,bookings:Object.fromEntries(Object.entries(day.bookings||{}).filter(([,value])=>value!==id))};
+ if(sharedStorage(day)){
+  result.examRooms={};result.examBusy={};
+  for(const [room,session] of Object.entries(day.examRooms||{})){
+   if(!Object.hasOwn(session.bookings,id)){result.examRooms[room]=session;result.examBusy[room]=day.examBusy[room];continue;}
+   const bookings={...session.bookings};delete bookings[id];
+   if(Object.keys(bookings).length){result.examRooms[room]={...session,bookings};result.examBusy[room]=index(bookings);}
+  }
+ }
+ return result;
+}
+export function occupancyLocks(day={},booking){
+ const locks={...day.bookings};
+ for(const [room,keys] of Object.entries(day.examBusy||{})){
+  if(sharedExam(booking,day)&&booking.ownerUid&&day.examRooms?.[room]?.roomId===booking.roomId&&day.examRooms?.[room]?.ownerUid===booking.ownerUid)continue;
+  for(const key of keys.split('|'))if(key)locks[key]='shared-exam';
+ }
+ return locks;
+}
+export function occupancyConflict(booking,day,busyKeys=[],releasedKeys=[]){
+ return conflictMessage(booking,occupancyLocks(day,booking),busyKeys,releasedKeys);
+}
+// Every claim is stored on the shared date document. A transaction retry sees
+// other reservations, and releasing one claim cannot free the remaining claims.
+export function changeOccupancy(day={},id,before,after){
+ let result={...day,bookings:{...day.bookings}};
+ if(before){
+  if(exclusiveKeys(before,day).some(key=>result.bookings[key]!==id))throw Error('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');
+  if(sharedExam(before,day)&&day.examRooms?.[examSessionKey(before)]?.bookings?.[id]!==sharedKeys(before,day).join('|'))throw Error('Të dhënat e rezervimit nuk përputhen. Rifreskoni faqen.');
+  result=omitOccupancy(result,id);
+ }
+ if(after){
+  const conflict=occupancyConflict(after,result);if(conflict)throw Error(conflict);
+  for(const key of exclusiveKeys(after,result))result.bookings[key]=id;
+  if(sharedExam(after,result)){
+   const key=examSessionKey(after),bookings={...result.examRooms?.[key]?.bookings,[id]:sharedKeys(after,result).join('|')};
+   result.examRooms={...result.examRooms,[key]:{ownerUid:after.ownerUid,roomId:after.roomId,bookings}};
+   result.examBusy={...result.examBusy,[key]:index(bookings)};
+  }
+ }
+ return {...result,changedReservationId:id};
+}

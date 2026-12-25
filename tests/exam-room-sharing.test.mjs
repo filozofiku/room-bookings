@@ -1,0 +1,34 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {changeOccupancy,sharedDay,occupancyConflict,examSessionKey} from '../src/booking-occupancy.js';
+import {availabilityModel,bookingConflicts} from '../src/booking-availability.js';
+const exam={date:'2027-01-15',ownerUid:'a',roomId:'r1',teacherIds:['t1'],groupIds:['eg_01'],periodIds:['p1','p2'],eventType:'Provim',mode:'physical'};
+test('shared physical exams require the same owner and room, and still protect daily groups',()=>{
+ const one=changeOccupancy(sharedDay(),'one',null,exam),two={...exam,groupIds:['eg_02'],periodIds:['p2','p3']};
+ assert.equal(occupancyConflict(two,one),'');assert.match(occupancyConflict({...two,ownerUid:'b'},one),/Salla/);
+ assert.match(occupancyConflict({...two,roomId:'r2'},one),/Mësimdhënësi/);
+ assert.match(occupancyConflict({...two,groupIds:['eg_01'],periodIds:['p4']},one),/tashmë një provim/);
+ const state=changeOccupancy(one,'two',null,two);assert.equal(Object.keys(state.examRooms[examSessionKey(exam)].bookings).length,2);
+ const model=availabilityModel({date:exam.date,day:{bookingAllowed:true,fetActive:false},locks:one.bookings,occupancy:one,booking:two});
+ assert.deepEqual(bookingConflicts(two,model),[]);assert.equal(bookingConflicts({...two,ownerUid:'b'},model).length,2);
+});
+test('cancellation and edits retain every remaining shared room and teacher period',()=>{
+ const second={...exam,groupIds:['eg_02'],periodIds:['p2','p3']};let day=changeOccupancy(changeOccupancy(sharedDay(),'one',null,exam),'two',null,second);
+ day=changeOccupancy(day,'one',exam,null);assert.equal(day.examBusy[examSessionKey(exam)],'r1__p2|r1__p3|t1__p2|t1__p3');
+ assert.equal(occupancyConflict({...exam,ownerUid:'b',groupIds:['eg_03'],periodIds:['p1']},day),'','another user may book non-overlapping periods in the same room');
+ assert.match(occupancyConflict({...exam,ownerUid:'b',groupIds:['eg_03']},day),/Salla/);
+ const later={...second,periodIds:['p4']};day=changeOccupancy(day,'two',second,later);
+ assert.equal(occupancyConflict({...exam,ownerUid:'b',groupIds:['eg_03']},day),'');day=changeOccupancy(day,'two',later,null);assert.deepEqual(day.examRooms,{});assert.deepEqual(day.examBusy,{});
+});
+test('different owners can use the same room at different times, while ordinary and online activities remain exclusive',()=>{
+ let day=changeOccupancy(sharedDay(),'a',null,exam);const other={...exam,ownerUid:'b',groupIds:['eg_02'],periodIds:['p3']};day=changeOccupancy(day,'b',null,other);assert.equal(Object.keys(day.examRooms).length,2);
+ for(const booking of [{...exam,eventType:'Panel',groupIds:[]},{...exam,mode:'online',roomId:'',groupIds:['eg_03']}])assert.notEqual(occupancyConflict(booking,day),'');
+ day=changeOccupancy(day,'a',exam,null);assert.match(occupancyConflict({...exam,ownerUid:'c',groupIds:['eg_03'],periodIds:['p3']},day),/Salla/);
+});
+test('timetable reconciliation preserves shared exam occupancy and rejects foreign overlaps',async()=>{
+ const {reconcileReservations}=await import('../scripts/csv-resource-schedule.mjs');
+ const calendar=new Map([[exam.date,{fetActive:false}]]),weekly=Array.from({length:7},()=>({busyKeys:[]})),existing=new Map([[exam.date,sharedDay()]]);
+ const second={...exam,groupIds:['eg_02']};const rows=[{id:'one',data:exam},{id:'two',data:second}];
+ const result=reconcileReservations(rows,calendar,weekly,existing);assert.equal(Object.keys(result.days.get(exam.date).examRooms[examSessionKey(exam)].bookings).length,2);
+ assert.throws(()=>reconcileReservations([rows[0],{id:'foreign',data:{...second,ownerUid:'b'}}],calendar,weekly,existing),/Reservations overlap/);
+});

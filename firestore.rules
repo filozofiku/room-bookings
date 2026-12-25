@@ -165,11 +165,10 @@ service cloud.firestore {
     function periodKeys(ids, suffix) {
       return ids.join(suffix + '|') + suffix;
     }
-    function keys(d) {
-      let ids = resources(d);
-      let p = d.periodIds;
+    function resourcePeriods(id,p) { return id + '__' + p.join('|' + id + '__'); }
+    function periodSlots(ids,p) {
       let n = p.size();
-      return ids.size() == 0 ? [] : (n == 1 ? periodKeys(ids, '__' + p[0]).split('[|]') : [
+      return ids.size() == 0 ? [] : ids.size() <= 4 ? ([resourcePeriods(ids[0],p),ids.size()>1 ? resourcePeriods(ids[1],p) : '',ids.size()>2 ? resourcePeriods(ids[2],p) : '',ids.size()>3 ? resourcePeriods(ids[3],p) : ''].join('|').split('[|]').removeAll([''])) : (n == 16 ? [periodKeys(ids,'__'+p[0]),periodKeys(ids,'__'+p[1]),periodKeys(ids,'__'+p[2]),periodKeys(ids,'__'+p[3]),periodKeys(ids,'__'+p[4]),periodKeys(ids,'__'+p[5]),periodKeys(ids,'__'+p[6]),periodKeys(ids,'__'+p[7]),periodKeys(ids,'__'+p[8]),periodKeys(ids,'__'+p[9]),periodKeys(ids,'__'+p[10]),periodKeys(ids,'__'+p[11]),periodKeys(ids,'__'+p[12]),periodKeys(ids,'__'+p[13]),periodKeys(ids,'__'+p[14]),periodKeys(ids,'__'+p[15])].join('|').split('[|]') : n == 1 ? periodKeys(ids, '__' + p[0]).split('[|]') : n == 2 ? (periodKeys(ids,'__'+p[0]) + '|' + periodKeys(ids,'__'+p[1])).split('[|]') : [
         n > 0 ? periodKeys(ids, '__' + p[0]) : '',
         n > 1 ? periodKeys(ids, '__' + p[1]) : '',
         n > 2 ? periodKeys(ids, '__' + p[2]) : '',
@@ -186,11 +185,33 @@ service cloud.firestore {
         n > 13 ? periodKeys(ids, '__' + p[13]) : '',
         n > 14 ? periodKeys(ids, '__' + p[14]) : '',
         n > 15 ? periodKeys(ids, '__' + p[15]) : ''
-      ].join('|').split('[|]').removeAll([''])).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds, '__exam_day').split('[|]') : []);
+      ].join('|').split('[|]').removeAll(['']));
     }
+    function examRoomDay(date) {
+      let path=/databases/$(database)/documents/eventDays/$(date);
+      return existsAfter(path) && getAfter(path).data.get('examRoomStorage','') == 'sessions-v1';
+    }
+    function physicalExam(d) { return d != null && d.get('eventType','') == 'Provim' && d.mode == 'physical' && d.roomId != ''; }
+    function sharedExam(d) { return physicalExam(d) && examRoomDay(d.date); }
+    function fullKeys(d) {
+      return periodSlots(resources(d),d.periodIds).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds,'__exam_day').split('[|]') : []);
+    }
+    function keys(d) {
+      return sharedExam(d) ? periodSlots(d.groupIds,d.periodIds).concat(periodKeys(d.groupIds,'__exam_day').split('[|]')) : fullKeys(d);
+    }
+    function sharedKeys(d) { return periodSlots([d.roomId].concat(d.teacherIds),d.periodIds); }
+    function validExamClaim(value,d) {
+      let ids=[d.roomId].concat(d.teacherIds).join('|');
+      let periods=d.periodIds.join('|');
+      let key='(' + ids + ')__(' + periods + ')';
+      let claim=value.split('[|]');
+      return claim.size() == (d.teacherIds.size()+1)*d.periodIds.size() && claim.toSet().size() == claim.size() && (ids.size()+periods.size() > 1950 ? claim.toSet() == sharedKeys(d).toSet() : ids.matches('^[A-Za-z0-9_-]+([|][A-Za-z0-9_-]+)*$') && periods.matches('^[A-Za-z0-9_-]+([|][A-Za-z0-9_-]+)*$') &&
+        value.matches('^' + key + '([|]' + key + ')*$'));
+    }
+    function examBusy(d) { return d.get('examBusy',{}).values().join('|').split('[|]').removeAll(['']); }
     function freeOfFet(d, expected) {
       let day = getAfter(dayPath(d.date)).data;
-      return !day.fetActive || !get(/databases/$(database)/documents/weeklyResources/$(day.weekday)).data.busyKeys.removeAll(day.get('releasedKeys',[])).hasAny(expected);
+      return day.fetActive ? !get(/databases/$(database)/documents/weeklyResources/$(day.weekday)).data.busyKeys.removeAll(day.get('releasedKeys',[])).hasAny(expected.concat(sharedExam(d) ? sharedKeys(d) : [])) : true;
     }
     function validReplacement(d,config) {
       let source = d.get('courseSource',{});
@@ -297,6 +318,16 @@ service cloud.firestore {
       return words >= 100 && words <= 500 &&
         description.trim().replace('\\s+', ' ').lower() != title.trim().replace('\\s+', ' ').lower();
     }
+    // Distinct keys drawn from this finite product, with its exact cardinality,
+    // are the full resource/period set (plus each exam group's daily key).
+    // This keeps large multi-group exams within Firestore's expression limit.
+    function validExamGroupKeys(values,d) {
+      let periods=d.periodIds.join('|');
+      let key='(' + d.groupIds.join('|') + ')__(' + periods + '|exam_day)';
+      return values.size() == d.groupIds.size()*(d.periodIds.size()+1) && values.toSet().size() == values.size() &&
+        periods.matches('^[A-Za-z0-9_-]+([|][A-Za-z0-9_-]+)*$') && values.join('|').matches('^' + key + '([|]' + key + ')*$');
+    }
+    function validOccupancyKeys(values,d) { return sharedExam(d) ? validExamGroupKeys(values,d) : values.toSet() == keys(d).toSet(); }
     function occupancyChange(id, d, creating, expected) {
       let path = /databases/$(database)/documents/eventDays/$(d.date);
       let before = exists(path) ? get(path).data.bookings : {};
@@ -305,7 +336,7 @@ service cloud.firestore {
       // Exact added/removed keys plus an unchanged count of non-id values
       // ensures every affected period belongs to this reservation. This avoids
       // 16 separate map-value checks and the 1000-expression evaluation limit.
-      return after.changedReservationId == id &&
+      return after.changedReservationId == id && validOccupancyKeys(expected,d) &&
         (creating ?
           (diff.addedKeys() == expected.toSet() && diff.changedKeys().size() == 0 && diff.removedKeys().size() == 0 &&
            after.bookings.values().removeAll([id]).size() == before.values().removeAll([id]).size()) :
@@ -315,7 +346,7 @@ service cloud.firestore {
     function occupancyWritten(id, d) {
       let path = /databases/$(database)/documents/eventDays/$(d.date);
       return getAfter(path).data.changedReservationId == id &&
-        (!exists(path) || getAfter(path).data.bookings != get(path).data.bookings);
+        (!exists(path) || getAfter(path).data != get(path).data);
     }
     function sameSlots(a,b) {
       return a.date == b.date && a.roomId == b.roomId && a.periodIds == b.periodIds &&
@@ -339,19 +370,49 @@ service cloud.firestore {
          (resources(after).size() == 0 || occupancyWritten(id,after)));
     }
     function occupancyEdit(id, before, after, date) {
-      let notice = /databases/$(database)/documents/modificationNotifications/$(id + '__' + string(after.revision));
-      let oldKeys = before.date == date ? getAfter(notice).data.previousKeys.toSet() : [].toSet();
-      let newList = after.date == date ? keys(after) : [];
-      let newKeys = newList.toSet();
-      let path = /databases/$(database)/documents/eventDays/$(date);
-      let oldMap = exists(path) ? get(path).data.bookings : {};
-      let newMap = getAfter(path).data.bookings;
-      let diff = newMap.diff(oldMap);
-      return (date == before.date || date == after.date) &&
-        diff.addedKeys() == newKeys.difference(oldKeys) && diff.removedKeys() == oldKeys.difference(newKeys) &&
-        diff.changedKeys().size() == 0 &&
+      let notice=/databases/$(database)/documents/modificationNotifications/$(id + '__' + string(after.revision));
+      let oldKeys=before.date == date ? getAfter(notice).data.previousKeys : [];
+      let path=/databases/$(database)/documents/eventDays/$(date);
+      let oldMap=exists(path) ? get(path).data.bookings : {};
+      let newMap=getAfter(path).data.bookings;
+      let diff=newMap.diff(oldMap);
+      let added=newMap.keys().removeAll(oldMap.keys());
+      let present=oldKeys.removeAll(oldMap.keys().removeAll(newMap.keys())).concat(added);
+      return (date == before.date || date == after.date) && diff.changedKeys().size() == 0 && diff.removedKeys().hasOnly(oldKeys) &&
         newMap.values().removeAll([id]).size() == oldMap.values().removeAll([id]).size() &&
-        (date != after.date || freeOfFet(after, newList));
+        (date == after.date ? validOccupancyKeys(present,after) && freeOfFet(after,present) : present.size() == 0);
+    }
+    function examSessionKey(d) { return d.roomId + '__' + d.ownerUid; }
+    function validExamIndex(value,bookings) {
+      let values=value.split('[|]');
+      return value.size() <= 100000 && values.toSet().size() == values.size() && values.toSet() == bookings.values().join('|').split('[|]').toSet();
+    }
+    function examRoomClaim(room,id,booking,adding,before,after) {
+      let oldRoom=before.get('examRooms',{}).get(room,{'ownerUid':'','bookings':{}});
+      let newRoom=after.examRooms.get(room,{'ownerUid':'','bookings':{}});
+      let claim=adding ? newRoom.bookings[id].split('[|]') : [];
+      let others=after.examBusy.values().removeAll([after.examBusy.get(room,'')]).join('|').split('[|]').removeAll(['']);
+      return oldRoom.bookings is map && newRoom.bookings is map &&
+        (oldRoom.bookings.size() == 0 || oldRoom.ownerUid == booking.ownerUid) &&
+        newRoom.bookings.diff(oldRoom.bookings).affectedKeys().hasOnly([id]) &&
+        (adding ? (newRoom.bookings[id] is string && validExamClaim(newRoom.bookings[id],booking) && !claim.hasAny(others)) : !(id in newRoom.bookings)) &&
+        (newRoom.bookings.size() == 0 ? (!(room in after.examRooms) && !(room in after.examBusy)) :
+          (newRoom.keys().hasOnly(['ownerUid','roomId','bookings']) && newRoom.ownerUid == booking.ownerUid && newRoom.roomId == booking.roomId &&
+           after.examBusy[room] is string && validExamIndex(after.examBusy[room],newRoom.bookings)));
+    }
+    function examRoomChanges(id,beforeBooking,afterBooking,date) {
+      let path=/databases/$(database)/documents/eventDays/$(date);
+      let before=exists(path) ? get(path).data : {};
+      let after=getAfter(path).data;
+      let oldRoom=beforeBooking != null && beforeBooking.date == date && physicalExam(beforeBooking) ? examSessionKey(beforeBooking) : '';
+      let newRoom=afterBooking != null && afterBooking.date == date && physicalExam(afterBooking) ? examSessionKey(afterBooking) : '';
+      let rooms=[oldRoom,newRoom].removeAll(['']);
+      return after.examRooms is map && after.examBusy is map &&
+        after.examRooms.diff(before.get('examRooms',{})).affectedKeys().hasOnly(rooms) &&
+        after.examBusy.diff(before.get('examBusy',{})).affectedKeys().hasOnly(rooms) &&
+        (oldRoom == '' || examRoomClaim(oldRoom,id,oldRoom == newRoom ? afterBooking : beforeBooking,oldRoom == newRoom,before,after)) &&
+        (newRoom == '' || newRoom == oldRoom || examRoomClaim(newRoom,id,afterBooking,true,before,after)) &&
+        !after.bookings.keys().hasAny(examBusy(after));
     }
     function publicMatches(id, d) {
       let p = getAfter(/databases/$(database)/documents/publicBookings/$(id)).data;
@@ -381,7 +442,7 @@ service cloud.firestore {
       allow list: if approved();
       function restoreIsFree(lesson) {
         let path = /databases/$(database)/documents/eventDays/$(date);
-        return !existsAfter(path) || !getAfter(path).data.bookings.keys().hasAny(lesson.keys);
+        return !existsAfter(path) || (!getAfter(path).data.bookings.keys().hasAny(lesson.keys) && !examBusy(getAfter(path).data).hasAny(lesson.keys));
       }
       function validEntry(entry,lesson,actor) {
         return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId','moveReservationId']) &&
@@ -773,22 +834,26 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/reservations/$(id);
         let before = get(path).data;
         let after = getAfter(path).data;
-        return mayCancel(before) && after.revision == before.get('revision',0)+1 && occupancyEdit(id,before,after,key);
+        return after.revision == before.get('revision',0)+1 && occupancyEdit(id,before,after,key) && (!examRoomDay(key) || examRoomChanges(id,before,after,key));
       }
       function validChange() {
         let id = request.resource.data.changedReservationId;
         let path = /databases/$(database)/documents/reservations/$(id);
         let creating = !exists(path);
         let booking = creating ? getAfter(path).data : get(path).data;
-        let expected = keys(booking);
-        return key == booking.date && resources(booking).size() > 0 &&
-          (creating ? (booking.ownerUid == request.auth.uid || elevated()) : mayCancel(booking)) &&
+        let oldMap=resource == null ? {} : resource.data.bookings;
+        let expected=creating ? request.resource.data.bookings.keys().removeAll(oldMap.keys()) : oldMap.keys().removeAll(request.resource.data.bookings.keys());
+        return key == booking.date && expected.size() > 0 &&
           (creating ? existsAfter(path) : !existsAfter(path)) &&
-          occupancyChange(id, booking, creating, expected) && (!creating || freeOfFet(booking, expected));
+          occupancyChange(id, booking, creating, expected) && (!creating || freeOfFet(booking, expected)) &&
+          (!examRoomDay(key) || examRoomChanges(id,creating ? null : booking,creating ? booking : null,key));
       }
-      allow create, update: if approved() && controls().bookingOpen == true &&
-        controls().slotStorage == 'resources-v2' &&
-        request.resource.data.keys().hasOnly(['bookings', 'changedReservationId']) &&
+      // Each operation below requires an actual reservation creation, revision
+      // increment, or deletion; that companion write enforces staff permissions.
+      allow create, update: if request.auth != null &&
+        request.resource.data.keys().hasOnly(['bookings','changedReservationId','examRoomStorage','examRooms','examBusy']) &&
+        (exists(/databases/$(database)/documents/eventDays/$(key)) ? request.resource.data.get('examRoomStorage','') == resource.data.get('examRoomStorage','') : true) &&
+        (examRoomDay(key) || request.resource.data.keys().hasOnly(['bookings','changedReservationId'])) &&
         request.resource.data.bookings is map &&
         request.resource.data.changedReservationId is string && (editing() ? validEdit() : validChange());
       allow delete: if false;

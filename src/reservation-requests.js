@@ -1,6 +1,7 @@
+import {changeOccupancy,occupancyConflict,omitOccupancy} from './booking-occupancy.js';
 import {prepareClassMove,commitClassMove} from './class-moves.js';
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
-import {slotKeys,conflictMessage,needsReapproval} from './booking-resources.js';
+import {slotKeys,needsReapproval} from './booking-resources.js';
 import {BookingError} from './booking-ui.js';
 import {applyReservationEdit} from './update-reservation.js';
 import {recordActivity} from './activity-events.js';
@@ -15,7 +16,7 @@ export async function submitReservationRequest(db,data,user,studentEmails=[]){
   if(!day.data()?.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
   const occupancy=await tx.get(doc(db,'eventDays',data.date));
   const weekly=day.data().fetActive?await tx.get(doc(db,'weeklyResources',String(day.data().weekday))):null;
-  const conflict=conflictMessage(data,occupancy.data()?.bookings||{},weekly?.data()?.busyKeys||[],day.data()?.releasedKeys||[]);
+  const conflict=occupancyConflict({...data,ownerUid:user.uid},occupancy.data()||{},weekly?.data()?.busyKeys||[],day.data()?.releasedKeys||[]);
   if(conflict)throw new BookingError(conflict);
   const booking={...data,studentEmails,ownerUid:user.uid,creatorName:user.displayName||'Mësimdhënës',createdAt:serverTimestamp()};
   tx.set(ref,booking);
@@ -46,15 +47,13 @@ export async function decideReservationRequest(db,id,outcome,reason,user){
    if(!day.data()?.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
    const occupancyRef=doc(db,'eventDays',data.date),occupancy=await tx.get(occupancyRef);
    const weekly=day.data().fetActive?await tx.get(doc(db,'weeklyResources',String(day.data().weekday))):null;
-   const locks={...(occupancy.data()?.bookings||{})};
-   const conflict=conflictMessage(data,locks,weekly?.data()?.busyKeys||[],[...(day.data()?.releasedKeys||[]),...(moveState&&data.date===data.classMove.originalDate?moveState.lesson.keys:[])]);
+   const conflict=occupancyConflict(data,occupancy.data()||{},weekly?.data()?.busyKeys||[],[...(day.data()?.releasedKeys||[]),...(moveState&&data.date===data.classMove.originalDate?moveState.lesson.keys:[])]);
    if(conflict)throw new BookingError(conflict);
    const booking={...data,createdAt:serverTimestamp()}, {ownerUid,studentEmails,...published}=booking;
    tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
    if(moveState)commitClassMove(tx,db,id,booking,user,moveState);else notifyTeachers(tx,db,id,booking,booking.ownerUid,'created');
    recordActivity(tx,db,'created',id,booking,user,{method:'approved'});
-   const keys=slotKeys(data);keys.forEach(key=>locks[key]=id);
-   if(keys.length)tx.set(occupancyRef,{bookings:locks,changedReservationId:id});
+   if(slotKeys(data).length)tx.set(occupancyRef,changeOccupancy(occupancy.data()||{},id,null,booking));
   }
   tx.set(doc(db,'requestDecisions',id),{booking:data,outcome,reason,status:'pending',decidedBy:user.uid,deciderName:user.displayName||'Mësimdhënës',createdAt:serverTimestamp()});
   recordActivity(tx,db,outcome==='approved'?'approved':'declined',id,data,user,{requestedAt:data.createdAt});
@@ -80,8 +79,7 @@ export async function submitReservationEditRequest(db,id,expectedRevision,data,u
   if(!needsReapproval(before,data,profile.data()?.requiresApproval===true))throw new BookingError('Ky ndryshim nuk kërkon miratim. Ruani ndryshimet drejtpërdrejt.');
   const occupied=await tx.get(doc(db,'eventDays',data.date));
   const weekly=day.data().fetActive?await tx.get(doc(db,'weeklyResources',String(day.data().weekday))):null;
-  const locks=Object.fromEntries(Object.entries(occupied.data()?.bookings||{}).filter(([,value])=>value!==id));
-  const conflict=conflictMessage(data,locks,weekly?.data()?.busyKeys||[],day.data()?.releasedKeys||[]);
+  const conflict=occupancyConflict({...data,ownerUid:before.ownerUid},before.date===data.date?omitOccupancy(occupied.data()||{},id):occupied.data()||{},weekly?.data()?.busyKeys||[],day.data()?.releasedKeys||[]);
   if(conflict)throw new BookingError(conflict);
   const booking={...data,ownerUid:before.ownerUid,creatorName:before.creatorName,createdAt:before.createdAt};
   tx.set(ref,{reservationId:id,expectedRevision,booking,ownerUid:user.uid,createdAt:serverTimestamp()});
