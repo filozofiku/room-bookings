@@ -22,11 +22,12 @@ export async function loadEmailDeliveries(db,user,elevated,{page={},week=weekFor
  if(!elevated)return {notices,publicEvents:[],page:nextPage};
  if(older)return {notices,publicEvents:previous.publicEvents||[],page:nextPage};
  const selected=weekForDate(week);
- const [deliveries,settings,subscriptions,summary]=await Promise.all([
+ const [deliveries,settings,subscriptions,summary,events]=await Promise.all([
   getDocs(query(collection(db,'publicEventDeliveries'),where('weekStart','==',selected.start))),
-  getDoc(doc(db,'mailSettings','publicEvents')),getDocs(collection(db,'publicEventRecipients')),getDoc(doc(db,'publicEventWeeks',selected.start))]);
+  getDoc(doc(db,'mailSettings','publicEvents')),getDocs(collection(db,'publicEventRecipients')),getDoc(doc(db,'publicEventWeeks',selected.start)),getDocs(query(collection(db,'publicBookings'),where('date','>=',selected.start),where('date','<',selected.end)))]);
  const optedOut=new Set(subscriptions.docs.filter(d=>d.data().unsubscribed).map(d=>d.data().recipient));
  const expected=new Set((settings.data()?.recipients||[]).filter(r=>!optedOut.has(r)));
  const records=deliveries.docs.map(d=>({...d.data(),path:`publicEventDeliveries/${d.id}`})).filter(r=>expected.has(r.recipient));
- return {notices,page:nextPage,publicEvents:[{id:selected.start,week:selected,booking:{date:selected.start,title:selected.start+' – '+selected.end},bookingIds:summary.data()?.bookingIds||[],deliveries:records,expected:expected.size,enabled:settings.data()?.enabled===true}]};
+ const hasWeek=summary.exists()||records.length>0||events.docs.some(d=>d.data().isPublic===true);
+ return {notices,page:nextPage,publicEvents:hasWeek?[{id:selected.start,week:selected,booking:{date:selected.start,title:selected.start+' – '+selected.end},bookingIds:summary.data()?.bookingIds||[],deliveries:records,expected:expected.size,enabled:settings.data()?.enabled===true}]:[]};
 }

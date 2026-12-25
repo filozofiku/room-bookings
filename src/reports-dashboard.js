@@ -40,7 +40,7 @@ function trendChart(rows){
 }
 
 export function createReportsDashboard(db,user){
-  let data=null,report=null,disposed=false,generation=0;
+  let data=null,report=null,disposed=false,generation=0,loading=false;
   const root=$('reports-content'),feedback=$('reports-feedback');
   const today=reportDate(new Date());
   $('report-start').value=today.slice(0,7)+'-01';$('report-end').value=today;
@@ -68,7 +68,7 @@ export function createReportsDashboard(db,user){
     $('reports-description').textContent=text('Përdorimi i portalit dhe aktiviteti i rezervimeve · Vetëm për përdoruesit me autorizim të lartë','Portal use and reservation activity · Elevated users only');
     for(const [id,sq,en] of [['report-period-label','Periudha','Period'],['report-start-label','Nga','From'],['report-end-label','Deri më','Through'],['report-refresh','Rifreskoni të dhënat','Refresh data'],['report-export','Eksporto CSV','Export CSV'],['report-print','Printo / ruaj PDF','Print / save PDF']])$(id).textContent=text(sq,en);
     [...$('report-period').options].forEach((option,i)=>option.textContent=[text('Ky muaj','This month'),text('Semestri','Semester'),text('Që nga fillimi','Since records began'),text('Periudhë e zgjedhur','Custom period')][i]);
-    if(!data)return;
+    if(!data||loading)return;
     try{report=summarizeReport(data,{start:$('report-start').value,end:$('report-end').value});}
     catch{report=null;root.replaceChildren();feedback.textContent=text('Zgjidhni një interval të vlefshëm datash.','Select a valid date range.');disableActions(true);return;}
     root.replaceChildren();disableActions(false);
@@ -132,7 +132,7 @@ export function createReportsDashboard(db,user){
     feedback.textContent=text('Përditësuar më: ','Updated: ')+dateTime(data.loadedAt);
   }
   async function load(){
-    const ticket=++generation;report=null;root.replaceChildren();disableActions(true);feedback.textContent=text('Duke ngarkuar raportin…','Loading report…');
+    const ticket=++generation;loading=true;report=null;root.replaceChildren();disableActions(true);feedback.textContent=text('Duke ngarkuar raportin…','Loading report…');
     try{
       const profile=await getDoc(doc(db,'users',user.uid));
       if(!profile.data()?.active||profile.data()?.canCancelAll!==true)throw Error('report-permission-denied');
@@ -140,9 +140,9 @@ export function createReportsDashboard(db,user){
       const [control,trafficSettings,subscriptionSettings,rows]=await Promise.all([getDoc(doc(db,'settings/control')),getDoc(doc(db,'reportSettings/traffic')),getDoc(doc(db,'reportSettings/subscriptions')).catch(()=>null),loadReportData(db,{start,end})]);
       if(disposed||ticket!==generation)return;
       data={control:control.data()||{},trafficSettings:trafficSettings.data()||null,subscriptionSettings:subscriptionSettings?.data()||null,loadedAt:new Date().toISOString(),...rows};
-      render();
+      loading=false;render();
     }catch{
-      if(disposed||ticket!==generation)return;data=null;report=null;root.replaceChildren();disableActions(true);
+      if(disposed||ticket!==generation)return;loading=false;data=null;report=null;root.replaceChildren();disableActions(true);
       feedback.textContent=text('Raporti nuk u ngarkua. Kontrolloni lidhjen dhe autorizimin tuaj, pastaj riprovoni.','Report could not be loaded. Check your connection and access, then retry.');
     }
   }

@@ -1344,7 +1344,7 @@ function refreshLanguage(){
 initLanguage(refreshLanguage);
 onAuthStateChanged(auth,async user => {
   if(!user&&currentUser)clearFormDraft();
-  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];historyNotices=[];requestLinks=[];activityHistoryCache.clear();cancelledHistoryRows=[];cancelledHistoryScope=null;cancelledHistoryTruncated=false;managementEmailLoaded=false;emailCheckedAt=null;$('approval-inbox-panel').hidden=true;$('approval-list').replaceChildren();$('email-delivery-alerts').hidden=true;$('email-alert-list').replaceChildren();
+  reservationCards=[];requestCards=[];decisionCards=[];managementNotices=[];historyNotices=[];requestLinks=[];activityHistoryCache.clear();cancelledHistoryRows=[];cancelledHistoryScope=null;cancelledHistoryTruncated=false;managementEmailLoaded=false;emailCheckedAt=null;emailPage={};emailPublicEvents=[];$('email-load-older').hidden=true;$('approval-inbox-panel').hidden=true;$('approval-list').replaceChildren();$('email-delivery-alerts').hidden=true;$('email-alert-list').replaceChildren();
   $('management-results').replaceChildren();$('management-panel').hidden=true;$('management-owner').value='mine';
   draftReady=false;clearTimeout(draftTimer);draftDirty=false;
   $('saved-draft').hidden=true;$('draft-status').textContent='';$('copy-notice').hidden=true;

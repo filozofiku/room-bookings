@@ -62,6 +62,11 @@ try{
  assert.equal(await page.locator('#reports-link').textContent(),'Statistics and reports');
  assert.equal(await page.locator('header h1').textContent(),'Statistics and reports');
  assert.match(await page.locator('#reports-content').textContent(),/Distinct addresses/);
+ await page.evaluate(()=>{window.testDelay=new Promise(resolve=>window.testRelease=resolve);});
+ await page.locator('#report-end-calendar button[data-date="2026-11-14"]').click();
+ await page.selectOption('#languagePicker','sq');assert.equal(await page.locator('#report-export').isDisabled(),true,'language changes cannot export the old snapshot during a reload');
+ await page.evaluate(()=>{window.testRelease();window.testDelay=null;});await page.waitForSelector('#report-export:not([disabled])');
+ await page.selectOption('#languagePicker','en');await page.locator('#report-end-calendar button[data-date="2026-11-15"]').click();await page.waitForSelector('#report-export:not([disabled])');
  const download=page.waitForEvent('download');await page.click('#report-export');assert.match((await download).suggestedFilename(),/^faculty-report-2026-11-01-2026-11-15\.csv$/);
  await page.locator('#report-start-calendar button[aria-label="Next month"]').click();await page.locator('#report-start-calendar button[data-date="2026-12-01"]').click();assert.equal(await page.locator('#report-export').isDisabled(),true);
  await page.locator('#report-end-calendar button[aria-label="Next month"]').click();await page.locator('#report-end-calendar button[data-date="2026-12-31"]').click();assert.equal(await page.locator('#report-export').isDisabled(),false);
