@@ -24,6 +24,7 @@ try{
     await db.runTransaction(async tx=>{
       const {snapshots,missing}=await plan(tx);
       writeFileSync('/tmp/fet-before-exam-session-'+Date.now()+'.json',JSON.stringify(snapshots.map(snap=>({id:snap.id,data:snap.data()||null}))),{mode:0o600});
+      if(missing.length)tx.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
       for(const snap of missing)tx.create(snap.ref,{weekday:String(new Date(snap.id+'T12:00:00Z').getUTCDay()),bookingAllowed:true,fetActive:false});
     });
     if((await plan()).missing.length)throw Error('Exam calendar verification failed');

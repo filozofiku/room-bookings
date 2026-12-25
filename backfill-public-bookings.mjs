@@ -29,6 +29,7 @@ for (const item of existing.docs) {
     const current = await tx.get(item.ref);
     if (!current.exists) return false;
     tx.set(db.collection('publicBookings').doc(item.id), publicData(current.data(), creatorName));
+    tx.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
     return true;
   });
   if (published) count++;

@@ -9,6 +9,7 @@ const token=encodeCalendarProfile({version:1,selections:[{kind:'teacher',id:teac
 const encode=v=>v===null?{nullValue:null}:typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,v])=>[k,encode(v)]))}};
 function fixture({reporting=false,reportingFails=false}={}){
  let user='alice',next=0,sourceError=false;const users=new Map(),calendars=new Map(),events=new Map(),cache=new Map(),requests=[],sourceRequests=[],reportRequests=[];
+ const scriptProperties=new Map();let revision=1;
  const state=()=>{if(!users.has(user))users.set(user,{props:new Map(),triggers:[]});return users.get(user);};
  const source={resourceVersion:1,semesterStart:'2026-12-21',semesterEnd:'2026-12-31',holidays:[],classes:[{id:'class-1',d:0,start:'09:00',end:'09:15',title:'Course',tag:'Lecture',teacher:'Teacher',groups:'Group',room:'Room',roomId:room,teacherIds:[teacher],groupIds:[group],updatedAt:'2026-12-18T00:00:00Z'}]};
  const bookings=new Map([['booking-1',{title:'Reservation',date:'2026-12-22',roomId:room,teacherIds:[teacher],groupIds:[group],periodIds:['p1']}]]),days=new Map();
@@ -20,7 +21,7 @@ function fixture({reporting=false,reportingFails=false}={}){
   if(url.includes('securetoken.googleapis.com'))return response(reportingFails?503:200,{id_token:'registry-only',user_id:'calendar-reporting-worker'});
   if(url.endsWith('/documents:commit')){assert.equal(options.headers.Authorization,'Bearer registry-only');reportRequests.push({user,body});return response(200,{writeResults:[{}]});}
   if(url.includes('firestore.googleapis.com')){
-   sourceRequests.push({url,...options});if(sourceError)return response(503,{});
+   sourceRequests.push({url,...options});if(sourceError)return response(503,{});if(url.endsWith('/publicSchedule/current'))return response(200,{fields:{updatedAt:{timestampValue:'2026-12-20T00:00:'+String(revision).padStart(2,'0')+'Z'}}});
    if(url.endsWith('/resourceCatalog/current'))return response(200,doc('resourceCatalog/current',{rooms:{[room]:'Room'},teachers:{[teacher]:'Teacher'},groupNames:{[group]:'Group'}}));
    if(url.includes('/periods?'))return response(200,{documents:[doc('periods/p1',{start:'09:00',end:'09:15'})]});
    if(url.endsWith(':runQuery')){assert.equal(body.structuredQuery.from[0].collectionId,'publicBookings');return response(200,bookings.size?[...bookings].map(([id,data])=>({document:doc('publicBookings/'+id,data),readTime:'2026-12-18T00:00:01Z'})):[{readTime:'2026-12-18T00:00:01Z'}]);}
@@ -38,9 +39,9 @@ function fixture({reporting=false,reportingFails=false}={}){
   if(method==='POST'||method==='PATCH'){const result={...body,id,creator:{email:user+'@student.uni-pr.edu'}};events.set(key,result);return response(200,result);}
   throw Error('Unexpected calendar request '+path);
  };
- const context=vm.createContext({console,Intl,Date,URL,PropertiesService:{getScriptProperties:()=>({getProperty:()=>reporting?'registry-refresh':null}),getUserProperties:()=>({getProperties:()=>Object.fromEntries(state().props),getProperty:k=>state().props.get(k)||null,setProperty:(k,v)=>state().props.set(k,v),deleteProperty:k=>state().props.delete(k)})},CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v)})},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})},ScriptApp:{getOAuthToken:()=>user,getProjectTriggers:()=>state().triggers,newTrigger:handler=>({timeBased:()=>({everyMinutes:()=>({create:()=>state().triggers.push({getHandlerFunction:()=>handler})})})}),deleteTrigger:trigger=>{state().triggers=state().triggers.filter(t=>t!==trigger);}},Utilities:{getUuid:()=>user+'-stable-reporting-id',DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(_,text)=>[...createHash('sha256').update(text).digest()]},UrlFetchApp:{fetch}});
+ const context=vm.createContext({console,Intl,Date,URL,PropertiesService:{getScriptProperties:()=>({getProperty:k=>scriptProperties.get(k)||(reporting&&k==='SUBSCRIPTION_REPORTING_REFRESH_TOKEN'?'registry-refresh':null),setProperty:(k,v)=>scriptProperties.set(k,v),setProperties:values=>Object.entries(values).forEach(([k,v])=>scriptProperties.set(k,v)),deleteProperty:k=>scriptProperties.delete(k)}),getUserProperties:()=>({getProperties:()=>Object.fromEntries(state().props),getProperty:k=>state().props.get(k)||null,setProperty:(k,v)=>state().props.set(k,v),deleteProperty:k=>state().props.delete(k)})},CacheService:{getScriptCache:()=>({get:k=>cache.get(k)||null,put:(k,v)=>cache.set(k,v),putAll:values=>Object.entries(values).forEach(([k,v])=>cache.set(k,v)),remove:k=>cache.delete(k)})},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}}),getUserLock:()=>({tryLock:()=>true,releaseLock(){}})},ScriptApp:{getOAuthToken:()=>user,getProjectTriggers:()=>state().triggers,newTrigger:handler=>({timeBased:()=>({everyMinutes:()=>({create:()=>state().triggers.push({getHandlerFunction:()=>handler})})})}),deleteTrigger:trigger=>{state().triggers=state().triggers.filter(t=>t!==trigger);}},Utilities:{getUuid:()=>user+'-stable-reporting-id',DigestAlgorithm:{SHA_256:'sha256'},Charset:{UTF_8:'utf8'},computeDigest:(_,text)=>[...createHash('sha256').update(text).digest()]},UrlFetchApp:{fetch}});
  vm.runInContext(readFileSync('calendar-sync/CalendarSync.gs','utf8'),context);
- return {api:context,source,bookings,days,events,requests,sourceRequests,reportRequests,cache,users,as:value=>user=value,failSource:value=>sourceError=value};
+ return {api:context,source,bookings,days,events,requests,sourceRequests,reportRequests,cache,users,scriptProperties,bump:()=>revision++,as:value=>user=value,failSource:value=>sourceError=value};
 }
 test('whole-calendar preview is read-only; confirmed connections and background triggers are isolated per Google user',()=>{
  const f=fixture();assert.equal(f.api.facultyPersonalCalendarStatus(token).configured,false);assert.equal(f.requests.length,0);
@@ -72,4 +73,15 @@ test('compiled Google sync reports only confirmed connections; existing users mi
  const failed=fixture({reporting:true,reportingFails:true});assert.equal(failed.api.connectFacultySchedule(token).configured,true);assert.equal(failed.events.size,2);assert(failed.users.get('alice').props.has('personalReportingError'));
  const old=fixture();old.api.connectFacultySchedule(token);old.users.get('alice').props.delete('personalReportingId');old.users.get('alice').props.delete('personalReportingState');
  assert(old.api.syncFacultyCalendar());assert.equal(old.events.size,2);
+});
+test('background checks reuse unchanged snapshots after cache eviction, and revision changes reload the schedule',()=>{
+ const f=fixture();f.api.connectFacultySchedule(token);
+ const full=()=>f.sourceRequests.filter(r=>r.url.endsWith(':runQuery')||r.url.endsWith(':batchGet')).length;
+ const before=full();assert.equal(before,2);
+ f.sourceRequests.length=0;f.api.syncFacultyCalendar();assert.equal(full(),0);
+ assert.equal(f.sourceRequests.length,1,'only the version record is read');
+ f.cache.clear();f.sourceRequests.length=0;f.api.syncFacultyCalendar();assert.equal(full(),0,'durable public snapshot survives CacheService eviction');assert.equal(f.sourceRequests.length,1);
+ f.bookings.set('new',{...f.bookings.get('booking-1'),title:'New activity'});f.bump();f.sourceRequests.length=0;f.api.syncFacultyCalendar();assert.equal(full(),2);assert.equal(f.events.size,3);
+ const deletes=f.requests.filter(r=>r.method==='DELETE').length;f.failSource(true);assert.throws(()=>f.api.syncFacultyCalendar(),/version is unavailable/);assert.equal(f.events.size,3);assert.equal(f.requests.filter(r=>r.method==='DELETE').length,deletes);
+ assert([...f.scriptProperties.values()].every(v=>!v.includes('alice-personal-')&&!v.includes('personalCalendarProfile')),'shared snapshots never persist private calendar state');
 });

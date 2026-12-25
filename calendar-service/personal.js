@@ -1,5 +1,6 @@
 import {calendarProfile,matchesCalendarProfile} from '../public-schedule/personal-calendar-model.js';
 import {classCancellation} from '../public-schedule/regular-classes.js';
+import {scheduleRevision,versionedSource} from './source-cache.js';
 
 const DOCUMENTS='https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents';
 const CATALOG='https://filozofiku.github.io/calendar-classes.json';
@@ -27,12 +28,14 @@ export function readPersonalSources({fresh=false}={}){
   return classes;
  };
  const classes=validCatalog(shared('faculty-public-classes:v1',300,()=>validCatalog(fetchJSON(CATALOG)),{fresh}));
- const reference=shared('faculty-public-reference:v1',3600,()=>{
+ const revision=scheduleRevision();
+ const reference=versionedSource('reference',revision,()=>{
   const catalog=fetchJSON(DOCUMENTS+'/resourceCatalog/current');
   const periods=fetchJSON(DOCUMENTS+'/periods?pageSize=100');if(periods.nextPageToken)throw Error('Too many timetable periods.');
   return {catalog:decode({mapValue:{fields:catalog.fields}}),periods:(periods.documents||[]).map(doc=>({id:doc.name.split('/').at(-1),...decode({mapValue:{fields:doc.fields}})}))};
  },{fresh});
- const dynamic=shared('faculty-public-schedule:v1:'+classes.semesterStart+':'+classes.semesterEnd,300,()=>{
+ const sourceKey=revision+':'+classes.semesterStart+':'+classes.semesterEnd+':'+[...new Set(classes.classes.map(c=>c.d))].sort().join(',');
+ const dynamic=versionedSource('schedule',sourceKey,()=>{
   const query=(collection,limit,extra={},readTime)=>{
    const rows=fetchJSON(DOCUMENTS+':runQuery',{method:'post',contentType:'application/json',payload:JSON.stringify({structuredQuery:{from:[{collectionId:collection}],limit,...extra},...(readTime?{readTime}:{})})});
    if(!Array.isArray(rows)||rows.some(row=>row.error))throw Error('Invalid public calendar response.');
@@ -52,7 +55,7 @@ export function readPersonalSources({fresh=false}={}){
   if(!Array.isArray(rows)||rows.length!==names.length||rows.some(row=>row.error||!row.found&&!row.missing))throw Error('Academic calendar dates could not be verified.');
   const days=rows.filter(row=>row.found).map(({found:doc})=>({id:doc.name.split('/').at(-1),...decode({mapValue:{fields:doc.fields}}),updatedAt:doc.updateTime}));
   return {bookings:bookings.docs,days:Object.fromEntries(days.map(day=>[day.id,day]))};
- },{fresh});
+ },{fresh,revision});
  return {...classes,...reference,...dynamic};
 }
 export function personalEvents(value,source){

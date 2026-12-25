@@ -1,0 +1,7 @@
+fetch consumer_quota
+| metric 'serviceruntime.googleapis.com/quota/rate/net_usage'
+| filter resource.service == 'firestore.googleapis.com' && metric.quota_metric == 'firestore.googleapis.com/read_operations_per_project'
+| map add [quota_day: start().timestamp_to_string('%Y-%m-%d', 'America/Los_Angeles')]
+| group_by [quota_day], sliding(24h), [reads: sum(val())]
+| every 1m
+| filter quota_day == end().timestamp_to_string('%Y-%m-%d', 'America/Los_Angeles')

@@ -26,6 +26,7 @@ const store=new Map([
 ['eventDays/'+date,{bookings:{[room+'__p17']:'existing'},changedReservationId:'existing'}],
 ['reservations/existing',{date,roomId:room,periodIds:['p17'],title:'Mbledhje',ownerUid:'teacher'}],
 ...periods.map(p=>['periods/'+p.id,p])]);
+const fixtureSet=store.set.bind(store);store.set=(path,data)=>fixtureSet(path,/^(teacherNotifications|studentChangeNotifications|studentNotifications|cancellationNotifications|modificationNotifications|requestDecisions|requestNotifications)\\//.test(path)&&!data.createdAt?{...data,createdAt:{seconds:1792756800}}:data);
 window.testStore=store;
 export const collection=(db,name)=>name;
 export const doc=(db,...parts)=>{const path=parts.length?parts.join('/'):(db+'/new');return {path,id:path.split('/').at(-1)};};
@@ -33,7 +34,13 @@ export const where=(...args)=>args;
 export const query=(path,...filters)=>({path,filters});
 const snap=ref=>{const path=ref.path||ref;return {id:path.split('/').at(-1),exists:()=>store.has(path),data:()=>store.get(path)};};
 export const getDoc=async path=>{if(window.testAccessDelay&&path.path.startsWith('users/'))await window.testAccessDelay;if(window.testFail)throw Object.assign(new Error('English SDK error'),{code:'unavailable'});return snap(path)};
-export const getDocs=async ref=>{const path=ref.path||ref;return {docs:[...store.keys()].filter(k=>k.startsWith(path+'/')).map(snap).filter(s=>(ref.filters||[]).every(([field,op,value])=>field.split('.').reduce((v,k)=>v?.[k],s.data())===value))}};
+export const orderBy=(field,direction='asc')=>({order:field,direction});export const limit=count=>({limit:count});export const startAfter=cursor=>({after:cursor.id});export const documentId=()=>'__name__';
+export const getDocs=async ref=>{const path=ref.path||ref,filters=ref.filters||[];window.testQueries=window.testQueries||[];window.testQueries.push(path);window.testQuerySpecs=window.testQuerySpecs||[];window.testQuerySpecs.push({path,filters});if(window.testFail)throw Error('unavailable');
+ const value=(s,field)=>field==='__name__'?s.id:field.split('.').reduce((v,k)=>v?.[k],s.data());const scalar=v=>v instanceof Date?v.getTime():v&&typeof v.seconds==='number'?v.seconds*1000:v;
+ let docs=[...store.keys()].filter(k=>k.startsWith(path+'/')&&k.slice(path.length+1).indexOf('/')<0).map(k=>({id:k.split('/').at(-1),data:()=>store.get(k)})).filter(s=>filters.filter(Array.isArray).every(([field,op,v])=>{const a=scalar(value(s,field)),b=scalar(v);if(a===undefined)return false;return op==='=='?a===b:op==='in'?v.includes(a):op==='>='?a>=b:op==='>'?a>b:op==='<'?a<b:op==='<='?a<=b:false;}));
+ const order=filters.find(f=>f.order);if(order){docs=docs.filter(s=>value(s,order.order)!==undefined);docs.sort((a,b)=>{const av=scalar(value(a,order.order)),bv=scalar(value(b,order.order)),n=av<bv?-1:av>bv?1:a.id.localeCompare(b.id);return order.direction==='desc'?-n:n;});}else if(filters.some(f=>f.limit||f.after))docs.sort((a,b)=>a.id.localeCompare(b.id));
+ const after=filters.find(f=>f.after);if(after)docs=docs.slice(docs.findIndex(s=>s.id===after.after)+1);const cap=filters.find(f=>f.limit);if(cap)docs=docs.slice(0,cap.limit);return {docs};};
+
 export const serverTimestamp=()=>({seconds:123456});
 export const runTransaction=async(db,callback)=>{
 const writes=[];const result=await callback({get:getDoc,update:(ref,patch)=>writes.push(['set',ref,{...store.get(ref.path),...patch}]),set:(...args)=>writes.push(['set',...args]),delete:path=>writes.push(['delete',path])});
@@ -200,6 +207,7 @@ await page.waitForFunction(()=>document.getElementById('message').textContent.in
 assert.equal(await page.evaluate(()=>window.testStore.has('reservations/new')),false);
 assert.equal(await page.evaluate(()=>window.testStore.get('teacherNotifications/new__cancelled')?.actorUid),'teacher');
 assert.equal(await page.evaluate(()=>window.testStore.get('teacherNotifications/new__cancelled')?.kind),'teacher-cancelled');
+
 // Optional resources, metadata, and exact conflict messages.
 for(const kind of ['groups','teachers'])await page.locator(`#${kind} input:enabled`).first().uncheck();
 assert.deepEqual(await page.locator('#event-type option').allTextContents(),['Zëvendësim i mësimit','Provim','Konferencë','Panel','Mbrojtje publike','Mbledhje','Tryezë','Diskutim','Punëtori','Ligjëratë e ftuar','Ceremoni','Kolokium','Ekspozitë']);
@@ -546,6 +554,10 @@ assert.match(await page.locator('#my-reservations').textContent(),/Nuk ka rezerv
 assert.equal(await page.locator('#past-reservations-summary').textContent(),'Rezervimet e kaluara (4)');
 // Notification visibility and administrator retry use the existing worker queue.
 await page.evaluate(()=>{
+ window.testStore.set('mailSettings/publicEvents',{enabled:true,recipients:['active@example.test','optedout@example.test']});
+ window.testStore.set('publicEventRecipients/optedout',{recipient:'optedout@example.test',unsubscribed:true});
+ window.testStore.set('publicEventWeeks/2026-10-19',{weekStart:'2026-10-19',bookingIds:[]});
+ window.testStore.set('publicEventDeliveries/digest',{weekStart:'2026-10-19',bookingIds:[],recipient:'active@example.test',status:'failed',attempts:5});
  window.testStore.set('cancellationNotifications/mail-own',{booking:{ownerUid:'teacher',title:'Email personal',date:'2026-10-23',creatorName:'Teacher'},status:'failed',attempts:5});
  window.testStore.set('cancellationNotifications/mail-other',{booking:{ownerUid:'other',title:'Email privat i tjetrit',date:'2026-10-23'},status:'sent'});
 });
@@ -556,6 +568,11 @@ assert.equal(await page.locator('#email-delivery-list button').count(),0);
 await page.evaluate(()=>window.testAuth({uid:'admin',displayName:'Administrator',email:'admin@example.test'}));
 await page.locator('#email-delivery-section summary').click();
 await page.waitForFunction(()=>document.querySelector('#email-delivery-list').textContent.includes('Email privat i tjetrit'));
+const digestCard=page.locator('#email-delivery-list article').filter({hasText:'Përmbledhje javore · E hënë · 19 tetor 2026'});
+assert.match(await digestCard.textContent(),/Dështuar: 1 · Në pritje: 0/);
+assert.doesNotMatch(await digestCard.textContent(),/48 orë/);
+await digestCard.getByRole('button',{name:'Riprovoni dërgimin'}).click();
+await page.waitForFunction(()=>window.testStore.get('publicEventDeliveries/digest').status==='pending');
 const retryCard=page.locator('#email-delivery-list article').filter({hasText:'Email personal'});
 await retryCard.getByRole('button',{name:'Riprovoni dërgimin'}).click();
 await page.waitForFunction(()=>window.testStore.get('cancellationNotifications/mail-own').status==='pending');
@@ -733,8 +750,19 @@ await page.waitForSelector('#app:not([hidden])');
 assert.equal(await page.locator('#staff-access').isVisible(),false);
 assert.equal(await page.locator('[data-my-reservations]').isVisible(),true);
 assert.equal(await page.locator('a[data-staff-entry]').isVisible(),false);
+assert.equal(await page.locator('#reports-link').isVisible(),false);
+await page.evaluate(async()=>{
+ window.testStore.set('users/manager',{active:true,role:'admin',canCancelAll:true});
+ await window.testAuth({uid:'manager',email:'jon.konjufca@uni-pr.edu'});
+});
+assert.equal(await page.locator('.rail-links a[data-staff-only]:visible').count(),5);
+await page.selectOption('#languagePicker','en');
+assert.equal(await page.locator('#reports-link').isVisible(),true);
+assert.equal(await page.locator('#reports-link').textContent(),'Statistics and reports');
+await page.selectOption('#languagePicker','sq');
 await page.locator('#logout').click();
 assert.equal(await page.locator('[data-my-reservations]').isVisible(),false);
+assert.equal(await page.locator('#reports-link').isVisible(),false);
 assert.equal(await page.locator('#staff-access').isVisible(),true);
 // A late profile response cannot expose a signed-out user's staff navigation.
 await page.evaluate(()=>{window.testAccessDelay=new Promise(resolve=>window.testReleaseAccess=resolve);window.testAuth({uid:'teacher'});});

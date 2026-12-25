@@ -133,6 +133,102 @@ var FacultyCalendarSync = (() => {
     return null;
   }
 
+  // calendar-service/source-cache.js
+  var ROOT = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/";
+  function scheduleRevision() {
+    const response = UrlFetchApp.fetch(ROOT + "publicSchedule/current", { muteHttpExceptions: true });
+    if (response.getResponseCode() !== 200) throw Error("The public schedule version is unavailable. Please retry.");
+    const value = JSON.parse(response.getContentText()).fields?.updatedAt?.timestampValue;
+    if (!value || !Number.isFinite(Date.parse(value))) throw Error("Invalid public schedule version.");
+    return value;
+  }
+  function versionedSource(slot, version, load, { fresh = false, revision = version } = {}) {
+    const prefix = "public-source-v2:" + slot;
+    let cache, properties;
+    try {
+      cache = CacheService.getScriptCache();
+    } catch {
+    }
+    try {
+      properties = PropertiesService.getScriptProperties();
+    } catch {
+    }
+    const read2 = (store) => {
+      try {
+        const get = (key) => store === cache ? store.get(key) : store.getProperty(key);
+        const meta = JSON.parse(get(prefix) || "null");
+        if (meta?.version !== version) return null;
+        let text = "";
+        for (let i = 0; i < meta.parts; i++) {
+          const part = get(prefix + ":" + meta.generation + ":" + i);
+          if (part == null) return null;
+          text += part;
+        }
+        return { value: JSON.parse(text) };
+      } catch {
+        return null;
+      }
+    };
+    const put = (value, store) => {
+      if (!store) return;
+      const text = JSON.stringify(value), points = Array.from(text);
+      const bytes = points.reduce((n, c) => n + (c.codePointAt(0) < 128 ? 1 : c.codePointAt(0) < 2048 ? 2 : c.length === 2 ? 4 : 3), 0);
+      if (bytes > 18e4) return;
+      const generation = String(Date.now()) + Math.random().toString(36).slice(2), parts = Math.ceil(points.length / 1500), updates = {};
+      let old;
+      try {
+        old = JSON.parse((store === cache ? store.get(prefix) : store.getProperty(prefix)) || "null");
+      } catch {
+      }
+      for (let i = 0; i < parts; i++) updates[prefix + ":" + generation + ":" + i] = points.slice(i * 1500, (i + 1) * 1500).join("");
+      try {
+        if (store === cache) {
+          store.putAll(updates, 21600);
+          store.put(prefix, JSON.stringify({ version, generation, parts }), 21600);
+        } else {
+          store.setProperties(updates);
+          store.setProperty(prefix, JSON.stringify({ version, generation, parts }));
+        }
+        if (old?.generation !== generation) for (let i = 0; i < (old?.parts || 0); i++) {
+          const key = prefix + ":" + old.generation + ":" + i;
+          if (store === cache) store.remove?.(key);
+          else store.deleteProperty(key);
+        }
+      } catch {
+      }
+    };
+    const hit = () => {
+      const cached = read2(cache);
+      if (cached) return cached;
+      const stored = read2(properties);
+      if (stored) put(stored.value, cache);
+      return stored;
+    };
+    if (!fresh) {
+      const saved = hit();
+      if (saved) return saved.value;
+    }
+    let lock;
+    try {
+      lock = LockService.getScriptLock();
+    } catch {
+    }
+    if (lock && !lock.tryLock(5e3)) throw Error("Calendar data is being refreshed. Please retry.");
+    try {
+      if (!fresh) {
+        const saved = hit();
+        if (saved) return saved.value;
+      }
+      const value = load();
+      if (scheduleRevision() !== revision) throw Error("The schedule changed during refresh. Please retry.");
+      put(value, cache);
+      put(value, properties);
+      return value;
+    } finally {
+      lock?.releaseLock();
+    }
+  }
+
   // calendar-service/personal.js
   var DOCUMENTS = "https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents";
   var CATALOG = "https://filozofiku.github.io/calendar-classes.json";
@@ -203,13 +299,15 @@ var FacultyCalendarSync = (() => {
       return classes2;
     };
     const classes = validCatalog(shared("faculty-public-classes:v1", 300, () => validCatalog(fetchJSON(CATALOG)), { fresh }));
-    const reference = shared("faculty-public-reference:v1", 3600, () => {
+    const revision = scheduleRevision();
+    const reference = versionedSource("reference", revision, () => {
       const catalog = fetchJSON(DOCUMENTS + "/resourceCatalog/current");
       const periods = fetchJSON(DOCUMENTS + "/periods?pageSize=100");
       if (periods.nextPageToken) throw Error("Too many timetable periods.");
       return { catalog: decode({ mapValue: { fields: catalog.fields } }), periods: (periods.documents || []).map((doc) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }) })) };
     }, { fresh });
-    const dynamic = shared("faculty-public-schedule:v1:" + classes.semesterStart + ":" + classes.semesterEnd, 300, () => {
+    const sourceKey = revision + ":" + classes.semesterStart + ":" + classes.semesterEnd + ":" + [...new Set(classes.classes.map((c) => c.d))].sort().join(",");
+    const dynamic = versionedSource("schedule", sourceKey, () => {
       const query = (collection, limit, extra = {}, readTime) => {
         const rows2 = fetchJSON(DOCUMENTS + ":runQuery", { method: "post", contentType: "application/json", payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], limit, ...extra }, ...readTime ? { readTime } : {} }) });
         if (!Array.isArray(rows2) || rows2.some((row) => row.error)) throw Error("Invalid public calendar response.");
@@ -229,7 +327,7 @@ var FacultyCalendarSync = (() => {
       if (!Array.isArray(rows) || rows.length !== names.length || rows.some((row) => row.error || !row.found && !row.missing)) throw Error("Academic calendar dates could not be verified.");
       const days = rows.filter((row) => row.found).map(({ found: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime }));
       return { bookings: bookings.docs, days: Object.fromEntries(days.map((day) => [day.id, day])) };
-    }, { fresh });
+    }, { fresh, revision });
     return { ...classes, ...reference, ...dynamic };
   }
   function personalEvents(value, source) {
@@ -287,14 +385,15 @@ var FacultyCalendarSync = (() => {
   }
   function createEventReader({ fresh = false } = {}) {
     const memo = /* @__PURE__ */ new Map();
-    let catalog;
+    let catalog, revision;
     let cache;
     try {
       if (typeof CacheService !== "undefined") cache = CacheService.getScriptCache();
     } catch {
     }
-    const key = (path) => "calendar-source:v1:" + path;
+    const key = (path) => "calendar-source:v2:" + revision + ":" + path;
     function documents(paths, missing = false) {
+      revision || (revision = scheduleRevision());
       const pending = [];
       for (const path of new Set(paths)) {
         const remembered = memo.get(path);
@@ -323,11 +422,11 @@ var FacultyCalendarSync = (() => {
           const raw = JSON.parse(response.getContentText());
           if (!raw || typeof raw.updateTime !== "string") throw Error("Invalid calendar source.");
           const value = { ...decode2({ mapValue: { fields: raw.fields } }), updatedAt: raw.updateTime };
-          const entry = { value, until: Date.now() + 6e4 };
+          const entry = { value, until: Date.now() + 216e5 };
           memo.set(path, entry);
           const serialized = JSON.stringify(entry);
           if (serialized.length < 25e3) try {
-            cache?.put(key(path), serialized, 60);
+            cache?.put(key(path), serialized, 21600);
           } catch {
           }
         });

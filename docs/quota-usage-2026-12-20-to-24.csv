@@ -1,0 +1,6 @@
+pacific_quota_day,estimated_reads,query_reads,lookup_reads,not_found_reads,estimated_writes_including_noop,coverage
+2026-12-20,47994,28675,19311,8,79,full quota day
+2026-12-21,52039,37505,14524,10,150,full quota day
+2026-12-22,48467,31158,17300,9,97,full quota day
+2026-12-23,55998,42472,13509,17,154,full quota day
+2026-12-24,30840,18812,12022,6,52,through 23:00 UTC only

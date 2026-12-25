@@ -1,13 +1,13 @@
+import {loadReportData} from './report-data.js';
 import {formatDate,formatDateTime} from '../public-schedule/dates.js';
 import {inlineCalendar} from '../public-schedule/date-picker.js';
-import {collection,doc,getDoc,getDocs} from 'firebase/firestore';
+import {doc,getDoc} from 'firebase/firestore';
 import {getLanguage,locale} from './booking-i18n.js';
 import {summarizeReport,reportCsv,reportDate,milliseconds,activityHistory} from './reporting-model.js';
 
 const $=id=>document.getElementById(id);
 const text=(sq,en)=>getLanguage()==='en'?en:sq;
 const element=(tag,value,className)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;if(className)node.className=className;return node;};
-const collections=['activityEvents','reservations','reservationRequests','requestNotifications','requestDecisions','modificationNotifications','cancellationNotifications','studentNotifications','studentChangeNotifications','publicEventDeliveries','timetableImports','trafficDaily'];
 const labels={
   created:()=>text('Rezervim i krijuar','Reservation created'),edited:()=>text('Rezervim i redaktuar','Reservation edited'),
   cancelled:()=>text('Rezervim i anuluar','Reservation cancelled'),requested:()=>text('Kërkesë e dërguar','Request submitted'),
@@ -52,10 +52,9 @@ export function createReportsDashboard(db,user){
     if(kind==='month'){$('report-start').value=today.slice(0,7)+'-01';$('report-end').value=today;}
     if(kind==='semester'){$('report-start').value=data.control.startDate;$('report-end').value=data.control.endDate;}
     if(kind==='all'){
-      const dates=activityHistory(data).map(e=>reportDate(e.occurredAt)).filter(Boolean);
-      $('report-start').value=[data.control.startDate||today,...dates].sort()[0];$('report-end').value=today;
+      $('report-start').value='2000-01-01';$('report-end').value=today;
     }
-    render();
+    load();
   }
   function metric(label,value,note){
     const box=element('article',undefined,'report-metric');box.append(element('h3',label),element('strong',value===null?'—':new Intl.NumberFormat(locale()).format(value)));
@@ -133,13 +132,14 @@ export function createReportsDashboard(db,user){
     feedback.textContent=text('Përditësuar më: ','Updated: ')+dateTime(data.loadedAt);
   }
   async function load(){
-    const ticket=++generation;disableActions(true);feedback.textContent=text('Duke ngarkuar raportin…','Loading report…');
+    const ticket=++generation;report=null;root.replaceChildren();disableActions(true);feedback.textContent=text('Duke ngarkuar raportin…','Loading report…');
     try{
       const profile=await getDoc(doc(db,'users',user.uid));
       if(!profile.data()?.active||profile.data()?.canCancelAll!==true)throw Error('report-permission-denied');
-      const [control,trafficSettings,subscriptionSettings,...snapshots]=await Promise.all([getDoc(doc(db,'settings/control')),getDoc(doc(db,'reportSettings/traffic')),getDoc(doc(db,'reportSettings/subscriptions')).catch(()=>null),...collections.map(name=>getDocs(collection(db,name)))]);
+      const start=$('report-start').value,end=$('report-end').value;
+      const [control,trafficSettings,subscriptionSettings,rows]=await Promise.all([getDoc(doc(db,'settings/control')),getDoc(doc(db,'reportSettings/traffic')),getDoc(doc(db,'reportSettings/subscriptions')).catch(()=>null),loadReportData(db,{start,end})]);
       if(disposed||ticket!==generation)return;
-      data={control:control.data()||{},trafficSettings:trafficSettings.data()||null,subscriptionSettings:subscriptionSettings?.data()||null,loadedAt:new Date().toISOString(),...Object.fromEntries(snapshots.map((snapshot,i)=>[collections[i],snapshot.docs.map(d=>({...d.data(),id:d.id}))]))};
+      data={control:control.data()||{},trafficSettings:trafficSettings.data()||null,subscriptionSettings:subscriptionSettings?.data()||null,loadedAt:new Date().toISOString(),...rows};
       render();
     }catch{
       if(disposed||ticket!==generation)return;data=null;report=null;root.replaceChildren();disableActions(true);
@@ -147,7 +147,7 @@ export function createReportsDashboard(db,user){
     }
   }
   $('report-period').onchange=preset;
-  for(const id of ['report-start','report-end'])$(id).onchange=()=>{$('report-period').value='custom';render();};
+  for(const id of ['report-start','report-end'])$(id).onchange=()=>{$('report-period').value='custom';load();};
   $('report-filters').onsubmit=event=>{event.preventDefault();load();};
   $('report-export').onclick=()=>{
     if(!report||disposed)return;

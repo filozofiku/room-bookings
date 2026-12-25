@@ -12,6 +12,7 @@ import {historyView,renderApprovalInbox} from './workflow-view.js';
 import {linkRequests,unlinkRequests} from './request-links.js';
 import {notifyTeachers} from './teacher-notifications.js';
 import {parseStudentEmails} from './student-emails.js';
+import {weekForDate} from './public-event-week.js';
 import {loadEmailDeliveries,deliveryLabel,retryEmail} from './email-delivery.js';
 import {isTeacherNotice,reservationNotices,teacherNotificationAlerts,noticeAnchor,visibleEmailNotices} from './teacher-delivery-status.js';
 import {renderTeacherDelivery} from './teacher-delivery-view.js';
@@ -49,7 +50,17 @@ let rooms = [];
 let periods = [];
 let settings = null;
 let catalog = null;
-let courses = [];
+let courses = [],coursesReady=false,coursesPromise=null;
+async function ensureCourses(){
+ if(coursesReady)return;
+ if(coursesPromise)return coursesPromise;
+ const generation=authenticationGeneration;
+ coursesPromise=getDocs(collection(db,'weeklyRooms')).then(snapshot=>{
+  if(generation!==authenticationGeneration)throw new BookingError('Llogaria ndryshoi. Provoni përsëri.');
+  courses=timetableCourses(snapshot.docs.map(d=>({id:d.id,...d.data()})),catalog);coursesReady=true;
+ }).finally(()=>{if(generation===authenticationGeneration)coursesPromise=null;});
+ return coursesPromise;
+}
 let occupied = new Map();
 let availabilityState = null;
 let availabilityGeneration = 0;
@@ -322,6 +333,7 @@ function stopEditing() {
 }
 async function startEditing(id,data) {
   const user=currentUser;
+  if(isReplacement(data.eventType)){try{await ensureCourses();}catch(error){message(errText(error),true);return;}}
   let studentEmails=data.studentEmails;
   try{
    if(!studentEmails)studentEmails=(await getDoc(doc(db,'studentNotifications',id))).data()?.recipients||[];
@@ -403,6 +415,7 @@ async function restoreFormDraft(){
       await startEditing(snap.id,snap.data());
     }else stopEditing();
     if(currentUser?.uid!==user.uid)return;
+    if(isReplacement(draft.values.fields?.['event-type']))await ensureCourses();
     applyFormValues(draft.values,{keepRecipients:Boolean(draft.edit)});draftDirty=true;$('saved-draft').hidden=true;
     $('draft-status').textContent=bt('Drafti u rikthye. Kontrolloni datën, burimet dhe njoftimet para konfirmimit.');
     $('booking-form').scrollIntoView({block:'start'});
@@ -412,7 +425,8 @@ function clearFormDraft(){
   clearTimeout(draftTimer);clearDraft(currentUser?.uid);draftDirty=false;
   $('saved-draft').hidden=true;$('draft-status').textContent='';
 }
-function duplicateBooking(data){
+async function duplicateBooking(data){
+  if(isReplacement(data.eventType)){try{await ensureCourses();}catch(error){message(errText(error),true);return;}}
   stopEditing();clearFormDraft();
   const fields={'date':'','room':data.roomId||'','from':data.periodIds[0],'through':data.periodIds.at(-1),'event-type':data.eventType,
     'mode':data.mode||'physical','location':data.location||'','online-url':data.onlineUrl||'','title':data.title||'','title-en':data.titleEn||'',
@@ -429,6 +443,7 @@ async function applyClassMoveLink(profile){
  const uid=currentUser.uid;const [lessonSnap,daySnap]=await Promise.all([getDoc(doc(db,'regularClasses',id)),getDoc(doc(db,'calendarDays',originalDate))]);if(currentUser?.uid!==uid)return;
  const lesson=lessonSnap.data(),day=daySnap.data();
  if(!lesson||(!canCancelAll&&!lesson.teacherIds.some(t=>profile.teacherIds?.includes(t)))||!day?.fetActive||day.cancelledClasses?.[id]||String(day.weekday)!==lesson.weekday)throw new BookingError('Mësimi origjinal ka ndryshuar ose është anuluar. Rifreskoni dhe provoni përsëri.');
+ await ensureCourses();
  const course=coursesForGroups(courses,lesson.groupIds).find(course=>course.title===lesson.publicInfo.subject);if(!course)throw new BookingError('Lënda nuk u gjet në orarin zyrtar. Kontaktoni administratorin.');
  stopEditing();movingClass={classId:id,originalDate,lesson};
  const tag=String(lesson.tag||'').toLowerCase();
@@ -451,7 +466,8 @@ async function applyMakeupLink(profile){
   const lesson=lessonSnap.data();
   if(!lesson||(!canCancelAll&&!lesson.teacherIds.some(id=>profile.teacherIds?.includes(id)))||!daySnap.data()?.cancelledClasses?.[id])throw new BookingError('Kjo orë nuk është e anuluar ose nuk i përket mësimit tuaj.');
   const tag=String(lesson.tag||lesson.publicInfo?.tag||'').toLowerCase();
-  const course=coursesForGroups(courses,lesson.groupIds).find(course=>course.title===lesson.subject);
+  await ensureCourses();
+ const course=coursesForGroups(courses,lesson.groupIds).find(course=>course.title===lesson.subject);
   const room=restrictedMakeupRoom({...lesson,eventType:'Zëvendësim i mësimit'},canCancelAll)?'':lesson.roomId;
   applyFormValues({fields:{'date':'','room':room||'','from':lesson.periodIds[0],'through':lesson.periodIds.at(-1),'event-type':'Zëvendësim i mësimit',
     'mode':'physical','location':'','online-url':'','title':'','title-en':'','description':'','description-en':'','visibility':'private','replacement-course':course?.title||'',
@@ -663,7 +679,10 @@ async function readMyBookings() {
   }
   filterReservations();renderManagement();
 }
-let emailViewGeneration=0,emailCheckedAt=null;
+let emailViewGeneration=0,emailCheckedAt=null,emailPage={},emailPublicEvents=[];
+$('email-week').value=weekForDate(todayDate()).start;
+$('email-week').onchange=()=>readEmailDelivery();
+$('email-load-older').onclick=()=>readEmailDelivery({older:true});
 function teacherDeliveryView(notice){return renderTeacherDelivery(notice,{notices:managementNotices,teachers:catalog?.teachers,translate:bt,statusLabel:deliveryLabel,formatTime:decisionTimestamp});}
 function renderEmailAlerts(){
  const box=$('email-delivery-alerts'),list=$('email-alert-list');list.replaceChildren();
@@ -680,13 +699,20 @@ function renderEmailAlerts(){
 // Age warnings use already-loaded records and make no database requests.
 setInterval(()=>{if(!document.hidden)renderEmailAlerts();},60000);
 $('refresh-email-alerts').onclick=()=>readEmailDelivery();
-async function readEmailDelivery(){
+async function readEmailDelivery({older=false}={}){
  const user=currentUser, elevated=canCancelAll, generation=++emailViewGeneration;
  if(!user)return;
  const feedback=$('email-delivery-feedback'),list=$('email-delivery-list');feedback.textContent=bt('Duke ngarkuar…');list.replaceChildren();
  try{
-  const {notices,publicEvents}=await loadEmailDeliveries(db,user,elevated);
+  const loaded=await loadEmailDeliveries(db,user,elevated,{page:older?emailPage:{},older,week:$('email-week').value||todayDate(),previous:{publicEvents:emailPublicEvents}});
+  let {notices,publicEvents}=loaded;
   if(currentUser?.uid!==user.uid||generation!==emailViewGeneration)return;
+  emailPage=loaded.page;emailPublicEvents=publicEvents;
+  if(older)notices=[...new Map([...historyNotices,...notices].map(n=>[n.path,n])).values()];
+  $('email-load-older').hidden=!Object.values(emailPage.more||{}).some(Boolean);
+  $('email-load-older').textContent=bt('Njoftime më të vjetra');
+  $('email-week').hidden=!elevated;$('email-week-label').hidden=!elevated;
+  $('email-week-label').textContent=bt('Java e përmbledhjes publike');
   const visibleNotices=visibleEmailNotices(notices,{uid:user.uid,teacherIds:ownTeacherIds});
   historyNotices=notices;managementNotices=visibleNotices;managementEmailLoaded=true;emailCheckedAt=new Date();renderManagement();renderEmailAlerts();
   const retryButton=(card,paths)=>{
@@ -712,7 +738,7 @@ async function readEmailDelivery(){
    const text=document.createElement('p');text.textContent=bt("{v0} · Dërguar: {v1} · Dështuar: {v2} · {v3}: {v4} · Të anashkaluara: {v5}. ",{v0:displayDate(event.booking.date),v1:counts.sent,v2:counts.failed,v3:ended?bt('Pa dërguar'):bt('Në pritje'),v4:counts.waiting,v5:counts.skipped})+(!event.enabled?bt('Njoftimet publike janë të çaktivizuara. '):event.expected===0?bt('Lista e marrësve nuk është konfiguruar. '):'')+bt('Përmbledhje javore: çdo të hënë në 08:00, për javën e hënë–e diel. Statusi i dërgimit i përket emailit javor.');card.append(heading,text);
    if(!ended&&counts.failed)retryButton(card,event.deliveries.filter(d=>d.status==='failed').map(d=>d.path));list.append(card);
   }
-  feedback.textContent=list.children.length?bt('Statusi u rifreskua.'):bt('Nuk ka njoftime për të shfaqur.');
+  feedback.textContent=list.children.length?bt('Shfaqen njoftimet e ngarkuara dhe java e zgjedhur. Përdorni “Njoftime më të vjetra” për historikun.'):bt('Nuk ka njoftime për të shfaqur.');
  }catch(e){if(currentUser?.uid===user.uid&&generation===emailViewGeneration)feedback.textContent=errText(e);}
 }
 function confirmWithdrawal(data){
@@ -872,6 +898,7 @@ async function createReservation(event) {
   const date = $('date').value;
   const roomId = $('room').value;
   const replacement=isReplacement($('event-type').value);
+  if(replacement){try{await ensureCourses();}catch(error){return bookingMessage(errText(error),true);}}
   const course=replacement?coursesForGroups(courses,selectedGroups()).find(course=>course.title===$('replacement-course').value):null;
   const title = replacement ? course?.title||'' : $('title').value.trim();
   const titleEn = replacement ? '' : $('title-en').value.trim();
@@ -1086,8 +1113,8 @@ async function loadApp() {
     message(bt('Rezervimet janë pezulluar përkohësisht gjatë kontrollit të shërbimit. Orari publik dhe rezervimet ekzistuese mbeten të dukshme në orar.'));
     return;
   }
-  const [roomSnap,periodSnap,catalogSnap,courseSnap]=await Promise.all([
-    getDocs(collection(db,'rooms')),getDocs(collection(db,'periods')),getDoc(doc(db,'resourceCatalog','current')),getDocs(collection(db,'weeklyRooms'))
+  const [roomSnap,periodSnap,catalogSnap]=await Promise.all([
+    getDocs(collection(db,'rooms')),getDocs(collection(db,'periods')),getDoc(doc(db,'resourceCatalog','current'))
   ]);
   if(generation!==authenticationGeneration)return;
   if (settings.slotStorage !== 'resources-v2') throw new BookingError(bt('Rezervimet po përditësohen. Provoni përsëri së shpejti.'));
@@ -1096,7 +1123,8 @@ async function loadApp() {
   if (!catalogSnap.exists()) throw new BookingError(bt('Orari i grupeve dhe i mësimdhënësve nuk është konfiguruar.'));
   catalog = catalogSnap.data();
   catalog={...catalog,groups:{...catalog.groups,...EXAM_GROUPS}};
-  courses=timetableCourses(courseSnap.docs.map(d=>({id:d.id,...d.data()})),catalog);
+  if(!managementView&&new URLSearchParams(location.search).get('eventType')!=='Provim')await ensureCourses();
+  if(generation!==authenticationGeneration)return;
   fillOptions($('room'),[{id:'',name:bt('Pa sallë')},...rooms],r=>r.id,r=>r.name);
   if (rooms.length) $('room').value = rooms[0].id;
   fillOptions($('event-type'),EVENT_TYPES,t=>t,t=>t);
@@ -1207,7 +1235,7 @@ $('room').onchange = () => { updateLocationField();readAvailability().catch(e =>
 $('booking-form').onsubmit = createReservation;
 $('refresh-availability').onclick=()=>readAvailability({force:true}).catch(e=>message(errText(e),true));
 for(const id of ['title','title-en','replacement-course'])$(id).addEventListener('input',renderBookingSummary);
-$('event-type').onchange = ()=>{updateParticipantRequirements();readAvailability().catch(e=>message(errText(e),true));};
+$('event-type').onchange = async()=>{try{if(isReplacement($('event-type').value))await ensureCourses();updateParticipantRequirements();await readAvailability();}catch(error){message(errText(error),true);}};
 $('stop-editing').onclick = ()=>{clearFormDraft();stopEditing();};
 $('email-delivery-section').addEventListener('toggle',()=>{if($('email-delivery-section').open&&!managementEmailLoaded)readEmailDelivery();});
 $('refresh-email-delivery').onclick=readEmailDelivery;
@@ -1320,7 +1348,7 @@ onAuthStateChanged(auth,async user => {
   $('management-results').replaceChildren();$('management-panel').hidden=true;$('management-owner').value='mine';
   draftReady=false;clearTimeout(draftTimer);draftDirty=false;
   $('saved-draft').hidden=true;$('draft-status').textContent='';$('copy-notice').hidden=true;
-  authenticationGeneration++;
+  authenticationGeneration++;courses=[];coursesReady=false;coursesPromise=null;
   availabilityGeneration++;availabilityState=null;availabilityErrorMessage='';lastConflictMessage='';
   reportsController?.dispose();reportsController=null;
   classesController?.dispose();classesController=null;$('class-cancellations').hidden=true;

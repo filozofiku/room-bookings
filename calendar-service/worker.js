@@ -2,6 +2,7 @@ import {calendarFile,calendarCollection} from '../src/calendar-export.js';
 import {decodeCalendarProfile} from '../public-schedule/personal-calendar-model.js';
 import {readPersonalSources,personalEvents} from './personal.js';
 import {classCancellation} from '../public-schedule/regular-classes.js';
+import {scheduleRevision} from './source-cache.js';
 // Only public Firestore documents are fetched, without authentication or secrets.
 const DOCUMENTS='https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/';
 const CATALOG='https://filozofiku.github.io/calendar-classes.json';
@@ -18,10 +19,11 @@ function read(url,missing=false){
 // Cache only public source documents. Each operation also shares reads between
 // selected classes; manual checks bypass the shared cache for immediate refresh.
 export function createEventReader({fresh=false}={}){
- const memo=new Map();let catalog;
+ const memo=new Map();let catalog,revision;
  let cache;try{if(typeof CacheService!=='undefined')cache=CacheService.getScriptCache();}catch{}
- const key=path=>'calendar-source:v1:'+path;
+ const key=path=>'calendar-source:v2:'+revision+':'+path;
  function documents(paths,missing=false){
+  revision ||= scheduleRevision();
   const pending=[];
   for(const path of new Set(paths)){
    const remembered=memo.get(path);
@@ -40,10 +42,10 @@ export function createEventReader({fresh=false}={}){
     const raw=JSON.parse(response.getContentText());
     if(!raw||typeof raw.updateTime!=='string')throw Error('Invalid calendar source.');
     const value={...decode({mapValue:{fields:raw.fields}}),updatedAt:raw.updateTime};
-    const entry={value,until:Date.now()+60000};memo.set(path,entry);
+    const entry={value,until:Date.now()+21600000};memo.set(path,entry);
     // Worst-case UTF-8 size stays below Apps Script's 100 KB per-item limit.
     const serialized=JSON.stringify(entry);
-    if(serialized.length<25000)try{cache?.put(key(path),serialized,60);}catch{}
+    if(serialized.length<25000)try{cache?.put(key(path),serialized,21600);}catch{}
    });
   }
   return paths.map(path=>memo.get(path).value);

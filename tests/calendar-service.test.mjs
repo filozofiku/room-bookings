@@ -9,7 +9,7 @@ function service({cached=false}={}){
  const data=new Map(),calls=[],cache=new Map();let clock=Date.now();
  class Clock extends Date{static now(){return clock;}}
  const response=(status,body)=>({getResponseCode:()=>status,getContentText:()=>JSON.stringify(body)});
- const fetch=url=>{calls.push(url);if(url.includes('/calendarDays/')&&!data.has(url))return response(200,{fields:encode({fetActive:true}).mapValue.fields,updateTime:'2026-09-15T00:00:00Z'});if(!data.has(url))return response(404,{});const value=data.get(url);if(value.error)return response(value.error,{});return response(200,value);};
+ const fetch=url=>{calls.push(url);if(url.endsWith('/publicSchedule/current'))return response(200,{fields:{updatedAt:{timestampValue:'2026-12-20T00:00:00Z'}}});if(url.includes('/calendarDays/')&&!data.has(url))return response(200,{fields:encode({fetActive:true}).mapValue.fields,updateTime:'2026-09-15T00:00:00Z'});if(!data.has(url))return response(404,{});const value=data.get(url);if(value.error)return response(value.error,{});return response(200,value);};
  const ctx=vm.createContext({Intl,Date:Clock,URL,console,...(cached?{CacheService:{getScriptCache:()=>({get:key=>cache.get(key),put:(key,value)=>cache.set(key,value)})}}:{}),UrlFetchApp:{fetch,fetchAll:requests=>requests.map(r=>fetch(r.url))},ContentService:{MimeType:{ICAL:'text/calendar'},createTextOutput:body=>({setMimeType:type=>({body,type})})}});
  vm.runInContext(source,ctx);
  const prefix='https://firestore.googleapis.com/v1/projects/filozofiku/databases/(default)/documents/';
@@ -22,7 +22,7 @@ test('standalone Apps Script serves current single reservations, edits, location
  s.put('publicBookings/id1',booking);const first=s.get({booking:'id1'});assert.equal(first.type,'text/calendar');assert.match(first.body,/UID:id1@filozofiku.github.io/);assert.match(first.body,/DTSTART:20261109T090000Z/);assert.match(first.body,/DTEND:20261109T093000Z/);assert.doesNotMatch(first.body,/RRULE|student|ownerUid/);
  s.put('publicBookings/id1',{...booking,title:'Titull i ndryshuar',date:'2026-11-10',roomId:'',location:'Biblioteka',onlineUrl:'https://example.org/event'},'2026-11-08T11:00:00Z');const changed=s.get({booking:'id1'}).body;assert.match(changed,/UID:id1@filozofiku.github.io/);assert.match(changed,/SUMMARY:Titull i ndryshuar/);assert.match(changed,/LOCATION:Biblioteka/);assert.match(changed,/20261110T090000Z/);assert.match(changed,/https:\/\/example.org\/event/);assert.notEqual(changed.match(/SEQUENCE:(\d+)/)[1],first.body.match(/SEQUENCE:(\d+)/)[1]);
  s.data.delete(s.prefix+'publicBookings/id1');const removed=s.get({booking:'id1'}).body;assert.match(removed,/BEGIN:VCALENDAR/);assert.doesNotMatch(removed,/BEGIN:VEVENT/);
- assert(s.calls.every(url=>/\/(publicBookings|periods|rooms)\//.test(url)));
+ assert(s.calls.every(url=>/\/(publicBookings|periods|rooms|publicSchedule)\//.test(url)));
 });
 test('weekly classes end inclusively on 31 December, keep local times across DST and exclude holidays',()=>{
  const s=service(),url='https://filozofiku.github.io/calendar-classes.json';
@@ -85,17 +85,17 @@ test('all published classes retain their FET IDs and match the HTML used by the 
 test('public source cache expires, manual reads refresh immediately and source failures are never cached',()=>{
  const s=service({cached:true});s.put('periods/p1',{start:'10:00',end:'11:00'});s.put('rooms/r1',{name:'Room'});
  const booking={title:'Original',date:'2026-12-10',periodIds:['p1'],roomId:'r1'};s.put('publicBookings/one',booking);
- assert.match(s.get({booking:'one'}).body,/SUMMARY:Original/);assert.equal(s.calls.length,3);
- s.get({booking:'one'});assert.equal(s.calls.length,3);
+ assert.match(s.get({booking:'one'}).body,/SUMMARY:Original/);assert.equal(s.calls.length,4);
+ s.get({booking:'one'});assert.equal(s.calls.length,5);
  s.put('publicBookings/one',{...booking,title:'Changed'});
- assert.equal(s.fresh({booking:'one'}).title,'Changed');assert.equal(s.calls.length,6);
- assert.match(s.get({booking:'one'}).body,/SUMMARY:Changed/);assert.equal(s.calls.length,6);
- s.tick(60001);s.data.set(s.prefix+'publicBookings/one',{error:429});
- assert.throws(()=>s.get({booking:'one'}),/unavailable/);assert.throws(()=>s.get({booking:'one'}),/unavailable/);assert.equal(s.calls.length,8);
+ assert.equal(s.fresh({booking:'one'}).title,'Changed');assert.equal(s.calls.length,9);
+ assert.match(s.get({booking:'one'}).body,/SUMMARY:Changed/);assert.equal(s.calls.length,10);
+ s.tick(21600001);s.data.set(s.prefix+'publicBookings/one',{error:429});
+ assert.throws(()=>s.get({booking:'one'}),/unavailable/);assert.throws(()=>s.get({booking:'one'}),/unavailable/);
  s.put('publicBookings/one',{...booking,title:'Recovered'});assert.match(s.get({booking:'one'}).body,/SUMMARY:Recovered/);
- s.tick(60001);s.data.delete(s.prefix+'publicBookings/one');assert.doesNotMatch(s.get({booking:'one'}).body,/BEGIN:VEVENT/);
+ s.tick(21600001);s.data.delete(s.prefix+'publicBookings/one');assert.doesNotMatch(s.get({booking:'one'}).body,/BEGIN:VEVENT/);
  s.put('publicBookings/one',booking);assert.match(s.get({booking:'one'}).body,/SUMMARY:Original/);
- assert([...s.cache.keys()].every(key=>/^calendar-source:v1:(publicBookings|periods|rooms)\//.test(key)));
+ assert([...s.cache.keys()].every(key=>/^calendar-source:v2:2026-12-20T00:00:00Z:(publicBookings|periods|rooms|publicSchedule)\//.test(key)));
 });
 test('cache eviction, unavailable cache and large public documents still permit fresh reads',()=>{
  const s=service({cached:true});s.put('publicBookings/one',{title:'Large',date:'2026-12-10',periodIds:['p1'],description:'x'.repeat(26000)});s.put('periods/p1',{start:'10:00',end:'11:00'});

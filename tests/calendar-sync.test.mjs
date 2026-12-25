@@ -28,7 +28,7 @@ function fixture(){
  const state=()=>{if(!users.has(user))users.set(user,{properties:new Map(),triggers:[]});return users.get(user);};
  const encode=v=>typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:Array.isArray(v)?{arrayValue:{values:v.map(encode)}}:{mapValue:{fields:Object.fromEntries(Object.entries(v).map(([k,v])=>[k,encode(v)]))}};
  const response=(status,data)=>({getResponseCode:()=>status,getContentText:()=>data?JSON.stringify(data):''});
- const fetch=(url,options={})=>{if(url==='https://filozofiku.github.io/calendar-classes.json')return response(catalog?200:503,catalog);if(url.includes('firestore.googleapis.com')){sourceReads.push(url.split('/documents/')[1]);if(unavailable)return response(503,{});const path=url.split('/documents/')[1];const value=events.get(path)||(path.startsWith('calendarDays/')?{fetActive:true}:null);return value?response(200,{fields:encode(value).mapValue.fields,updateTime:'2026-11-08T10:00:00Z'}):response(404,{});}
+ const fetch=(url,options={})=>{if(url==='https://filozofiku.github.io/calendar-classes.json')return response(catalog?200:503,catalog);if(url.includes('firestore.googleapis.com')){sourceReads.push(url.split('/documents/')[1]);if(unavailable)return response(503,{});const path=url.split('/documents/')[1];if(path==='publicSchedule/current')return response(200,{fields:{updatedAt:{timestampValue:'2026-12-20T00:00:00Z'}}});const value=events.get(path)||(path.startsWith('calendarDays/')?{fetActive:true}:null);return value?response(200,{fields:encode(value).mapValue.fields,updateTime:'2026-11-08T10:00:00Z'}):response(404,{});}
   assert(url.startsWith('https://www.googleapis.com/calendar/v3/'));assert.equal(options.headers.Authorization,'Bearer '+user);requests.push({user,url,...options});
   if(googleFailure&&url.includes(googleFailure.includes))return response(googleFailure.status,{error:{message:googleFailure.status===401?'Invalid Credentials':'Insufficient Permission',errors:[{reason:googleFailure.status===401?'authError':'insufficientPermissions'}]}});
   const body=options.payload?JSON.parse(options.payload):null;
@@ -86,10 +86,10 @@ test('sync shares semester dates across classes and users while manual refresh b
  f.setCatalog({semesterStart:'2026-09-15',semesterEnd:'2026-12-31',classes:[weekly,{...weekly,id:'class-2',start:'11:00',end:'12:00'}]});
  for(const user of ['alice','bob']){f.as(user);for(const id of ['class-1','class-2'])f.api.connectFacultyActivity({kind:'class',id});}
  f.as('alice');f.cache.clear();f.sourceReads.length=0;f.api.syncFacultyCalendar();
- const first=f.sourceReads.length;assert.equal(first,15);assert.equal(new Set(f.sourceReads).size,first);
- f.as('bob');f.api.syncFacultyCalendar();assert.equal(f.sourceReads.length,first);
- assert([...f.cache.keys()].every(key=>key.startsWith('calendar-source:v1:calendarDays/')));
+ const first=f.sourceReads.length;assert.equal(first,16);assert.equal(new Set(f.sourceReads).size,first);
+ f.as('bob');f.api.syncFacultyCalendar();assert.equal(f.sourceReads.length,first+1);
+ assert([...f.cache.keys()].every(key=>key.startsWith('calendar-source:v2:2026-12-20T00:00:00Z:calendarDays/')));
  f.events.set('calendarDays/2026-11-23',{fetActive:false});
- f.api.checkFacultyCalendar();assert.equal(f.sourceReads.length,first*2);
+ f.api.checkFacultyCalendar();assert.equal(f.sourceReads.length,first*2+1);
  assert([...f.calendarEvents.entries()].filter(([path])=>path.includes('bob-calendar')).every(([,e])=>e.recurrence.includes('EXDATE;TZID=Europe/Tirane:20261123T'+e.start.dateTime.slice(11).replaceAll(':',''))));
 });

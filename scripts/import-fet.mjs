@@ -153,6 +153,7 @@ try {
       if (change.type==='delete') batch.delete(change.ref);
       else batch.set(change.ref,change.data);
     }
+    batch.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
     await batch.commit();
     console.log(`Applied ${Math.min(i+200,changes.length)} / ${changes.length}`);
   }

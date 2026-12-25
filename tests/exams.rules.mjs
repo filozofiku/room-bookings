@@ -19,7 +19,7 @@ test('exam reservations enforce full-day cohorts atomically across roles, modes,
  async function reset(){
   await env.clearFirestore();
   await seed('users/owner',{active:true,role:'teacher'});await seed('users/other',{active:true,role:'teacher'});await seed('users/manager',{active:true,role:'admin',canCancelAll:true});
-  await seed('settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-09-01',endDate:'2026-12-31',auditLoggingRequired:true,periodOrder:Object.fromEntries(periods.map((p,i)=>[p.id,i])),validPeriodRanges:validPeriodRanges(periods)});
+  await seed('settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-09-01',endDate:'2026-12-31',auditLoggingRequired:true,scheduleRevisionRequired:true,periodOrder:Object.fromEntries(periods.map((p,i)=>[p.id,i])),validPeriodRanges:validPeriodRanges(periods)});
   await seed('resourceCatalog/current',{groups:{g_one:'Teaching subgroup'},teachers:{},rooms:{r_one:'Salla 014',r_two:'Salla 101',r_9c3ca97a27ce:'Salla 102'}});
   for(const day of [date,nextDate,'2027-02-15','2027-01-14','2027-02-16'])await seed('calendarDays/'+day,{weekday:'5',bookingAllowed:true,fetActive:false});
  }

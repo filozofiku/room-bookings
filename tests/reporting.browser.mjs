@@ -14,9 +14,15 @@ const store=new Map([
  ['reportSettings/traffic',{status:'ready',lastSuccessAt:stamp('2026-11-15T10:00Z')}],
  ['reportSettings/subscriptions',{status:'ready',emailActive:9,calendarActive:2,calendarUnclassified:1,lastSuccessAt:stamp('2026-11-15T10:00Z'),calendarTrackedFrom:stamp('2026-11-15T09:00Z')}]
 ]);window.testStore=store;window.testQueries=[];
-export const collection=(db,path)=>path;export const doc=(db,...parts)=>({path:parts.join('/')});export const query=path=>path;export const where=(...args)=>args;export const serverTimestamp=()=>stamp('2026-11-15T10:00Z');export const runTransaction=async()=>{};
+export const collection=(db,path)=>path;export const doc=(db,...parts)=>({path:parts.join('/')});export const query=(path,...filters)=>({path,filters});export const where=(...args)=>args;export const serverTimestamp=()=>stamp('2026-11-15T10:00Z');export const runTransaction=async()=>{};
 export const getDoc=async ref=>{window.testQueries.push(ref.path);if(window.testDelay){await window.testDelay;}return {exists:()=>store.has(ref.path),data:()=>store.get(ref.path)};};
-export const getDocs=async path=>{window.testQueries.push(path);if(window.testFail)throw Error('unavailable');return {docs:[...store].filter(([key])=>key.startsWith(path+'/')).map(([key,data])=>({id:key.split('/').at(-1),data:()=>data}))};};
+export const orderBy=(field,direction='asc')=>({order:field,direction});export const limit=count=>({limit:count});export const startAfter=cursor=>({after:cursor.id});export const documentId=()=>'__name__';
+export const getDocs=async ref=>{const path=ref.path||ref,filters=ref.filters||[];window.testQueries=window.testQueries||[];window.testQueries.push(path);window.testQuerySpecs=window.testQuerySpecs||[];window.testQuerySpecs.push({path,filters});if(window.testFail)throw Error('unavailable');
+ const value=(s,field)=>field==='__name__'?s.id:field.split('.').reduce((v,k)=>v?.[k],s.data());const scalar=v=>v instanceof Date?v.getTime():v&&typeof v.seconds==='number'?v.seconds*1000:v;
+ let docs=[...store.keys()].filter(k=>k.startsWith(path+'/')&&k.slice(path.length+1).indexOf('/')<0).map(k=>({id:k.split('/').at(-1),data:()=>store.get(k)})).filter(s=>filters.filter(Array.isArray).every(([field,op,v])=>{const a=scalar(value(s,field)),b=scalar(v);if(a===undefined)return false;return op==='=='?a===b:op==='in'?v.includes(a):op==='>='?a>=b:op==='>'?a>b:op==='<'?a<b:op==='<='?a<=b:false;}));
+ const order=filters.find(f=>f.order);if(order){docs=docs.filter(s=>value(s,order.order)!==undefined);docs.sort((a,b)=>{const av=scalar(value(a,order.order)),bv=scalar(value(b,order.order)),n=av<bv?-1:av>bv?1:a.id.localeCompare(b.id);return order.direction==='desc'?-n:n;});}else docs.sort((a,b)=>a.id.localeCompare(b.id));
+ const after=filters.find(f=>f.after);if(after)docs=docs.slice(docs.findIndex(s=>s.id===after.after)+1);const cap=filters.find(f=>f.limit);if(cap)docs=docs.slice(0,cap.limit);return {docs};};
+
 `;
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
 try{

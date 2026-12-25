@@ -7,6 +7,14 @@ service cloud.firestore {
     function controls() {
       return get(/databases/$(database)/documents/settings/control).data;
     }
+    function revisionWritten() {
+      return !controls().get('scheduleRevisionRequired',false) || getAfter(/databases/$(database)/documents/publicSchedule/current).data.updatedAt == request.time;
+    }
+    match /publicSchedule/{id} {
+      allow get: if id == 'current';
+      allow list,delete: if false;
+      allow create,update: if approved() && id == 'current' && request.resource.data.keys().hasOnly(['updatedAt']) && request.resource.data.updatedAt == request.time;
+    }
     function mailWorker() {
       return request.auth != null && request.auth.uid == 'cancellation-mail-worker' &&
         request.auth.token.get('cancellationMailWorker',false) == true;
@@ -416,7 +424,7 @@ service cloud.firestore {
             d.releasedKeys.toSet() == released.union(lesson.keys.toSet())) :
             (id in before && d.releasedKeys.toSet() == released.difference(lesson.keys.toSet()) && restoreIsFree(lesson) && movedReservationGone(id)));
       }
-      allow update: if approved() && changeClass();
+      allow update: if approved() && changeClass() && revisionWritten();
       allow create, delete: if false;
     }
     match /regularClasses/{id} {
@@ -740,16 +748,16 @@ service cloud.firestore {
     }
     match /publicBookings/{id} {
       allow read: if true;
-      allow create: if approved() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
+      allow create: if approved() && revisionWritten() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
         mayCreate(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         publicMatches(id, getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow update: if approved() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
+      allow update: if approved() && revisionWritten() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         // Publication is required atomically. Check the teacher queue here to
         // leave room for private student validation on the reservation write.
         teacherEditRecorded(id,get(/databases/$(database)/documents/reservations/$(id)).data,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         getAfter(/databases/$(database)/documents/reservations/$(id)).data.revision == get(/databases/$(database)/documents/reservations/$(id)).data.get('revision',0)+1 &&
         publicMatches(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow delete: if approved() && controls().bookingOpen == true &&
+      allow delete: if approved() && revisionWritten() && controls().bookingOpen == true &&
         mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         !existsAfter(/databases/$(database)/documents/reservations/$(id));
     }

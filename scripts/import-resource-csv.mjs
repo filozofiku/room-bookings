@@ -104,6 +104,7 @@ try {
         if (write.delete) tx.delete(db.doc(write.path)); else tx.set(db.doc(write.path),write.data);
       }
       tx.set(db.doc(`timetableImports/${importId}`),{...plan.report,source:csvPath,hierarchySource:fetPath,backup,appliedAt:admin.firestore.FieldValue.serverTimestamp()});
+      tx.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
       tx.update(control,{bookingOpen:before.bookingOpen===true,csvImportPending:admin.firestore.FieldValue.delete(),timetableCsvSha256:sha256,regularClassesReady:true,regularClassesVersion:sha256,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
       return plan;
     });

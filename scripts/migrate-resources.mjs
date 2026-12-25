@@ -55,7 +55,8 @@ try {
       for (let i=0;i<writes.length;i+=200) {
         const batch = db.batch();
         writes.slice(i,i+200).forEach(([path,data])=>batch.set(db.doc(path),data));
-        await batch.commit();
+        batch.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
+    await batch.commit();
       }
       await control.update({slotStorage:'resources-v2',validPeriodRanges:ranges});
       console.log(`Migration complete. Booking remains paused. Backup: ${backup}`);

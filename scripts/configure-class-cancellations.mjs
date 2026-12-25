@@ -47,6 +47,7 @@ try{
    const prepared=await plan(tx);backup='/tmp/fet-before-class-cancellations-'+Date.now()+'.json';
    writeFileSync(backup,JSON.stringify(prepared.before),{mode:0o600});
    for(const write of prepared.writes)tx.set(db.doc(write.path),write.data,{merge:write.merge===true});
+      tx.set(db.doc('publicSchedule/current'),{updatedAt:admin.firestore.FieldValue.serverTimestamp()});
    tx.update(db.doc('settings/control'),{regularClassesReady:true,regularClassesVersion:version});
    return prepared;
   });
