@@ -1,5 +1,7 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+"Provimet":"Exams",
+"Abonohuni për njoftime për provimet e grupit tuaj.":"Subscribe to notifications about your group’s exams.",
 "Njoftime për provimet":"Exam notifications",
 "Zgjidhni grupin tuaj, p.sh. Psikologji-1BA, dhe merrni email për provime të reja, ndryshime të orës, sallës ose mënyrës së zhvillimit dhe anulime.":"Choose your group, e.g. Psikologji-1BA, and receive emails about new exams, changes to times, rooms or delivery modes, and cancellations.",
 "Zgjidhni grupet e provimeve":"Choose exam groups",

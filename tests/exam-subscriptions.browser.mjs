@@ -3,7 +3,9 @@ import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`),{chromium}=require('playwright');
 const source=readFileSync('public-schedule/index.html','utf8');
-const section=source.slice(source.indexOf('    <section id="examEmailSubscriptions"'),source.indexOf('    <details id="scheduleChanges"')).replaceAll(' hidden>','>');
+const choicesStart=source.indexOf('<div class="personal-choices"');
+const choices=source.slice(choicesStart,source.indexOf('</div>',choicesStart)+6);
+const section=(choices+source.slice(source.indexOf('    <details id="studentEmailSubscriptions"'),source.indexOf('    <details id="scheduleChanges"'))).replaceAll(' hidden>','>');
 const styles=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match=>match[0]).join('');
 const harness=`<!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${styles}<link rel="stylesheet" href="/university-shell.css"></head><body><main style="max-width:1000px;margin:24px auto;padding:0 16px">${section}</main><script type="module">
  import {createStudentSubscriptions} from '/student-subscriptions.js';import {EN} from '/i18n.js';
@@ -22,6 +24,8 @@ try{
  await page.goto('https://exam-subscriptions.test/');await page.waitForFunction(()=>window.controller);
  assert.equal(await page.evaluate(()=>calls),0);assert.equal(await page.evaluate(()=>reads),0);
  assert.equal(await page.locator('#studentExamGroup option').count(),37);
+ assert.equal(await page.locator('.personal-choices > button').count(),5);
+ assert.equal(await page.locator('#openExamEmailSubscriptions strong').textContent(),'Provimet');
  await page.click('#openExamEmailSubscriptions');await page.waitForFunction(()=>document.querySelector('#studentEmailSubscriptions').dataset.subscriptionState==='active');
  assert.equal(await page.locator('#studentExamGroup').evaluate(el=>el===document.activeElement),true);
  await page.selectOption('#studentExamGroup','eg_16');await page.click('#studentExamAdd');await page.click('#studentExamAdd');

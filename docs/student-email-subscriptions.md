@@ -54,7 +54,7 @@ Rules/browser tests use the same `TEST_MODULES_DIR` setup as the existing suites
 
 ## Exam cohorts
 
-In **Orari im → Njoftime për provimet → Zgjidhni grupet e provimeve**, choose
+In **Orari im → Provimet**, choose
 one or more of the 36 whole-year exam cohorts, such as **Psikologji-1BA**, add
 each group, and save the subscription. No saved teaching timetable is required.
 The card opens the existing email subscription panel; exam and regular choices

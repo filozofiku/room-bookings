@@ -200,6 +200,7 @@
         <button type="button" data-personal-kind="rooms" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21V3h12v18M10 12h1"/></svg></span><strong>Sallat</strong><span>Ndiqni aktivitetet në sallat që zgjidhni.</span></button>
         <button type="button" data-personal-kind="teachers" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4M3 12h3m12 0h3"/></svg></span><strong>Mësimdhënësit</strong><span>Ndiqni aktivitetet e mësimdhënësve tuaj.</span></button>
         <button type="button" data-personal-kind="activity" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"/></svg></span><strong>Rezervimet</strong><span>Zgjidhni rezervime të veçanta për këtë javë.</span></button>
+        <button type="button" id="openExamEmailSubscriptions" aria-controls="studentEmailSubscriptions"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v18h14V3h-4M9 2h6v4H9zM8 12l2 2 5-5M8 18h8"/></svg></span><strong>Provimet</strong><span>Abonohuni për njoftime për provimet e grupit tuaj.</span></button>
       </div>
       <button type="button" class="personal-individual" data-personal-kind="course" aria-pressed="false">Ose zgjidhni një aktivitet mësimor të veçantë →</button>
       <p class="personal-step personal-second-step">2 · Shtoni përzgjedhjet dhe shihni aktivitetet tuaja</p>
@@ -221,10 +222,6 @@
       <p>Për widget, instaloni Google Calendar në Android ose iPhone, aktivizoni kalendarin “Fakulteti Filozofik · Orari im” dhe shtoni widget-in Calendar në ekranin bazë. Widget-i vjen nga aplikacioni i kalendarit.</p>
       <a id="managePersonalCalendar" target="_blank" rel="noopener noreferrer" hidden>Menaxhoni lidhjen e kalendarit ↗</a>
     </details>
-    <section id="examEmailSubscriptions" class="card filters exam-email-subscriptions" aria-labelledby="examEmailHeading" hidden>
-      <div class="exam-email-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"/></svg></div>
-      <div><h2 id="examEmailHeading" class="section-heading">Njoftime për provimet</h2><p>Zgjidhni grupin tuaj, p.sh. Psikologji-1BA, dhe merrni email për provime të reja, ndryshime të orës, sallës ose mënyrës së zhvillimit dhe anulime.</p><button type="button" class="tool-btn" id="openExamEmailSubscriptions">Zgjidhni grupet e provimeve</button></div>
-    </section>
     <details id="studentEmailSubscriptions" class="card filters student-email-subscriptions" hidden>
       <summary>Njoftime me email</summary>
       <p>Abonohuni në një ose më shumë përzgjedhje. Do të merrni email për anulime, zhvendosje, ndryshime dhe rezervime të reja, edhe kur nuk e keni hapur faqen.</p>
@@ -773,7 +770,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $('heroStatistics').hidden=personal||state.page==='exams';$('heroDescription').textContent=t(state.page==='exams'?'Orari i provimeve për periudhën 15 janar – 15 shkurt 2027.':personal?'Zgjidhni çfarë dëshironi të ndiqni dhe ndërtoni orarin tuaj personal.':'Gjej orarin e grupit të studentëve, mësimdhënësit ose sallës. Kontrollo cilat salla janë të lira gjatë kohës që të nevojitet.');
     $('personalCalendarConnection').hidden=!personal;personalCalendar.render();
     $('installApp').hidden=!personal;
-    $('studentEmailSubscriptions').hidden=!personal;$('examEmailSubscriptions').hidden=!personal;
+    $('studentEmailSubscriptions').hidden=!personal;
     studentSubscriptions.render();
     $('personalSchedules').hidden=!personal||empty;$('scheduleChanges').hidden=!personal||empty;
     $('personalEmpty').hidden=!empty;$('scheduleResults').hidden=empty;
