@@ -1,5 +1,15 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+"Njoftime për provimet":"Exam notifications",
+"Zgjidhni grupin tuaj, p.sh. Psikologji-1BA, dhe merrni email për provime të reja, ndryshime të orës, sallës ose mënyrës së zhvillimit dhe anulime.":"Choose your group, e.g. Psikologji-1BA, and receive emails about new exams, changes to times, rooms or delivery modes, and cancellations.",
+"Zgjidhni grupet e provimeve":"Choose exam groups",
+"Grupet e provimeve":"Exam groups",
+"Abonimi përfshin të gjitha provimet e grupit: fizikisht, online dhe dorëzim të detyrës. Zgjidhni grupin, shtojeni dhe klikoni “Ruani abonimin”.":"Subscriptions cover every exam for the group: in person, online and assignment submissions. Choose a group, add it and click “Save subscription”.",
+"Zgjidhni grupin e provimeve":"Choose an exam group",
+"Zgjidhni grupin…":"Choose a group…",
+"Shtoni grupin":"Add group",
+"Provimet · {group}":"Exams · {group}",
+"Mund të abonoheni në deri 150 përzgjedhje.":"You can subscribe to up to 150 selections.",
 "Orari i provimeve për periudhën 15 janar – 15 shkurt 2027.":"Exam schedule for 15 January – 15 February 2027.",
 "Provimet nuk përfshihen në emailin javor.":"Exams are excluded from the weekly email.",
 "Afati Janar 2027":"January 2027 exam session",

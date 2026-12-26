@@ -1,3 +1,4 @@
+import {EXAM_GROUPS,isExam,modeLabel} from '../public-schedule/exams.js';
 import {createHash} from 'node:crypto';
 import {timestamp} from './firestore-rest.js';
 import {subscriptionSelections} from '../public-schedule/student-subscription-model.js';
@@ -13,7 +14,7 @@ function regularView(lesson,date=''){
 function bookingView(booking,catalog,periods){
  if(!booking)return null;
  const selected=(booking.periodIds||[]).map(id=>periods.find(p=>p.id===id)).filter(Boolean).sort((a,b)=>a.start.localeCompare(b.start));
- return {title:booking.title,tag:booking.lessonType||'',date:booking.date,weekday:(new Date(booking.date+'T12:00:00Z').getUTCDay()+6)%7,start:selected[0]?.start||'',end:selected.at(-1)?.end||'',room:catalog.rooms?.[booking.roomId]||booking.location||'',teachers:names(booking.teacherIds,catalog.teachers),groups:names(booking.groupIds,{...catalog.groups,...catalog.groupNames}),description:booking.description||'',onlineUrl:booking.onlineUrl||''};
+ return {title:booking.title,tag:booking.lessonType||'',date:booking.date,weekday:(new Date(booking.date+'T12:00:00Z').getUTCDay()+6)%7,start:selected[0]?.start||'',end:selected.at(-1)?.end||'',room:catalog.rooms?.[booking.roomId]||booking.location||'',teachers:names(booking.teacherIds,catalog.teachers),groups:names(booking.groupIds,{...catalog.groups,...catalog.groupNames,...EXAM_GROUPS}),mode:isExam(booking)?modeLabel(booking.mode):'',description:booking.description||'',onlineUrl:booking.onlineUrl||''};
 }
 export function changeViews(event,catalog={},periods=[]){
  if(event.source==='regular')return [regularView(event.lesson,event.date)];
@@ -23,6 +24,7 @@ export function changeViews(event,catalog={},periods=[]){
  return result;
 }
 export function matchesSelection(item,event,catalog={},periods=[]){
+ if(item.kind==='exams')return event.source==='reservation'&&[event.before,event.after].some(booking=>isExam(booking)&&booking.groupIds?.includes(item.groupId));
  if(item.kind==='activities'&&item.booking)return event.source==='reservation'&&item.id===event.entityId;
  if(item.kind==='activities'&&Array.isArray(item.classIds)&&item.classIds.length){
   return event.source==='reservation'?[event.before,event.after].some(b=>item.classIds.includes(b?.classMove?.classId)):item.classIds.includes(event.entityId);
@@ -50,9 +52,10 @@ export function subscribedToChange(subscription,event,catalog,periods){
 const url='https://filozofiku.github.io/#orari/im';
 export function scheduleChangeEmail(event,catalog,periods){
  const views=changeViews(event,catalog,periods),moved=Boolean(event.after?.classMove)&&event.action==='created';
- const action=moved?'Mësimi u zhvendos':({created:'Rezervim i ri',edited:'Rezervimi u ndryshua',cancelled:event.source==='regular'?'Mësimi u anulua':'Rezervimi u anulua',restored:'Mësimi u rikthye',updated:'Orari u ndryshua'})[event.action]||'Ndryshim në orar';
+ const exam=event.source==='reservation'&&[event.before,event.after].some(isExam);
+ const action=exam?({created:'Provim i ri',edited:'Provimi u ndryshua',cancelled:'Provimi u anulua'}[event.action]||'Ndryshim në provim'):moved?'Mësimi u zhvendos':({created:'Rezervim i ri',edited:'Rezervimi u ndryshua',cancelled:event.source==='regular'?'Mësimi u anulua':'Rezervimi u anulua',restored:'Mësimi u rikthye',updated:'Orari u ndryshua'})[event.action]||'Ndryshim në orar';
  const lines=[action,''];
- const describe=view=>[view.title,view.date||['E hënë','E martë','E mërkurë','E enjte','E premte','E shtunë','E diel'][view.weekday],view.start+'–'+view.end,view.room,view.teachers.join(' · '),view.groups.join(' · '),view.onlineUrl,view.description].filter(Boolean).join('\n');
+ const describe=view=>[view.title,view.date||['E hënë','E martë','E mërkurë','E enjte','E premte','E shtunë','E diel'][view.weekday],view.start+'–'+view.end,view.mode,view.room,view.teachers.join(' · '),view.groups.join(' · '),view.onlineUrl,view.description].filter(Boolean).join('\n');
  if(event.source==='timetable'){
   const before=regularView(event.before),after=regularView(event.after);
   if(before)lines.push('Më parë:',describe(before),'');if(after)lines.push('Tani:',describe(after),'');

@@ -51,3 +51,23 @@ Validation: `tests/schedule-subscriptions.test.mjs`,
 `tests/schedule-subscriptions.browser.mjs`, `tests/apps-script.test.mjs`,
 and the existing class move/edit/cancellation and personal-calendar suites.
 Rules/browser tests use the same `TEST_MODULES_DIR` setup as the existing suites.
+
+## Exam cohorts
+
+In **Orari im → Njoftime për provimet → Zgjidhni grupet e provimeve**, choose
+one or more of the 36 whole-year exam cohorts, such as **Psikologji-1BA**, add
+each group, and save the subscription. No saved teaching timetable is required.
+The card opens the existing email subscription panel; exam and regular choices
+share one account subscription and can be managed together. Removing the final
+choice and saving stops the subscription; the stop-all button remains available.
+
+Exam choices use `{kind:'exams',name,groupId}` with stable `EXAM_GROUPS` IDs.
+They are email choices only and do not change local calendar selections. The
+worker matches confirmed exam creations, edits and cancellations against both
+old and new cohort IDs, including multi-cohort exams and all delivery modes.
+Normal classes and other exam cohorts do not match. Start timestamps, private
+receipts, opt-out checks and delivery deduplication use the existing pipeline.
+Emails show the exam cohort names and delivery mode. New subscriptions receive
+future changes, without replaying earlier events. No extra polling or collection
+queries are introduced. Publish both copies of the subscription model and the
+rebuilt Apps Script worker before enabling the public card.

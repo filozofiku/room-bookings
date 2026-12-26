@@ -221,6 +221,10 @@
       <p>Për widget, instaloni Google Calendar në Android ose iPhone, aktivizoni kalendarin “Fakulteti Filozofik · Orari im” dhe shtoni widget-in Calendar në ekranin bazë. Widget-i vjen nga aplikacioni i kalendarit.</p>
       <a id="managePersonalCalendar" target="_blank" rel="noopener noreferrer" hidden>Menaxhoni lidhjen e kalendarit ↗</a>
     </details>
+    <section id="examEmailSubscriptions" class="card filters exam-email-subscriptions" aria-labelledby="examEmailHeading" hidden>
+      <div class="exam-email-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"/></svg></div>
+      <div><h2 id="examEmailHeading" class="section-heading">Njoftime për provimet</h2><p>Zgjidhni grupin tuaj, p.sh. Psikologji-1BA, dhe merrni email për provime të reja, ndryshime të orës, sallës ose mënyrës së zhvillimit dhe anulime.</p><button type="button" class="tool-btn" id="openExamEmailSubscriptions">Zgjidhni grupet e provimeve</button></div>
+    </section>
     <details id="studentEmailSubscriptions" class="card filters student-email-subscriptions" hidden>
       <summary>Njoftime me email</summary>
       <p>Abonohuni në një ose më shumë përzgjedhje. Do të merrni email për anulime, zhvendosje, ndryshime dhe rezervime të reja, edhe kur nuk e keni hapur faqen.</p>
@@ -231,6 +235,12 @@
       <p id="studentEmailDraftHint"></p>
       <button type="button" class="tool-btn" id="studentEmailLogin" disabled>Hyni me emailin studentor</button>
       <button type="button" class="tool-btn" id="studentEmailLogout" hidden>Dilni nga llogaria studentore</button>
+      <section id="studentExamEmailOptions" class="exam-email-options" aria-labelledby="studentExamEmailHeading">
+        <h3 id="studentExamEmailHeading">Grupet e provimeve</h3>
+        <p>Abonimi përfshin të gjitha provimet e grupit: fizikisht, online dhe dorëzim të detyrës. Zgjidhni grupin, shtojeni dhe klikoni “Ruani abonimin”.</p>
+        <label for="studentExamGroup">Zgjidhni grupin e provimeve</label>
+        <div class="exam-email-picker"><select id="studentExamGroup"><option value="">Zgjidhni grupin…</option></select><button type="button" class="tool-btn" id="studentExamAdd">Shtoni grupin</button></div>
+      </section>
       <fieldset id="studentEmailChoices" aria-label="Përzgjedhjet për njoftime"></fieldset>
       <button type="button" class="tool-btn" id="studentEmailSave" hidden>Ruani abonimin</button>
       <button type="button" class="tool-btn" id="studentEmailStop" hidden>Ndaloni të gjitha njoftimet</button>
@@ -763,7 +773,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     $('heroStatistics').hidden=personal||state.page==='exams';$('heroDescription').textContent=t(state.page==='exams'?'Orari i provimeve për periudhën 15 janar – 15 shkurt 2027.':personal?'Zgjidhni çfarë dëshironi të ndiqni dhe ndërtoni orarin tuaj personal.':'Gjej orarin e grupit të studentëve, mësimdhënësit ose sallës. Kontrollo cilat salla janë të lira gjatë kohës që të nevojitet.');
     $('personalCalendarConnection').hidden=!personal;personalCalendar.render();
     $('installApp').hidden=!personal;
-    $('studentEmailSubscriptions').hidden=!personal;
+    $('studentEmailSubscriptions').hidden=!personal;$('examEmailSubscriptions').hidden=!personal;
     studentSubscriptions.render();
     $('personalSchedules').hidden=!personal||empty;$('scheduleChanges').hidden=!personal||empty;
     $('personalEmpty').hidden=!empty;$('scheduleResults').hidden=empty;
@@ -1022,6 +1032,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   }});
   const personalCalendar=createPersonalCalendar({root:$('personalCalendarConnection'),context:()=>({saved:savedSchedules,data}),t});
   const studentSubscriptions=createStudentSubscriptions({root:$('studentEmailSubscriptions'),context:()=>({saved:savedSchedules}),t,label:selectionName});
+  $('openExamEmailSubscriptions').onclick=()=>studentSubscriptions.openExams();
   const experience=createStudentExperience({context:()=>({data,saved:savedSchedules,publicState,dates:datesInView(),personal:state.page==='personal'}),addSelection,isSelected,t,label,dateLabel:displayDate,timeLabel:hours,language:getLanguage,openResource,openActivity,openHistorical,activityHref});
   $('showPersonalAgenda').onclick=()=>{switchPage('personal');setCategory('mine');$('selectedTitle').scrollIntoView({block:'nearest'});};
   $("refreshFiles").addEventListener("click",()=>window.location.reload());

@@ -150,3 +150,12 @@ test('terminal missing-teacher mappings appear in sanitized batch diagnostics on
  const report=JSON.parse(f.props.get('LAST_RUN'));assert.equal(report.errorCodes['missing-teacher-recipient'],1);assert.equal(report.errors,1);
  const result=f.records.get('teacherNotifications/event__created');assert.equal(result.status,'failed');assert.equal(result.attempts,1);
 });
+
+test('Apps Script delivers whole-year exam changes with cohort names and modes exactly once',async()=>{
+ const f=fixture(),started=Date.parse('2026-11-16T06:00:00Z');
+ const item={kind:'exams',name:'Psikologji-1BA',groupId:'eg_16'};
+ f.records.set('scheduleSubscriptions/student',{email:'ana@student.uni-pr.edu',active:true,createdAt:timestamp(started),updatedAt:timestamp(started),selections:{[JSON.stringify(item)]:timestamp(started)}});
+ f.records.set('scheduleChangeEvents/exam',{source:'reservation',entityId:'exam',action:'created',before:null,after:{...f.booking,eventType:'Provim',groupIds:['eg_16','eg_17'],mode:'submission'},occurredAt:timestamp(started+1000),status:'pending'});
+ await f.context.runEmailWorker();f.props.set('LAST_QUEUE_SCAN','0');await f.context.runEmailWorker();
+ const emails=f.sent.filter(mail=>mail.to==='ana@student.uni-pr.edu');assert.equal(emails.length,1);assert.match(emails[0].subject,/Provim i ri/);assert.match(emails[0].body,/Psikologji-1BA/);assert.match(emails[0].body,/Dorëzim i detyrës/);
+});

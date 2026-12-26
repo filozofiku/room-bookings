@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {timestamp} from '../mailer/firestore-rest.js';
-import {isStudentEmail,subscriptionKey,identifySubscribedClass} from '../public-schedule/student-subscription-model.js';
+import {isStudentEmail,subscriptionKey,identifySubscribedClass,examSubscription,subscriptionSelections} from '../public-schedule/student-subscription-model.js';
 import {matchesSelection,subscribedToChange,scheduleChangeEmail,processScheduleChanges} from '../mailer/schedule-change-email.js';
 
 const catalog={rooms:{r1:'Room 1',r2:'Room 2'},teachers:{t1:'Teacher'},groups:{g1:'Group'},groupNames:{g1:'Group Automatic Subgroup'}};
@@ -76,4 +76,34 @@ test('regular cancellations, restoration, movement and official import emails ex
  assert.match(scheduleChangeEmail({...regular,after:null,before:regular.after,action:'restored'},catalog,periods).subject,/rikthye/);
  assert.match(scheduleChangeEmail({...event,after:{...booking,roomId:'r2',classMove:{original:booking,reason:'Move reason'}}},catalog,periods).text,/Mësimi u zhvendos[\s\S]*Room 1[\s\S]*Room 2[\s\S]*Move reason/);
  assert.match(scheduleChangeEmail({source:'timetable',entityId:'class-1',before:lesson,after:null,action:'updated'},catalog,periods).text,/Më parë/);
+});
+
+test('whole-year exam subscriptions match only confirmed exams and preserve start times across cohorts and modes',()=>{
+ const first=examSubscription('eg_16'),second=examSubscription('eg_17');
+ assert.equal(first.name,'Psikologji-1BA');assert.equal(subscriptionSelections(selection([first])).length,1);
+ assert.equal(subscriptionSelections(selection([{...first,groupId:'eg_missing'}])).length,0);
+ assert.equal(subscriptionSelections(selection([{...first,name:'Wrong group'}])).length,0);
+ const exam={...booking,eventType:'Provim',mode:'physical',groupIds:['eg_16','eg_18']};
+ for(const mode of ['physical','online','submission']){
+  const change={...event,after:{...exam,mode}};
+  assert(matchesSelection(first,change,catalog,periods));assert(!matchesSelection(second,change,catalog,periods));
+  assert(subscribedToChange(selection([first]),change,catalog,periods));
+  assert(!subscribedToChange(selection([first],{selections:{[subscriptionKey(first)]:timestamp(300)}}),change,catalog,periods));
+ }
+ assert(!matchesSelection(first,{...event,after:{...exam,eventType:'Panel'}},catalog,periods));
+ assert(!matchesSelection(first,{...event,source:'regular',lesson:{}},catalog,periods));
+ const edit={...event,action:'edited',before:exam,after:{...exam,groupIds:['eg_17']}};
+ for(const item of [first,second])assert(matchesSelection(item,edit,catalog,periods));
+ assert(matchesSelection(first,{...event,action:'cancelled',before:exam,after:null},catalog,periods));
+ const email=scheduleChangeEmail({...event,after:exam},catalog,periods);
+ assert.match(email.subject,/Provim i ri/);assert.match(email.text,/Psikologji-1BA/);assert.match(email.text,/Fizikisht/);assert(!email.text.includes('eg_16'));
+});
+test('exam email delivery deduplicates overlapping selections and honors removal before sending',async()=>{
+ const f=fixture(),exam={...booking,eventType:'Provim',mode:'submission',roomId:'',groupIds:['eg_16','eg_17']};
+ f.records.set('scheduleChangeEvents/change',{...event,after:exam});
+ f.records.set('scheduleSubscriptions/ana',selection([examSubscription('eg_16'),examSubscription('eg_17')]));
+ f.records.set('scheduleSubscriptions/bob',selection([examSubscription('eg_18')],{email:'bob@student.uni-pr.edu'}));
+ await f.run();await f.run();assert.equal(f.sent.length,1);assert.equal(f.sent[0].to,'ana@student.uni-pr.edu');assert.match(f.sent[0].text,/Dorëzim i detyrës/);
+ const g=fixture();g.records.set('scheduleChangeEvents/change',{...event,after:exam});g.records.set('scheduleSubscriptions/ana',selection([examSubscription('eg_16')]));g.records.delete('scheduleSubscriptions/bob');
+ g.afterClaim(()=>g.records.set('scheduleSubscriptions/ana',selection([],{active:false})));await g.run();assert.equal(g.sent.length,0);
 });

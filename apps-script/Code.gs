@@ -628,6 +628,49 @@ var UniversityMailer = (() => {
     }
   }
 
+  // public-schedule/exams.js
+  var EXAM_SESSION = Object.freeze({ id: "january-2027", title: "Afati Janar 2027", startDate: "2027-01-15", endDate: "2027-02-15" });
+  var EXAM_GROUPS = Object.freeze(Object.fromEntries([
+    "Antropologji dhe Trash\xEBgimi Kulturore-1BA",
+    "Antropologji dhe Trash\xEBgimi Kulturore-2BA",
+    "Antropologji dhe Trash\xEBgimi Kulturore-3BA",
+    "Trash\xEBgimi Kulturore-1MA",
+    "Filozofi-1BA",
+    "Filozofi-2BA",
+    "Filozofi-3BA",
+    "Filozofi Politike-1MA",
+    "Filozofi Politike-2MA",
+    "Histori-1BA",
+    "Histori-2BA",
+    "Histori-3BA",
+    "Koha e Re-1MA",
+    "Koha e Re-2MA",
+    "Arkivistik\xEB-1MA",
+    "Psikologji-1BA",
+    "Psikologji-2BA",
+    "Psikologji-3BA",
+    "Psikologji Klinike dhe Komuniteti-1MA",
+    "Psikologji Klinike dhe Komuniteti-2MA",
+    "Psikologji Shkollore dhe K\xEBshillim-1MA",
+    "Psikologji Shkollore dhe K\xEBshillim-2MA",
+    "Pun\xEB Sociale-1BA",
+    "Pun\xEB Sociale-2BA",
+    "Pun\xEB Sociale-3BA",
+    "Shkenca Politike-1BA",
+    "Shkenca Politike-2BA",
+    "Administrim Publik-3BA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare-3BA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare dhe Diplomaci-1MA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare dhe Diplomaci-2MA",
+    "Sociologji-1BA",
+    "Sociologji-2BA",
+    "Sociologji-3BA",
+    "Sociologji-1MA",
+    "Sociologji-2MA"
+  ].map((name, index) => [`eg_${String(index + 1).padStart(2, "0")}`, name])));
+  var isExam = (value) => (typeof value === "string" ? value : value?.eventType) === "Provim";
+  var modeLabel = (mode) => ({ physical: "Fizikisht", online: "Online", submission: "Dor\xEBzim i detyr\xEBs" })[mode] || "";
+
   // public-schedule/schedule-preferences.js
   var kinds = /* @__PURE__ */ new Set(["subgroups", "teachers", "rooms"]);
   var MAX_SAVED_SCHEDULES = 150;
@@ -639,12 +682,12 @@ var UniversityMailer = (() => {
   }
 
   // public-schedule/student-subscription-model.js
-  var isStudentEmail = (email) => typeof email === "string" && /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@student\.uni-pr\.edu$/i.test(email);
+  var validExamSubscription = (item) => item?.kind === "exams" && Object.hasOwn(EXAM_GROUPS, item.groupId) && item.name === EXAM_GROUPS[item.groupId];
   function subscriptionSelections(subscription) {
     return Object.entries(subscription?.selections || {}).slice(0, MAX_SAVED_SCHEDULES).flatMap(([key, since]) => {
       try {
         const item = JSON.parse(key);
-        return validSavedSelection(item) ? [{ key, item, since }] : [];
+        return validSavedSelection(item) || validExamSubscription(item) ? [{ key, item, since }] : [];
       } catch {
         return [];
       }
@@ -664,7 +707,7 @@ var UniversityMailer = (() => {
   function bookingView(booking, catalog, periods) {
     if (!booking) return null;
     const selected = (booking.periodIds || []).map((id) => periods.find((p) => p.id === id)).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start));
-    return { title: booking.title, tag: booking.lessonType || "", date: booking.date, weekday: ((/* @__PURE__ */ new Date(booking.date + "T12:00:00Z")).getUTCDay() + 6) % 7, start: selected[0]?.start || "", end: selected.at(-1)?.end || "", room: catalog.rooms?.[booking.roomId] || booking.location || "", teachers: names(booking.teacherIds, catalog.teachers), groups: names(booking.groupIds, { ...catalog.groups, ...catalog.groupNames }), description: booking.description || "", onlineUrl: booking.onlineUrl || "" };
+    return { title: booking.title, tag: booking.lessonType || "", date: booking.date, weekday: ((/* @__PURE__ */ new Date(booking.date + "T12:00:00Z")).getUTCDay() + 6) % 7, start: selected[0]?.start || "", end: selected.at(-1)?.end || "", room: catalog.rooms?.[booking.roomId] || booking.location || "", teachers: names(booking.teacherIds, catalog.teachers), groups: names(booking.groupIds, { ...catalog.groups, ...catalog.groupNames, ...EXAM_GROUPS }), mode: isExam(booking) ? modeLabel(booking.mode) : "", description: booking.description || "", onlineUrl: booking.onlineUrl || "" };
   }
   function changeViews(event, catalog = {}, periods = []) {
     if (event.source === "regular") return [regularView(event.lesson, event.date)];
@@ -674,6 +717,7 @@ var UniversityMailer = (() => {
     return result;
   }
   function matchesSelection(item, event, catalog = {}, periods = []) {
+    if (item.kind === "exams") return event.source === "reservation" && [event.before, event.after].some((booking) => isExam(booking) && booking.groupIds?.includes(item.groupId));
     if (item.kind === "activities" && item.booking) return event.source === "reservation" && item.id === event.entityId;
     if (item.kind === "activities" && Array.isArray(item.classIds) && item.classIds.length) {
       return event.source === "reservation" ? [event.before, event.after].some((b) => item.classIds.includes(b?.classMove?.classId)) : item.classIds.includes(event.entityId);
@@ -695,9 +739,10 @@ var UniversityMailer = (() => {
   var url = "https://filozofiku.github.io/#orari/im";
   function scheduleChangeEmail(event, catalog, periods) {
     const views = changeViews(event, catalog, periods), moved = Boolean(event.after?.classMove) && event.action === "created";
-    const action = moved ? "M\xEBsimi u zhvendos" : { created: "Rezervim i ri", edited: "Rezervimi u ndryshua", cancelled: event.source === "regular" ? "M\xEBsimi u anulua" : "Rezervimi u anulua", restored: "M\xEBsimi u rikthye", updated: "Orari u ndryshua" }[event.action] || "Ndryshim n\xEB orar";
+    const exam = event.source === "reservation" && [event.before, event.after].some(isExam);
+    const action = exam ? { created: "Provim i ri", edited: "Provimi u ndryshua", cancelled: "Provimi u anulua" }[event.action] || "Ndryshim n\xEB provim" : moved ? "M\xEBsimi u zhvendos" : { created: "Rezervim i ri", edited: "Rezervimi u ndryshua", cancelled: event.source === "regular" ? "M\xEBsimi u anulua" : "Rezervimi u anulua", restored: "M\xEBsimi u rikthye", updated: "Orari u ndryshua" }[event.action] || "Ndryshim n\xEB orar";
     const lines = [action, ""];
-    const describe = (view) => [view.title, view.date || ["E h\xEBn\xEB", "E mart\xEB", "E m\xEBrkur\xEB", "E enjte", "E premte", "E shtun\xEB", "E diel"][view.weekday], view.start + "\u2013" + view.end, view.room, view.teachers.join(" \xB7 "), view.groups.join(" \xB7 "), view.onlineUrl, view.description].filter(Boolean).join("\n");
+    const describe = (view) => [view.title, view.date || ["E h\xEBn\xEB", "E mart\xEB", "E m\xEBrkur\xEB", "E enjte", "E premte", "E shtun\xEB", "E diel"][view.weekday], view.start + "\u2013" + view.end, view.mode, view.room, view.teachers.join(" \xB7 "), view.groups.join(" \xB7 "), view.onlineUrl, view.description].filter(Boolean).join("\n");
     if (event.source === "timetable") {
       const before = regularView(event.before), after = regularView(event.after);
       if (before) lines.push("M\xEB par\xEB:", describe(before), "");

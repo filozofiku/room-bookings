@@ -1,0 +1,41 @@
+import {readFileSync,existsSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(`${process.env.TEST_MODULES_DIR}/package.json`),{chromium}=require('playwright');
+const source=readFileSync('public-schedule/index.html','utf8');
+const section=source.slice(source.indexOf('    <section id="examEmailSubscriptions"'),source.indexOf('    <details id="scheduleChanges"')).replaceAll(' hidden>','>');
+const styles=[...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match=>match[0]).join('');
+const harness=`<!doctype html><html lang="sq"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">${styles}<link rel="stylesheet" href="/university-shell.css"></head><body><main style="max-width:1000px;margin:24px auto;padding:0 16px">${section}</main><script type="module">
+ import {createStudentSubscriptions} from '/student-subscriptions.js';import {EN} from '/i18n.js';
+ let user={uid:'ana',email:'ana@student.uni-pr.edu',emailVerified:true},watch;window.calls=0;window.reads=0;window.lang='sq';window.fail=false;
+ const regular=JSON.stringify({kind:'subgroups',name:'Existing teaching group'}),stamp={seconds:1};
+ window.records=new Map([['ana',{email:user.email,active:true,selections:{[regular]:stamp},createdAt:stamp,updatedAt:stamp}]]);
+ const api={currentUser:()=>user,watch:cb=>{watch=cb;return cb(user);},login:async()=>user,logout:async()=>{user=null;await watch(null);},timestamp:()=>({seconds:3}),read:async uid=>{window.reads++;return records.get(uid)||null;},resolve:async item=>item,save:async(uid,data)=>{if(window.fail)throw Error('offline');records.set(uid,data);},stop:async uid=>records.set(uid,{...records.get(uid),active:false,selections:{}})};
+ window.account=async value=>{user=value;await watch(value);};
+ window.controller=createStudentSubscriptions({root:document.getElementById('studentEmailSubscriptions'),context:()=>({saved:[]}),t:(s,values={})=>Object.entries(values).reduce((text,[key,value])=>text.replaceAll('{'+key+'}',value),window.lang==='en'?(EN[s]||s):s),label:item=>item.name,connect:async()=>{window.calls++;return api;}});
+ document.getElementById('openExamEmailSubscriptions').onclick=()=>controller.openExams();controller.render();
+</script></body></html>`;
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:1200,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://exam-subscriptions.test/**',route=>{const path=new URL(route.request().url()).pathname.slice(1);if(!path)return route.fulfill({body:harness,contentType:'text/html'});if(!existsSync('public-schedule/'+path))return route.abort();return route.fulfill({body:readFileSync('public-schedule/'+path),contentType:path.endsWith('.css')?'text/css':'text/javascript'});});
+ await page.goto('https://exam-subscriptions.test/');await page.waitForFunction(()=>window.controller);
+ assert.equal(await page.evaluate(()=>calls),0);assert.equal(await page.evaluate(()=>reads),0);
+ assert.equal(await page.locator('#studentExamGroup option').count(),37);
+ await page.click('#openExamEmailSubscriptions');await page.waitForFunction(()=>document.querySelector('#studentEmailSubscriptions').dataset.subscriptionState==='active');
+ assert.equal(await page.locator('#studentExamGroup').evaluate(el=>el===document.activeElement),true);
+ await page.selectOption('#studentExamGroup','eg_16');await page.click('#studentExamAdd');await page.click('#studentExamAdd');
+ assert.equal(await page.getByText('Provimet · Psikologji-1BA',{exact:true}).count(),1);
+ await page.click('#studentEmailSave');await page.waitForFunction(()=>Object.keys(records.get('ana').selections).length===2);
+ const selected=await page.evaluate(()=>records.get('ana').selections);assert.equal(selected[JSON.stringify({kind:'subgroups',name:'Existing teaching group'})].seconds,1);assert.equal(selected[JSON.stringify({kind:'exams',name:'Psikologji-1BA',groupId:'eg_16'})].seconds,3);
+ await page.evaluate(()=>{window.lang='en';controller.render();});assert.equal(await page.getByText('Exams · Psikologji-1BA',{exact:true}).count(),1);
+ await page.getByText('Exams · Psikologji-1BA',{exact:true}).click();await page.click('#studentEmailSave');await page.waitForFunction(()=>Object.keys(records.get('ana').selections).length===1);
+ await page.evaluate(()=>account({uid:'bob',email:'bob@student.uni-pr.edu',emailVerified:true}));assert.equal(await page.locator('#studentEmailChoices input').count(),0,'account switching does not leak previous selections');
+ await page.selectOption('#studentExamGroup','eg_17');await page.click('#studentExamAdd');await page.click('#studentEmailSave');await page.waitForFunction(()=>records.get('bob')?.active===true);
+ assert.equal(await page.locator('#studentEmailChoices input:checked').count(),1,'exam subscriptions work without any saved timetable');
+ await page.evaluate(()=>{window.fail=true;});await page.selectOption('#studentExamGroup','eg_18');await page.click('#studentExamAdd');await page.click('#studentEmailSave');await page.waitForFunction(()=>!document.querySelector('#studentEmailSave').disabled);assert.equal(await page.evaluate(()=>Object.keys(records.get('bob').selections).length),1);
+ await page.evaluate(()=>{window.fail=false;window.lang='sq';controller.render();});await page.screenshot({path:'/tmp/fet-exam-subscriptions-desktop.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'/tmp/fet-exam-subscriptions-mobile.png',fullPage:true});
+ await page.locator('#studentEmailChoices input:checked').first().uncheck();await page.locator('#studentEmailChoices input:checked').first().uncheck();await page.click('#studentEmailSave');await page.waitForFunction(()=>records.get('bob').active===false);assert.deepEqual(errors,[]);
+ console.log('Exam subscription browser checks passed: card, 36 groups, no eager reads, duplicate prevention, timestamps, existing choices, English, account isolation, no timetable required, failed saves, stopping and mobile layout.');
+}finally{await browser.close();}
