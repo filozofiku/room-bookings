@@ -33,6 +33,7 @@ try {
     const days = new Map(), dates = new Map(calendar.docs.map(d=>[d.id,d.data()]));
     for (const reservation of reservations.docs) {
       const d = reservation.data();
+      if(d.eventType==='Mësim')throw Error('Teaching sessions already exist. Use import-resource-csv.mjs and refresh configure-teaching.mjs instead of the one-time resource migration.');
       if (!ranges.includes(d.periodIds.join(','))) throw Error(`Invalid periods: ${reservation.id}`);
       if ((d.roomId && !parsed.catalog.rooms[d.roomId]) || (d.groupIds||[]).some(id=>!(isExam(d)?EXAM_GROUPS:parsed.catalog.groups)[id]) || (d.teacherIds||[]).some(id=>!parsed.catalog.teachers[id])) throw Error(`Unknown resource: ${reservation.id}`);
       const keys = slotKeys(d), date = dates.get(d.date);

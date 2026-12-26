@@ -1,0 +1,6 @@
+{
+  "indexes": [
+    {"collectionGroup":"teachingActivities","queryScope":"COLLECTION","fields":[{"fieldPath":"departmentId","order":"ASCENDING"},{"fieldPath":"semesterId","order":"ASCENDING"}]},
+    {"collectionGroup":"reservations","queryScope":"COLLECTION","fields":[{"fieldPath":"departmentId","order":"ASCENDING"},{"fieldPath":"date","order":"ASCENDING"}]}
+  ]
+}

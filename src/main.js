@@ -1,3 +1,4 @@
+import {changeTeachingUsage} from './teaching-model.js';
 import {changeOccupancy,occupancyConflict,occupancyBooking} from './booking-occupancy.js';
 import {EXAM_SESSION,EXAM_GROUPS,isExam,examDate,examError,modeLabel} from '../public-schedule/exams.js';
 import {bt,getLanguage,locale,initLanguage,displayRoom,displayGroup} from './booking-i18n.js';
@@ -41,6 +42,7 @@ auth.languageCode = getLanguage();
 provider.setCustomParameters({hl:getLanguage(),prompt:'select_account'});
 let currentUser = null;
 let canCancelAll = false;
+let departmentProfile=null;
 let ownTeacherIds=[];
 let requiresApproval = false;
 let reportsController=null;
@@ -81,7 +83,7 @@ function message(text, isError = false) {
 function setStaffAccess(state) {
   staffAccessState=state;
   const authorized=state==='authorized';
-  setStaffNavigation(authorized,currentUser?.email||'',canCancelAll);
+  setStaffNavigation(authorized,currentUser?.email||'',canCancelAll,Boolean(departmentProfile?.departmentRole));
   $('staff-access').hidden=authorized;
   $('booking-help-panel').hidden=!authorized||managementView||reportsView||classesView;
   $('login').hidden=Boolean(currentUser);
@@ -333,6 +335,7 @@ function stopEditing() {
   if(availabilityState?.status==='ready'){renderAvailability();renderRoomSlots();}
 }
 async function startEditing(id,data) {
+  if(data.eventType==='Mësim'){location.href='./teaching.html?session='+encodeURIComponent(id);return;}
   const user=currentUser;
   if(isReplacement(data.eventType)){try{await ensureCourses();}catch(error){message(errText(error),true);return;}}
   let studentEmails=data.studentEmails;
@@ -427,6 +430,7 @@ function clearFormDraft(){
   $('saved-draft').hidden=true;$('draft-status').textContent='';
 }
 async function duplicateBooking(data){
+  if(data.eventType==='Mësim'){location.href='./teaching.html?activity='+encodeURIComponent(data.teachingActivityId);return;}
   if(isReplacement(data.eventType)){try{await ensureCourses();}catch(error){message(errText(error),true);return;}}
   stopEditing();clearFormDraft();
   const fields={'date':'','room':data.roomId||'','from':data.periodIds[0],'through':data.periodIds.at(-1),'event-type':data.eventType,
@@ -1028,6 +1032,8 @@ async function cancelReservation(id, reason = '') {
     if (otherOwner && (!reason.trim() || reason.length > 2000)) throw new BookingError(bt('Shkruani arsyen e anulimit (deri në 2000 karaktere).'));
     const occupancyRef = doc(db,'eventDays',booking.date);
     const occupancy = await tx.get(occupancyRef);
+    const teachingUsage=booking.eventType==='Mësim'?await tx.get(doc(db,'teachingUsage',booking.semesterId+'__'+booking.teachingActivityId)):null;
+    if(teachingUsage)tx.set(doc(db,'teachingUsage',booking.semesterId+'__'+booking.teachingActivityId),changeTeachingUsage(teachingUsage.data(),id,booking,null));
     if(slotKeys(booking).length)tx.set(occupancyRef,changeOccupancy(occupancy.data()||{},id,booking,null));
     if (otherOwner) tx.set(doc(db,'cancellationNotifications',id), {booking,reason:reason.trim(),cancelledBy:currentUser.uid,cancellerName:currentUser.displayName||'Mësimdhënës',createdAt:serverTimestamp(),status:'pending'});
     notifyTeachers(tx,db,id,booking,currentUser.uid,'cancelled',reason.trim(),currentUser.displayName);
@@ -1074,6 +1080,7 @@ async function loadApp() {
     setStaffAccess('denied');
     return;
   }
+  departmentProfile=userSnap.data();
   canCancelAll = userSnap.data().canCancelAll === true;
   ownTeacherIds=userSnap.data().teacherIds||[];
   document.querySelector('[data-approval-inbox]').hidden=!canCancelAll;
@@ -1357,7 +1364,7 @@ onAuthStateChanged(auth,async user => {
     for(const id of DRAFT_FIELDS)$(id).value='';$('visibility').value='private';$('mode').value='physical';$('notification-options').open=false;
     lastReceipt=null;confirmationData=null;decisionPreviewData=null;$('booking-receipt').hidden=true;}
   clearClassMove();currentUser = user;
-  canCancelAll = false;ownTeacherIds=[];
+  canCancelAll = false;departmentProfile=null;ownTeacherIds=[];
   requiresApproval = false;
   $('login').hidden = Boolean(user);
   $('logout').hidden = !user;

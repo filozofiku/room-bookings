@@ -17,7 +17,7 @@ export function bookingRows(bookings, rooms, periods, catalog = {}) {
       throw new Error('Rezervimet nuk përputhen me sallat ose orët.');
     }
     const groupCatalog=isExam(booking)?EXAM_GROUPS:catalog.groups;
-    return {...booking, room: room?.name || '', groups:(booking.groupIds || []).map(id=>groupCatalog?.[id] || id), groupNames:(booking.groupIds || []).map(id=>isExam(booking)?EXAM_GROUPS[id]||id:catalog.groupNames?.[id] || catalog.groups?.[id] || id), teachers:(booking.teacherIds || []).map(id=>catalog.teachers?.[id] || id), slots: slots.sort((a,b) => a.start.localeCompare(b.start))};
+    return {...booking, room: room?.name || '', groups:booking.eventType==='Mësim'?[booking.cohortName]:(booking.groupIds || []).map(id=>groupCatalog?.[id] || id), groupNames:(booking.groupIds || []).map(id=>isExam(booking)?EXAM_GROUPS[id]||id:catalog.groupNames?.[id] || catalog.groups?.[id] || id), teachers:(booking.teacherIds || []).map(id=>catalog.teachers?.[id] || id), slots: slots.sort((a,b) => a.start.localeCompare(b.start))};
   }).sort((a,b) => a.slots[0].start.localeCompare(b.slots[0].start) || a.room.localeCompare(b.room));
 }
 export function overlaps(booking, roomName, start, end) {
@@ -82,6 +82,7 @@ export const EVENT_CATEGORY_LABELS = {
   'private-reservation':'Rezervime pa email javor'
 };
 export function eventCategory(event) {
+  if(event.booking&&(event.eventType||event.a)==='Mësim')return event.courseType==='elective'?'elective':event.lessonType==='exercises'?'exercise':'lecture';
   if(event.booking)return event.isPublic===true?'public-reservation':'private-reservation';
   const tags=(event.a||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(tags.includes('zgjedh'))return 'elective';

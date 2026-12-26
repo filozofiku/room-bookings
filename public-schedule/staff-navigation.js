@@ -1,9 +1,10 @@
 // Navigation reflects verified account access; Firestore still enforces permissions.
 export const hasStaffAccess = profile => profile?.active === true && ['teacher', 'admin'].includes(profile.role);
 
-export function setStaffNavigation(authorized, email = '', elevated = false) {
+export function setStaffNavigation(authorized, email = '', elevated = false, teaching = false) {
   for (const node of document.querySelectorAll('[data-staff-only]')) node.hidden = !authorized;
   for (const node of document.querySelectorAll('[data-elevated-only]')) node.hidden = !(authorized && elevated);
+  for (const node of document.querySelectorAll('[data-teaching-only]')) node.hidden = !(authorized && (elevated || teaching));
   for (const node of document.querySelectorAll('[data-staff-entry]')) node.hidden = authorized;
   for (const node of document.querySelectorAll('[data-staff-identity]')) node.textContent = authorized ? email : '';
 }
@@ -32,7 +33,7 @@ export async function connectStaffNavigation(config) {
     try {
       const profile = await getDoc(doc(db, 'users', user.uid));
       const data = profile.exists() ? profile.data() : null;
-      if (current === generation) setStaffNavigation(hasStaffAccess(data), user.email || '', data?.canCancelAll === true);
+      if (current === generation) setStaffNavigation(hasStaffAccess(data), user.email || '', data?.canCancelAll === true, ['chair','secretary'].includes(data?.departmentRole));
     } catch { /* Leave the staff entrance available if access cannot be verified. */ }
   });
 }

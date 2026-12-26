@@ -3,7 +3,7 @@ export const COURSE_TYPES = {obligatory:'Obligative',elective:'Zgjedhore'};
 
 // Older make-up reservations have no classification; never infer one for them.
 export function replacementDetails(booking) {
-  if ((booking.eventType || booking.a) !== 'Zëvendësim i mësimit') return [];
+  if (!['Zëvendësim i mësimit','Mësim'].includes(booking.eventType || booking.a)) return [];
   return [
     ['Lloji i mësimit',LESSON_TYPES[booking.lessonType]],
     ['Statusi i lëndës',COURSE_TYPES[booking.courseType]]

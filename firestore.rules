@@ -80,7 +80,7 @@ service cloud.firestore {
          existsAfter(/databases/$(database)/documents/cancellationNotifications/$(id)));
     }
     function mayCancel(booking) {
-      return booking.ownerUid == request.auth.uid || get(userPath()).data.get('canCancelAll', false) == true;
+      return booking.ownerUid == request.auth.uid || get(userPath()).data.get('canCancelAll', false) == true || (teaching(booking) && departmentScheduler(booking.departmentId));
     }
     function elevated() { return get(userPath()).data.get('canCancelAll',false) == true; }
     function teacherNoticeRecorded(id,booking,action) {
@@ -145,6 +145,76 @@ service cloud.firestore {
       return (booking.ownerUid == request.auth.uid && !requiresApproval() && booking.creatorName == bookingName() &&
         (!specialRoom(booking.roomId) || elevated())) || approvedRequest(id,booking);
     }
+    function teaching(d) { return d != null && d.get('eventType','') == 'Mësim'; }
+    function teachingConfig() { return get(/databases/$(database)/documents/teachingConfig/current).data; }
+    function departmentScheduler(department) {
+      let p=get(userPath()).data;
+      return p.get('canCancelAll',false) || (p.get('departmentRole','') in ['chair','secretary'] && department in p.get('teachingDepartmentIds',[]));
+    }
+    function teachingDefinition(id) { return get(/databases/$(database)/documents/teachingActivities/$(id)).data; }
+    function validTeaching(d) {
+      let a=teachingDefinition(d.teachingActivityId);
+      let term=teachingConfig();
+      return d.keys().hasOnly(['title','date','roomId','periodIds','teacherIds','groupIds','eventType','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','mode','isPublic','description','location','onlineUrl','ownerUid','creatorName','createdAt','revision','updatedAt','studentEmails']) &&
+        term.enabled && term.regularClassesVersion == controls().get('regularClassesVersion','') && departmentScheduler(a.departmentId) &&
+        d.semesterId == term.semesterId && d.semesterId == a.semesterId && d.date >= term.startDate && d.date <= term.endDate &&
+        d.title == a.title && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds &&
+        d.cohortId == a.cohortId && d.cohortName == a.cohortName && d.departmentId == a.departmentId &&
+        d.lessonType == a.lessonType && d.courseType == a.courseType &&
+        d.periodIds is list && d.periodIds.size() > 0 && d.periodIds.size() <= 16 &&
+        controls().periodOrder.keys().hasAll(d.periodIds) && d.periodIds.join(',') in controls().validPeriodRanges &&
+        d.mode in ['physical','online'] && d.roomId is string &&
+        (d.mode == 'physical' ? (d.roomId != '' && d.roomId in catalog().rooms && d.onlineUrl == '') :
+          (d.roomId == '' && d.onlineUrl is string && d.onlineUrl.size() <= 2000 && d.onlineUrl.matches('^https?://[^ /]+.*$'))) &&
+        d.isPublic == false && d.description == '' && d.location == '' && validStudentEmails(d.get('studentEmails',[])) &&
+        (!get(dayPath(d.date)).data.fetActive || teachingFetFree(d,get(dayPath(d.date)).data));
+    }
+    function teachingTransition(a,b) { return (!teaching(a) && !teaching(b)) || (teaching(a) && teaching(b) && a.teachingActivityId == b.teachingActivityId); }
+    function allTeachingKeys(state) { return state.get('teachingBusy',{}).values().join('|').replace('#[A-Za-z0-9_-]+~','').split('[|]').removeAll(['']); }
+    function availableTeachingKeys(index,ignored) {
+      return index.values().join('|').replace('#(' + ignored.join('|') + ')~[^|]*','').replace('#[A-Za-z0-9_-]+~','').split('[|]').removeAll(['']);
+    }
+    function teachingFetFree(d,day) {
+      let a=teachingDefinition(d.teachingActivityId);
+      let index=get(/databases/$(database)/documents/weeklyTeachingGroups/$(day.weekday)).data.claims;
+      let ignored=a.allowedWeeklyPeerIds.concat(day.get('cancelledClasses',{}).keys());
+      return !availableTeachingKeys(index,ignored).removeAll(day.get('releasedKeys',[])).hasAny(periodSlots(d.groupIds,d.periodIds));
+    }
+    function validTeachingClaim(value,d) {
+      let claim=value.split('[|]');
+      let pattern='#' + d.teachingActivityId + '~(' + d.groupIds.join('|') + ')__(' + d.periodIds.join('|') + ')';
+      return value is string && claim.size() == d.groupIds.size()*d.periodIds.size() && claim.toSet().size() == claim.size() && value.matches('^' + pattern + '([|]' + pattern + ')*$');
+    }
+    function teachingGroupClaim(activity,id,d,adding,before,after) {
+      let old=before.get('teachingGroups',{}).get(activity,{'bookings':{}});
+      let next=after.get('teachingGroups',{}).get(activity,{'bookings':{}});
+      let busy=after.get('teachingBusy',{});
+      return next.bookings is map && next.bookings.diff(old.bookings).affectedKeys().hasOnly([id]) &&
+        (adding ? (validTeachingClaim(next.bookings[id],d) &&
+          !availableTeachingKeys(busy,teachingDefinition(activity).allowedPeerIds.concat([activity])).hasAny(periodSlots(d.groupIds,d.periodIds))) : !(id in next.bookings)) &&
+        (next.bookings.size() == 0 ? (!(activity in after.get('teachingGroups',{})) && !(activity in busy)) :
+          (next.keys().hasOnly(['bookings']) && validExamIndex(busy[activity],next.bookings)));
+    }
+    function teachingGroupChanges(id,beforeBooking,afterBooking,date) {
+      let path=/databases/$(database)/documents/eventDays/$(date);
+      let before=exists(path) ? get(path).data : {};
+      let after=getAfter(path).data;
+      let oldId=teaching(beforeBooking) && beforeBooking.date == date ? beforeBooking.teachingActivityId : '';
+      let newId=teaching(afterBooking) && afterBooking.date == date ? afterBooking.teachingActivityId : '';
+      let changed=[oldId,newId].removeAll(['']);
+      return oldId == '' && newId == '' ? (after.get('teachingGroups',{}) == before.get('teachingGroups',{}) && after.get('teachingBusy',{}) == before.get('teachingBusy',{}) && !after.bookings.keys().hasAny(allTeachingKeys(after))) : after.get('teachingGroups',{}) is map && after.get('teachingBusy',{}) is map &&
+        after.get('teachingGroups',{}).diff(before.get('teachingGroups',{})).affectedKeys().hasOnly(changed) &&
+        after.get('teachingBusy',{}).diff(before.get('teachingBusy',{})).affectedKeys().hasOnly(changed) &&
+        (oldId == '' || teachingGroupClaim(oldId,id,oldId == newId ? afterBooking : beforeBooking,oldId == newId,before,after)) &&
+        (newId == '' || oldId == newId || teachingGroupClaim(newId,id,afterBooking,true,before,after)) &&
+        !after.bookings.keys().hasAny(allTeachingKeys(after));
+    }
+    function teachingUsageWritten(id,before,after) {
+      let d=after != null ? after : before;
+      let path=/databases/$(database)/documents/teachingUsage/$(d.get('semesterId','') + '__' + d.get('teachingActivityId',''));
+      let same=before != null && after != null && before.date == after.date && before.periodIds == after.periodIds;
+      return !teaching(d) || (getAfter(path).data.changedReservationId == id && (same || !exists(path) || getAfter(path).data != get(path).data));
+    }
     function canBook(d) {
       let date = d.date;
       let config = controls();
@@ -201,7 +271,7 @@ service cloud.firestore {
       return periodSlots(occupancyResources(d),d.periodIds).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds,'__exam_day').split('[|]') : []);
     }
     function keys(d) {
-      return sharedExam(d) ? periodSlots(d.groupIds,d.periodIds).concat(periodKeys(d.groupIds,'__exam_day').split('[|]')) : fullKeys(d);
+      return d.get('eventType','') == 'Mësim' ? periodSlots(d.teacherIds.concat(d.roomId == '' ? [] : [d.roomId]),d.periodIds) : sharedExam(d) ? periodSlots(d.groupIds,d.periodIds).concat(periodKeys(d.groupIds,'__exam_day').split('[|]')) : fullKeys(d);
     }
     function sharedKeys(d) { return periodSlots([d.roomId].concat(d.teacherIds),d.periodIds); }
     function validExamClaim(value,d) {
@@ -215,7 +285,7 @@ service cloud.firestore {
     function examBusy(d) { return d.get('examBusy',{}).values().join('|').split('[|]').removeAll(['']); }
     function freeOfFet(d, expected) {
       let day = getAfter(dayPath(d.date)).data;
-      return day.fetActive ? !get(/databases/$(database)/documents/weeklyResources/$(day.weekday)).data.busyKeys.removeAll(day.get('releasedKeys',[])).hasAny(expected.concat(sharedExam(d) ? sharedKeys(d) : [])) : true;
+      return day.fetActive ? (!get(/databases/$(database)/documents/weeklyResources/$(day.weekday)).data.busyKeys.removeAll(day.get('releasedKeys',[])).hasAny(expected.concat(sharedExam(d) ? sharedKeys(d) : []))) : true;
     }
     function validReplacement(d,config) {
       let source = d.get('courseSource',{});
@@ -250,7 +320,7 @@ service cloud.firestore {
       return d.eventType == 'Provim' ? validExam(d) : validStandard(d);
     }
     function validPublished(d) {
-      return d.eventType == 'Provim' ? validExam(d) : validEventDetails(d);
+      return d.eventType == 'Provim' ? validExam(d) : d.eventType == 'Mësim' ? validTeaching(d) : validEventDetails(d);
     }
     function validStandard(d) {
       let config = controls();
@@ -423,12 +493,116 @@ service cloud.firestore {
       let p = getAfter(/databases/$(database)/documents/publicBookings/$(id)).data;
       return !p.keys().hasAny(['ownerUid','studentEmails']) && d.diff(p).affectedKeys() == (d.keys().hasAny(['studentEmails']) ? ['ownerUid','studentEmails'].toSet() : ['ownerUid'].toSet());
     }
+    match /teachingConfig/{id} { allow get: if approved() && id == 'current'; allow list,write: if false; }
+    match /weeklyTeachingGroups/{id} { allow read: if approved(); allow write: if false; }
+    match /teachingActivities/{id} {
+      allow read: if approved() && (elevated() || departmentScheduler(resource.data.departmentId));
+      function validActivity() {
+        let d=request.resource.data;
+        let cohort=teachingConfig().cohorts[d.cohortId];
+        return d.keys().hasOnly(['title','cohortId','cohortName','departmentId','semesterId','teacherIds','groupIds','lessonType','courseType','legacyClassId','allowedPeerIds','allowedWeeklyPeerIds','createdBy','createdAt']) &&
+          id.matches('^[A-Za-z0-9_-]{1,150}$') && d.title is string && d.title.trim().size() > 0 && d.title.size() <= 120 &&
+          d.semesterId == teachingConfig().semesterId && departmentScheduler(cohort.departmentId) &&
+          d.cohortName == cohort.name && d.departmentId == cohort.departmentId && d.groupIds == cohort.groupIds &&
+          d.teacherIds is list && d.teacherIds.size() > 0 && d.teacherIds.toSet().size() == d.teacherIds.size() && catalog().teachers.keys().hasAll(d.teacherIds) &&
+          d.lessonType in ['lecture','exercises'] && d.courseType in ['obligatory','elective'] &&
+          d.legacyClassId == '' && d.allowedPeerIds == [] && d.allowedWeeklyPeerIds == [] &&
+          d.createdAt == request.time && d.createdBy == request.auth.uid;
+      }
+      function validPairChange() {
+        let d=request.resource.data;
+        let log=getAfter(/databases/$(database)/documents/teachingPolicyEvents/$(d.policyChangeId)).data;
+        let peerId=log.activityIds[0] == id ? log.activityIds[1] : log.activityIds[0];
+        let path=/databases/$(database)/documents/teachingActivities/$(peerId);
+        let peer=getAfter(path).data;
+        let old=resource.data;
+        let weekly=peer.legacyClassId == '' ? [] : [peer.legacyClassId];
+        return elevated() && d.diff(old).affectedKeys().hasOnly(['allowedPeerIds','allowedWeeklyPeerIds','policyChangeId','updatedBy','updatedAt']) &&
+          d.updatedBy == request.auth.uid && d.updatedAt == request.time && log.actorUid == request.auth.uid && log.createdAt == request.time &&
+          id != peerId && id in log.activityIds && d.courseType == 'elective' && peer.courseType == 'elective' &&
+          d.cohortId == peer.cohortId && d.semesterId == peer.semesterId && d.semesterId == teachingConfig().semesterId &&
+          d.allowedPeerIds is list && d.allowedPeerIds.size() <= 40 && d.allowedPeerIds.toSet().size() == d.allowedPeerIds.size() &&
+          peer.policyChangeId == d.policyChangeId &&
+          d.allowedPeerIds.toSet() == (log.allowed ? old.allowedPeerIds.toSet().union([peerId].toSet()) : old.allowedPeerIds.toSet().difference([peerId].toSet())) &&
+          (log.allowed ? id in peer.allowedPeerIds : !(id in peer.allowedPeerIds)) &&
+          d.allowedWeeklyPeerIds.toSet() == (log.allowed ? old.allowedWeeklyPeerIds.toSet().union(weekly.toSet()) : old.allowedWeeklyPeerIds.toSet().difference(weekly.toSet()));
+      }
+      allow create: if approved() && validActivity() && getAfter(/databases/$(database)/documents/teachingUsage/$(request.resource.data.semesterId + '__' + id)).data == {'slots':{},'weeklySlots':[]};
+      allow update: if approved() && validPairChange();
+      allow delete: if false;
+    }
+    match /teachingPolicyEvents/{id} {
+      allow read: if approved() && elevated();
+      function validPolicy() {
+        let d=request.resource.data;
+        let a=getAfter(/databases/$(database)/documents/teachingActivities/$(d.activityIds[0])).data;
+        let b=getAfter(/databases/$(database)/documents/teachingActivities/$(d.activityIds[1])).data;
+        let first=get(/databases/$(database)/documents/teachingUsage/$(d.semesterId + '__' + d.activityIds[0])).data;
+        let second=get(/databases/$(database)/documents/teachingUsage/$(d.semesterId + '__' + d.activityIds[1])).data;
+        return d.keys().hasOnly(['activityIds','semesterId','cohortId','allowed','actorUid','createdAt']) && d.activityIds is list && d.activityIds.size() == 2 && d.activityIds[0] != d.activityIds[1] &&
+          d.allowed is bool && d.actorUid == request.auth.uid && d.createdAt == request.time &&
+          a.policyChangeId == id && b.policyChangeId == id && a.cohortId == d.cohortId && b.cohortId == d.cohortId && a.semesterId == d.semesterId && b.semesterId == d.semesterId &&
+          (d.allowed || !first.slots.keys().toSet().union(first.weeklySlots.toSet()).hasAny(second.slots.keys().toSet().union(second.weeklySlots.toSet())));
+      }
+      allow create: if approved() && elevated() && validPolicy();
+      allow update,delete: if false;
+    }
+    match /teachingUsage/{key} {
+      allow read: if approved();
+      function validUsage() {
+        let after=request.resource.data;
+        let id=after.changedReservationId;
+        let path=/databases/$(database)/documents/reservations/$(id);
+        let before=exists(path) ? get(path).data : null;
+        let next=existsAfter(path) ? getAfter(path).data : null;
+        let booking=next != null ? next : before;
+        let old=resource == null ? {'slots':{},'weeklySlots':[]} : resource.data;
+        let oldKeys=before == null ? [] : periodSlots([before.date],before.periodIds);
+        let newKeys=next == null ? [] : periodSlots([next.date],next.periodIds);
+        let diff=after.slots.diff(old.slots);
+        let changed=diff.addedKeys().union(diff.removedKeys()).union(diff.changedKeys());
+        return teaching(booking) && key == booking.semesterId + '__' + booking.teachingActivityId &&
+          after.keys().hasOnly(['slots','weeklySlots','changedReservationId']) && after.weeklySlots == old.weeklySlots && after.slots is map &&
+          changed.hasOnly(oldKeys.concat(newKeys)) && after.slots.keys().hasAll(newKeys) && !after.slots.keys().hasAny(oldKeys.removeAll(newKeys)) &&
+          old.slots.values().removeAll([id]).size() == after.slots.values().removeAll([id]).size() &&
+          (before == null ? !exists(path) : true) &&
+          (next == null ? !existsAfter(path) : true) &&
+          ((before != null && next != null) ? next.revision == before.get('revision',0)+1 : true);
+      }
+      function initialUsage() {
+        let prefix=key.split('__');
+        let activity=getAfter(/databases/$(database)/documents/teachingActivities/$(prefix[1])).data;
+        return prefix.size() == 2 && prefix[0] == activity.semesterId && activity.createdAt == request.time &&
+          request.resource.data == {'slots':{},'weeklySlots':[]};
+      }
+      allow create: if approved() && (request.resource.data.keys().hasAny(['changedReservationId']) ? validUsage() : initialUsage());
+      allow update: if approved() && validUsage();
+      allow delete: if false;
+    }
+    match /teachingAccessEvents/{id} {
+      allow read: if approved() && elevated();
+      allow create: if approved() && elevated() && request.resource.data.keys().hasOnly(['targetUid','teachingDepartmentIds','departmentRole','actorUid','createdAt']) &&
+        request.resource.data.actorUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.teachingAccessEventId == id &&
+        getAfter(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.teachingDepartmentIds == request.resource.data.teachingDepartmentIds &&
+        getAfter(/databases/$(database)/documents/users/$(request.resource.data.targetUid)).data.departmentRole == request.resource.data.departmentRole;
+      allow update,delete: if false;
+    }
     match /resourceCatalog/{id} { allow read: if true; allow write: if false; }
     match /weeklyResources/{id} { allow read: if approved(); allow write: if false; }
     match /users/{uid} {
-      allow get: if (request.auth != null && request.auth.uid == uid) || mailWorker();
-      allow list: if mailWorker();
-      allow create, update, delete: if false;
+      allow get: if (request.auth != null && request.auth.uid == uid) || mailWorker() || (approved() && elevated());
+      allow list: if mailWorker() || (approved() && elevated());
+      allow update: if approved() && elevated() && resource.data.active == true && resource.data.role in ['teacher','admin'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teachingDepartmentIds','departmentRole','teachingAccessEventId']) &&
+        request.resource.data.teachingDepartmentIds is list && request.resource.data.teachingDepartmentIds.size() <= 1 &&
+        request.resource.data.teachingDepartmentIds.hasOnly(['antropologji','filozofi','histori','psikologji','pune_sociale','shkenca_politike','sociologji']) &&
+        (request.resource.data.teachingDepartmentIds.size() == 0 ? request.resource.data.departmentRole == '' : request.resource.data.departmentRole in ['chair','secretary']) &&
+        getAfter(/databases/$(database)/documents/teachingAccessEvents/$(request.resource.data.teachingAccessEventId)).data.targetUid == uid &&
+        getAfter(/databases/$(database)/documents/teachingAccessEvents/$(request.resource.data.teachingAccessEventId)).data.actorUid == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/teachingAccessEvents/$(request.resource.data.teachingAccessEventId)).data.createdAt == request.time &&
+        getAfter(/databases/$(database)/documents/teachingAccessEvents/$(request.resource.data.teachingAccessEventId)).data.teachingDepartmentIds == request.resource.data.teachingDepartmentIds &&
+        getAfter(/databases/$(database)/documents/teachingAccessEvents/$(request.resource.data.teachingAccessEventId)).data.departmentRole == request.resource.data.departmentRole;
+      allow create,delete: if false;
     }
     match /settings/{key} {
       allow get: if approved();
@@ -447,7 +621,7 @@ service cloud.firestore {
       allow list: if approved();
       function restoreIsFree(lesson) {
         let path = /databases/$(database)/documents/eventDays/$(date);
-        return !existsAfter(path) || (!getAfter(path).data.bookings.keys().hasAny(lesson.keys) && !examBusy(getAfter(path).data).hasAny(lesson.keys));
+        return !existsAfter(path) || (!getAfter(path).data.bookings.keys().hasAny(lesson.keys) && !examBusy(getAfter(path).data).hasAny(lesson.keys) && !allTeachingKeys(getAfter(path).data).hasAny(lesson.keys));
       }
       function validEntry(entry,lesson,actor) {
         return entry is map && entry.keys().hasOnly(['by','at','class','reason','notificationId','moveReservationId']) &&
@@ -503,8 +677,8 @@ service cloud.firestore {
     }
     match /reservations/{reservationId} {
       allow get: if approved() && !exists(/databases/$(database)/documents/reservations/$(reservationId));
-      allow read: if approved() && (resource.data.ownerUid == request.auth.uid || elevated());
-      allow create: if canBook(request.resource.data) && (request.resource.data.eventType == 'Provim' ? validStudentEmails(request.resource.data.get('studentEmails',[])) : validStandard(request.resource.data)) &&
+      allow read: if approved() && (resource.data.ownerUid == request.auth.uid || elevated() || (teaching(resource.data) && departmentScheduler(resource.data.departmentId)));
+      allow create: if canBook(request.resource.data) && (request.resource.data.eventType in ['Provim','Mësim'] ? validStudentEmails(request.resource.data.get('studentEmails',[])) : validStandard(request.resource.data)) &&
         mayCreate(reservationId,request.resource.data) &&
         activityRecorded(reservationId,'__created') &&
         teacherNoticeRecorded(reservationId,request.resource.data,'created') &&
@@ -514,7 +688,7 @@ service cloud.firestore {
       function validReservationEdit() {
         let before=resource.data;
         let after=request.resource.data;
-        return canBook(after) && mayCancel(before) && (after.eventType == 'Provim' ? validStudentEmails(after.get('studentEmails',[])) : validStandard(after)) &&
+        return canBook(after) && mayCancel(before) && (after.eventType in ['Provim','Mësim'] ? validStudentEmails(after.get('studentEmails',[])) : validStandard(after)) &&
         activityRecorded(reservationId,'__edit__' + string(after.revision)) &&
         !requiresApproval() && (elevated() || (!(specialRoom(before.roomId) || specialRoom(after.roomId))) || sameSchedule(before,after)) &&
         after.get('classMove',null) == before.get('classMove',null) && after.ownerUid == before.ownerUid && after.creatorName == before.creatorName &&
@@ -814,16 +988,16 @@ service cloud.firestore {
     }
     match /publicBookings/{id} {
       allow read: if true;
-      allow create: if approved() && revisionWritten() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
+      allow create: if approved() && revisionWritten() && (request.resource.data.eventType != 'Mësim' || teachingUsageWritten(id,null,request.resource.data)) && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) &&
         mayCreate(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         publicMatches(id, getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow update: if approved() && revisionWritten() && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
+      allow update: if approved() && revisionWritten() && (resource.data.get('eventType','') == 'Mësim' ? (request.resource.data.eventType == 'Mësim' && resource.data.teachingActivityId == request.resource.data.teachingActivityId && teachingUsageWritten(id,resource.data,request.resource.data)) : request.resource.data.eventType != 'Mësim') && validPublished(request.resource.data) && (!('classMove' in request.resource.data) || (exists(/databases/$(database)/documents/publicBookings/$(id)) ? request.resource.data.classMove == resource.data.classMove : confirmedMove(id,request.resource.data))) && mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         // Publication is required atomically. Check the teacher queue here to
         // leave room for private student validation on the reservation write.
         teacherEditRecorded(id,get(/databases/$(database)/documents/reservations/$(id)).data,getAfter(/databases/$(database)/documents/reservations/$(id)).data) &&
         getAfter(/databases/$(database)/documents/reservations/$(id)).data.revision == get(/databases/$(database)/documents/reservations/$(id)).data.get('revision',0)+1 &&
         publicMatches(id,getAfter(/databases/$(database)/documents/reservations/$(id)).data);
-      allow delete: if approved() && revisionWritten() && controls().bookingOpen == true &&
+      allow delete: if approved() && revisionWritten() && controls().bookingOpen == true && (resource == null || resource.data.get('eventType','') != 'Mësim' || teachingUsageWritten(id,resource.data,null)) &&
         mayCancel(get(/databases/$(database)/documents/reservations/$(id)).data) &&
         !existsAfter(/databases/$(database)/documents/reservations/$(id));
     }
@@ -839,7 +1013,7 @@ service cloud.firestore {
         let path = /databases/$(database)/documents/reservations/$(id);
         let before = get(path).data;
         let after = getAfter(path).data;
-        return after.revision == before.get('revision',0)+1 && occupancyEdit(id,before,after,key) && (!examRoomDay(key) || examRoomChanges(id,before,after,key));
+        return after.revision == before.get('revision',0)+1 && occupancyEdit(id,before,after,key) && (!examRoomDay(key) || examRoomChanges(id,before,after,key)) && (!request.resource.data.keys().hasAny(['teachingGroups','teachingBusy']) && (resource == null || !resource.data.keys().hasAny(['teachingGroups','teachingBusy'])) || teachingGroupChanges(id,before,after,key));
       }
       function validChange() {
         let id = request.resource.data.changedReservationId;
@@ -851,14 +1025,14 @@ service cloud.firestore {
         return key == booking.date && expected.size() > 0 &&
           (creating ? existsAfter(path) : !existsAfter(path)) &&
           occupancyChange(id, booking, creating, expected) && (!creating || freeOfFet(booking, expected)) &&
-          (!examRoomDay(key) || examRoomChanges(id,creating ? null : booking,creating ? booking : null,key));
+          (!examRoomDay(key) || examRoomChanges(id,creating ? null : booking,creating ? booking : null,key)) && (!request.resource.data.keys().hasAny(['teachingGroups','teachingBusy']) && (resource == null || !resource.data.keys().hasAny(['teachingGroups','teachingBusy'])) || teachingGroupChanges(id,creating ? null : booking,creating ? booking : null,key));
       }
       // Each operation below requires an actual reservation creation, revision
       // increment, or deletion; that companion write enforces staff permissions.
       allow create, update: if request.auth != null &&
-        request.resource.data.keys().hasOnly(['bookings','changedReservationId','examRoomStorage','examRooms','examBusy']) &&
+        request.resource.data.keys().hasOnly(['bookings','changedReservationId','examRoomStorage','examRooms','examBusy','teachingGroups','teachingBusy']) &&
         (exists(/databases/$(database)/documents/eventDays/$(key)) ? request.resource.data.get('examRoomStorage','') == resource.data.get('examRoomStorage','') : true) &&
-        (examRoomDay(key) || request.resource.data.keys().hasOnly(['bookings','changedReservationId'])) &&
+        (examRoomDay(key) || request.resource.data.keys().hasOnly(['bookings','changedReservationId','teachingGroups','teachingBusy'])) &&
         request.resource.data.bookings is map &&
         request.resource.data.changedReservationId is string && (editing() ? validEdit() : validChange());
       allow delete: if false;

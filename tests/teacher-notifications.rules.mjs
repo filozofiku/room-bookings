@@ -41,7 +41,7 @@ test('elevated teaching cancellations and delegated reservations require authent
   await seed('periods/p1',{start:'09:00',end:'09:15'});await seed('calendarDays/'+date,{weekday:'1',fetActive:false,bookingAllowed:true});
   await assertFails(create(false));
   for(const patch of [{actorUid:'manager'},{actorName:'Forged'},{recipients:['evil@example.test']},{booking:{...booking,title:'Forged'}},{status:'sent'}])await assertFails(create(true,patch));
-  await assertSucceeds(create());await assertFails(getDocs(collection(owner,'users')));await assertFails(getDocs(collection(manager,'users')));
+  await assertSucceeds(create());await assertFails(getDocs(collection(owner,'users')));await assertSucceeds(getDocs(collection(manager,'users')));
   await assertFails(getDoc(doc(other,'teacherNotifications/event__created')));await assertFails(getDoc(doc(anon,'teacherNotifications/event__created')));await assertSucceeds(getDoc(doc(owner,'teacherNotifications/event__created')));
   await assertFails(cancel(false));await assertFails(cancel(true,{actorUid:'owner'}));await assertFails(cancel(true,{actorName:'Fake'}));await assertFails(cancel(true,{reason:'Fake'}));await assertSucceeds(cancel());
   await seed('calendarDays/'+date,{weekday:'1',fetActive:true,bookingAllowed:true});await seed('regularClasses/class-1',lesson);

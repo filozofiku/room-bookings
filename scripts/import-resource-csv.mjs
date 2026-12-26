@@ -13,7 +13,7 @@ const credentials=JSON.parse(readFileSync(process.env.GOOGLE_APPLICATION_CREDENT
 if (credentials.project_id!=='filozofiku') throw Error('Unexpected Firebase project');
 admin.initializeApp({credential:admin.credential.cert(credentials)});
 const db=admin.firestore(),control=db.doc('settings/control'),apply=flag==='--apply';
-const importId=randomUUID(),collections=['resourceCatalog','weeklyResources','weeklyRooms','reservations','publicBookings','eventDays','calendarDays','rooms','periods','regularClasses'];
+const importId=randomUUID(),collections=['resourceCatalog','weeklyResources','weeklyRooms','reservations','publicBookings','eventDays','calendarDays','rooms','periods','regularClasses','teachingActivities'];
 let paused=false,backup;
 const rows=snap=>snap.docs.map(d=>({id:d.id,data:d.data()}));
 const map=rows=>new Map(rows.map(({id,data})=>[id,data]));
@@ -31,7 +31,7 @@ function prepare(snapshots) {
     }
     calendar.set(date,{...day,cancelledClasses,releasedKeys:[...new Set(Object.keys(cancelledClasses).flatMap(id=>parsed.regularClasses.get(id).keys))].sort()});
   }
-  const result=reconcileReservations(data.reservations,calendar,parsed.weekly,map(data.eventDays));
+  const result=reconcileReservations(data.reservations,calendar,parsed.weekly,map(data.eventDays),map(data.teachingActivities),parsed.regularClasses);
   const writes=[];
   const set=(path,value)=>writes.push({path,data:value});
   function compare(collection,desired,remove=false) {
@@ -55,7 +55,7 @@ function prepare(snapshots) {
   const existingRooms=map(data.rooms);
   compare('rooms',new Map(Object.entries(parsed.catalog.rooms).map(([id,name])=>[id,{...existingRooms.get(id),name}])));
   const oldDays=map(data.eventDays);
-  for (const {id} of data.eventDays) if (!result.days.has(id)) result.days.set(id,{...oldDays.get(id),bookings:{},...(oldDays.get(id).examRoomStorage?{examRooms:{},examBusy:{}}:{})});
+  for (const {id} of data.eventDays) if (!result.days.has(id)) result.days.set(id,{...oldDays.get(id),bookings:{},...(oldDays.get(id).examRoomStorage?{examRooms:{},examBusy:{}}:{}),...(oldDays.get(id).teachingGroups?{teachingGroups:{},teachingBusy:{}}:{})});
   for (const [date,day] of result.days) {
     day.changedReservationId=result.updates.filter(u=>u.after.date===date).at(-1)?.id || oldDays.get(date)?.changedReservationId || day.changedReservationId;
   }

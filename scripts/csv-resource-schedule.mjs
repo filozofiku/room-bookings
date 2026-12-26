@@ -1,4 +1,5 @@
-import {changeOccupancy,sharedDay,sharedStorage} from '../src/booking-occupancy.js';
+import {isTeaching,teachingFetKeys,weeklyTeachingClaims} from '../src/teaching-model.js';
+import {changeOccupancy,sharedDay,sharedStorage,occupancyConflict} from '../src/booking-occupancy.js';
 import {parse} from 'csv-parse/sync';
 import {DOMParser} from 'linkedom';
 import {resourceId} from './resource-schedule.mjs';
@@ -100,19 +101,27 @@ export function parseCsvResourceSchedule(csv, fet, periods, previousCatalog) {
   return {catalog,regularClasses,weekly:busy.map(keys=>({busyKeys:[...keys.keys()].sort()})),weeklyRooms,rows:rows.length,activities:activityIds.size};
 }
 
-export function reconcileReservations(reservations, calendar, weekly, existingDays=new Map()) {
+export function reconcileReservations(reservations, calendar, weekly, existingDays=new Map(), teachingActivities=new Map(), regularClasses=new Map()) {
+  const teachingWeekly=weeklyTeachingClaims(regularClasses);
   const busy=weekly.map(d=>new Set(d.busyKeys)),updates=[],days=new Map();
   for (const {id,data:before} of reservations) {
     const date=calendar.get(before.date);
     if (!date) throw Error(`Missing calendar date for reservation ${id}`);
     const occupied = date.fetActive ? new Set([...busy[Number(date.weekday)]].filter(key=>!(date.releasedKeys||[]).includes(key))) : new Set();
+    const definition=teachingActivities.get(before.teachingActivityId);
+    if(isTeaching(before)){
+      if(!definition)throw Error(`Missing teaching activity for reservation ${id}`);
+      const keys=date.fetActive?teachingFetKeys(before,weekly[Number(date.weekday)].busyKeys,teachingWeekly[Number(date.weekday)],date,{id:before.teachingActivityId,...definition}):[];
+      const conflict=occupancyConflict(before,{},keys,date.releasedKeys||[],{id:before.teachingActivityId,...definition});
+      if(conflict)throw Error(`Teaching reservation ${id} conflicts with the new timetable: ${conflict}. Reschedule it before importing.`);
+    }
     const conflicts = resource => before.periodIds.some(p=>occupied.has(`${resource}__${p}`));
     const removed = {
       roomId:before.roomId && conflicts(before.roomId)?before.roomId:'',
       groupIds:(before.groupIds||[]).filter(conflicts),
       teacherIds:(before.teacherIds||[]).filter(conflicts)
     };
-    const changed = removed.roomId || removed.groupIds.length || removed.teacherIds.length;
+    const changed = !isTeaching(before) && (removed.roomId || removed.groupIds.length || removed.teacherIds.length);
     const after = changed ? {...before,
       roomId:removed.roomId?'':before.roomId,
       groupIds:(before.groupIds||[]).filter(id=>!removed.groupIds.includes(id)),
@@ -122,7 +131,7 @@ export function reconcileReservations(reservations, calendar, weekly, existingDa
     if (changed) updates.push({id,before,after,removed});
     if(slotKeys(after).length){
       const empty=sharedStorage(existingDays.get(after.date))?{...sharedDay(),examRoomStorage:existingDays.get(after.date).examRoomStorage}:{bookings:{}};
-      try{days.set(after.date,changeOccupancy(days.get(after.date)||empty,id,null,after));}catch(error){throw Error(`Reservations overlap: ${id}: ${error.message}`);}
+      try{days.set(after.date,changeOccupancy(days.get(after.date)||empty,id,null,after,definition?{id:before.teachingActivityId,...definition}:undefined));}catch(error){throw Error(`Reservations overlap: ${id}: ${error.message}`);}
     }
   }
   return {updates,days};

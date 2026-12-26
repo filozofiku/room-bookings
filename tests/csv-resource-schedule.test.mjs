@@ -52,3 +52,13 @@ test('missing dates and overlapping reservations abort reconciliation',()=>{
   assert.throws(()=>reconcileReservations([{id:'event',data:booking}],new Map(),weekly),/Missing calendar/);
   assert.throws(()=>reconcileReservations([{id:'a',data:booking},{id:'b',data:booking}],calendar,weekly),/Reservations overlap/);
 });
+test('teaching imports preserve exact assignments and approved pairs, refusing genuine conflicts',()=>{
+ const first={...booking,eventType:'Mësim',teachingActivityId:'A',groupIds:['g1'],teacherIds:['t1'],roomId:'r1'},second={...first,teachingActivityId:'B',teacherIds:['t2'],roomId:'r2'};
+ const policies=new Map([['A',{allowedPeerIds:['B'],allowedWeeklyPeerIds:['class-1']}],['B',{allowedPeerIds:['A'],allowedWeeklyPeerIds:['class-1']}]]);
+ const w=Array.from({length:7},()=>({busyKeys:[]}));w[1].busyKeys=['g1__p01','t3__p01','r3__p01'];
+ const classes=new Map([['class-1',{weekday:'1',groupIds:['g1'],periodIds:['p01']}]]);
+ const result=reconcileReservations([{id:'a',data:first},{id:'b',data:second}],calendar,w,new Map(),policies,classes);
+ assert.equal(result.updates.length,0);assert.equal(Object.keys(result.days.get(booking.date).teachingGroups).length,2);
+ assert.throws(()=>reconcileReservations([{id:'a',data:first}],calendar,w,new Map(),new Map([['A',{allowedPeerIds:[],allowedWeeklyPeerIds:[]}]]),classes),/conflicts with the new timetable/);
+ w[1].busyKeys.push('r1__p01');assert.throws(()=>reconcileReservations([{id:'a',data:first}],calendar,w,new Map(),policies,classes),/conflicts with the new timetable/);
+});
