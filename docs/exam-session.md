@@ -88,12 +88,14 @@ Physical exams created by the **same booking owner** may overlap in the **same
 room** for different student cohorts. The room and selected teachers are held by
 all of that owner's overlapping exam records. Different owners cannot overlap in
 that room; non-overlapping exams by different owners remain allowed. A teacher
-cannot be assigned simultaneously to different rooms. Online exams, submissions,
-regular activities, and the one-exam-per-cohort-per-day rule retain their conflict
-checks. Approval uses the original request owner's identity, including when an
+cannot be assigned simultaneously to different rooms. Online exams and regular activities retain teacher-time conflict checks.
+Assignment submissions keep their listed teachers without reserving their time;
+the one-exam-per-cohort-per-day rule still applies to every mode. Approval uses the original request owner's identity, including when an
 administrator approves or edits another person's exam.
 
-Exam `eventDays` use `examRoomStorage: 'sessions-v1'`. `bookings` retains exclusive
+Exam `eventDays` use `examRoomStorage: 'sessions-v2'`. The previous `sessions-v1`
+format remains readable until migrated. Version 2 omits teacher period locks for
+assignment submissions; existing assignment records keep their teacher lists. `bookings` retains exclusive
 student-group period locks and daily cohort locks. `examRooms` holds separate
 claims grouped by room and booking owner; `examBusy` is the distinct union of
 room/teacher periods for each group of claims. All fields change in the same

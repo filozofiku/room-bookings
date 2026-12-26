@@ -189,12 +189,16 @@ service cloud.firestore {
     }
     function examRoomDay(date) {
       let path=/databases/$(database)/documents/eventDays/$(date);
-      return existsAfter(path) && getAfter(path).data.get('examRoomStorage','') == 'sessions-v1';
+      return existsAfter(path) && getAfter(path).data.get('examRoomStorage','') in ['sessions-v1','sessions-v2'];
     }
     function physicalExam(d) { return d != null && d.get('eventType','') == 'Provim' && d.mode == 'physical' && d.roomId != ''; }
     function sharedExam(d) { return physicalExam(d) && examRoomDay(d.date); }
+    function occupancyResources(d) {
+      return d.get('eventType','') == 'Provim' && d.mode == 'submission' &&
+        getAfter(/databases/$(database)/documents/eventDays/$(d.date)).data.get('examRoomStorage','') == 'sessions-v2' ? d.groupIds : resources(d);
+    }
     function fullKeys(d) {
-      return periodSlots(resources(d),d.periodIds).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds,'__exam_day').split('[|]') : []);
+      return periodSlots(occupancyResources(d),d.periodIds).concat(d.get('eventType','') == 'Provim' ? periodKeys(d.groupIds,'__exam_day').split('[|]') : []);
     }
     function keys(d) {
       return sharedExam(d) ? periodSlots(d.groupIds,d.periodIds).concat(periodKeys(d.groupIds,'__exam_day').split('[|]')) : fullKeys(d);

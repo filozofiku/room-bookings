@@ -1,4 +1,4 @@
-import {occupancyLocks,omitOccupancy} from './booking-occupancy.js';
+import {occupancyLocks,omitOccupancy,occupancyBooking} from './booking-occupancy.js';
 import {resourceIds, restrictedMakeupRoom} from './booking-resources.js';
 import {MAX_PERIODS} from './booking-ui.js';
 import {examDayKeys} from '../public-schedule/exams.js';
@@ -19,7 +19,7 @@ export function availabilityModel({date, day, locks = {}, busyKeys = [], editing
 
 export function bookingConflicts(booking, model) {
   const busy=new Set([...model.exclusiveBusy||model.busy,...Object.keys(occupancyLocks({...model.occupancy,bookings:{}},booking))]);
-  return resourceIds(booking).flatMap(resourceId => {
+  return resourceIds(occupancyBooking(booking,model.occupancy)).flatMap(resourceId => {
     const periodIds = booking.periodIds.filter(id => busy.has(`${resourceId}__${id}`));
     const daily=examDayKeys(booking).includes(`${resourceId}__exam_day`)&&busy.has(`${resourceId}__exam_day`);
     return periodIds.length||daily ? [{resourceId, periodIds, ...(daily?{daily:true}:{})}] : [];

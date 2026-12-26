@@ -1,14 +1,16 @@
 import {slotKeys,conflictMessage} from './booking-resources.js';
-export const EXAM_ROOM_STORAGE='sessions-v1';
+export const EXAM_ROOM_STORAGE='sessions-v2';
 export const examSessionKey=booking=>booking.roomId+'__'+booking.ownerUid;
 export const sharedDay=()=>({bookings:{},examRoomStorage:EXAM_ROOM_STORAGE,examRooms:{},examBusy:{}});
-export const sharedStorage=day=>day?.examRoomStorage===EXAM_ROOM_STORAGE;
+export const sharedStorage=day=>['sessions-v1',EXAM_ROOM_STORAGE].includes(day?.examRoomStorage);
+// Assignment submission keeps its teachers listed, without reserving their time.
+export const occupancyBooking=(booking,day)=>day?.examRoomStorage===EXAM_ROOM_STORAGE&&booking?.eventType==='Provim'&&booking.mode==='submission'?{...booking,teacherIds:[]}:booking;
 export const sharedExam=(booking,day)=>sharedStorage(day)&&booking?.eventType==='Provim'&&booking.mode==='physical'&&Boolean(booking.roomId);
 export function sharedKeys(booking,day){
  return sharedExam(booking,day)?[booking.roomId,...booking.teacherIds||[]].flatMap(id=>booking.periodIds.map(p=>`${id}__${p}`)).sort():[];
 }
 export function exclusiveKeys(booking,day){
- const shared=new Set(sharedKeys(booking,day));return slotKeys(booking).filter(key=>!shared.has(key));
+ const shared=new Set(sharedKeys(booking,day));return slotKeys(occupancyBooking(booking,day)).filter(key=>!shared.has(key));
 }
 const index=claims=>[...new Set(Object.values(claims).flatMap(value=>value.split('|')))].sort().join('|');
 export function omitOccupancy(day={},id){
@@ -32,7 +34,7 @@ export function occupancyLocks(day={},booking){
  return locks;
 }
 export function occupancyConflict(booking,day,busyKeys=[],releasedKeys=[]){
- return conflictMessage(booking,occupancyLocks(day,booking),busyKeys,releasedKeys);
+ return conflictMessage(occupancyBooking(booking,day),occupancyLocks(day,booking),busyKeys,releasedKeys);
 }
 // Every claim is stored on the shared date document. A transaction retry sees
 // other reservations, and releasing one claim cannot free the remaining claims.

@@ -1,4 +1,4 @@
-import {changeOccupancy,occupancyConflict} from './booking-occupancy.js';
+import {changeOccupancy,occupancyConflict,occupancyBooking} from './booking-occupancy.js';
 import {EXAM_SESSION,EXAM_GROUPS,isExam,examDate,examError,modeLabel} from '../public-schedule/exams.js';
 import {bt,getLanguage,locale,initLanguage,displayRoom,displayGroup} from './booking-i18n.js';
 const requestedSection=new URLSearchParams(location.search).get('section');
@@ -957,7 +957,7 @@ async function createReservation(event) {
     if(!checked||data.date!==$('date').value)throw new BookingError('Përzgjedhja ndryshoi. Kontrolloni të dhënat dhe provoni përsëri.');
     if(!checked.day.bookingAllowed)throw new BookingError('Rezervimet janë të mbyllura për këtë datë.');
     const model=availabilityModel({...checked,editing:edit,moving:movingClass,booking:{...data,ownerUid:edit?.data.ownerUid||ownerUid}});
-    const advisoryConflict=conflictMessage(data,Object.fromEntries([...model.busy].map(key=>[key,'busy'])),[]);
+    const advisoryConflict=conflictMessage(occupancyBooking(data,checked.occupancy),Object.fromEntries([...model.busy].map(key=>[key,'busy'])),[]);
     if(advisoryConflict)throw new BookingError(advisoryConflict);
     if(!await confirmReservation({...data,studentEmails}))return;
     confirmed=true;

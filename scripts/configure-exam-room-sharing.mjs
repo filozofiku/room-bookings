@@ -14,7 +14,7 @@ const query=db.collection('reservations').where('date','>=',EXAM_SESSION.startDa
 function prepare(bookings,snapshots){
  return snapshots.map((snapshot,i)=>{
   const rows=bookings.docs.filter(doc=>doc.data().date===dates[i]);
-  let expected=sharedStorage(snapshot.data())?sharedDay():{bookings:{}},desired=sharedDay();
+  let expected=sharedStorage(snapshot.data())?{...sharedDay(),examRoomStorage:snapshot.data().examRoomStorage}:{bookings:{}},desired=sharedDay();
   for(const row of rows){expected=changeOccupancy(expected,row.id,null,row.data());desired=changeOccupancy(desired,row.id,null,row.data());}
   const before=snapshot.data()||{bookings:{}};
   if(!isDeepStrictEqual(before.bookings,expected.bookings)||sharedStorage(before)&&(!isDeepStrictEqual(before.examRooms,expected.examRooms)||!isDeepStrictEqual(before.examBusy,expected.examBusy)))throw Error('Occupancy does not match reservations for '+dates[i]);

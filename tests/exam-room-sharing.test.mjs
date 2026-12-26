@@ -37,3 +37,25 @@ test('valid claim and index ordering does not prevent cancellation or alter anot
  const own=examSessionKey(exam),foreign=examSessionKey(other);day.examRooms[own].bookings.one=day.examRooms[own].bookings.one.split('|').reverse().join('|');day.examBusy[foreign]=day.examBusy[foreign].split('|').reverse().join('|');const preserved=day.examBusy[foreign];
  day=changeOccupancy(day,'one',exam,null);assert.equal(day.examBusy[foreign],preserved);assert.equal(day.examRooms[own],undefined);
 });
+
+test('assignment submissions retain teachers without occupying their time; groups remain protected',()=>{
+ const submission={...exam,roomId:'',mode:'submission',groupIds:['eg_02'],periodIds:['p3']};
+ let day=changeOccupancy(changeOccupancy(sharedDay(),'physical',null,exam),'submission',null,submission);
+ const overlapping={...submission,periodIds:['p1']};
+ day=changeOccupancy(day,'submission',submission,overlapping);
+ assert.equal(day.bookings.t1__p1,undefined);
+ assert.equal(day.examBusy[examSessionKey(exam)],'r1__p1|r1__p2|t1__p1|t1__p2');
+ assert.equal(occupancyConflict(overlapping,{...day,bookings:{}}),'');
+ const model=availabilityModel({date:exam.date,day:{bookingAllowed:true,fetActive:true},locks:day.bookings,occupancy:day,booking:overlapping,editing:{id:'submission',data:overlapping},busyKeys:['t1__p1']});
+ assert.deepEqual(bookingConflicts(overlapping,model),[]);
+ assert.match(occupancyConflict({...overlapping,periodIds:['p4']},day),/tashmë një provim/);
+ assert.match(occupancyConflict({...overlapping,mode:'online',groupIds:['eg_03']},day),/Mësimdhënësi/);
+ assert.match(occupancyConflict({...exam,ownerUid:'b',teacherIds:['t2'],groupIds:['eg_03']},day),/Salla/);
+ const remaining=changeOccupancy(day,'submission',overlapping,null);
+ assert.deepEqual(remaining.examBusy,day.examBusy);assert.deepEqual(remaining.examRooms,day.examRooms);
+ assert.deepEqual(submission.teacherIds,['t1']);
+ // Existing v1 days must be read and reconstructed with their original locks.
+ const legacy={...sharedDay(),examRoomStorage:'sessions-v1'};
+ const old=changeOccupancy(legacy,'submission',null,submission);
+ assert.equal(old.bookings.t1__p3,'submission');assert.match(occupancyConflict({...overlapping,groupIds:['eg_03'],periodIds:['p3']},old),/Mësimdhënësi/);
+});

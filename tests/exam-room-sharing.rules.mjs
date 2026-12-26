@@ -46,6 +46,20 @@ test('shared exam rooms enforce owners, exact claims, daily cohorts, approvals a
   await reset();const online={...base,mode:'online',roomId:''};await assertSucceeds(create(db,'online',online));await assertSucceeds(create(bdb,'foreign',{...online,ownerUid:'b',creatorName:'B',teacherIds:['t2'],groupIds:['eg_02']}));
   await assertFails(runTransaction(db,async tx=>{const before=(await tx.get(doc(db,'reservations/online'))).data(),students=await tx.get(doc(db,'studentNotifications/online'));const proxy={get:ref=>tx.get(ref),delete:ref=>tx.delete(ref),update:(...args)=>tx.update(...args),set:(ref,value)=>{if(ref.path==='eventDays/'+date){value={...value,bookings:{...value.bookings}};delete value.bookings.eg_02__exam_day;value.bookings.eg_03__exam_day='foreign';}tx.set(ref,value);}};await applyReservationEdit(proxy,db,'online',before,{...online,groupIds:['eg_03'],periodIds:['p03','p04']},user,students);}));
   assert.equal((await state()).bookings.eg_02__exam_day,'foreign');
+  // Moving an existing assignment deadline into a physical exam must succeed.
+  await reset();await assertSucceeds(create(db,'physical'));
+  const submission={...base,title:'Assignment',mode:'submission',roomId:'',groupIds:['eg_02'],periodIds:['p03']};
+  await assertSucceeds(create(db,'submission',submission));
+  const overlapping={...submission,periodIds:['p01']};
+  await assertSucceeds(updateReservation(db,'submission',0,overlapping,user));
+  assert.deepEqual((await getDoc(doc(db,'reservations/submission'))).data().teacherIds,['t1']);
+  assert.equal((await state()).bookings.t1__p01,undefined);
+  assert.match((await state()).examBusy[examSessionKey(base)],/t1__p01/);
+  await assert.rejects(create(db,'duplicate-group',{...submission,periodIds:['p04']}),/tashmë një provim/);
+  await assert.rejects(create(db,'live-online',{...overlapping,mode:'online',groupIds:['eg_03']}),/Mësimdhënësi/);
+  await assertSucceeds(cancel('submission'));assert.match((await state()).examBusy[examSessionKey(base)],/t1__p01/);
+  await reset();await seed('eventDays/'+date,{...sharedDay(),examRoomStorage:'sessions-v1',changedReservationId:''});
+  await assertSucceeds(create(db,'v1-assignment',submission));assert.equal((await state()).bookings.t1__p03,'v1-assignment');
   for(const n of [1,8,15]){await reset();const wide={...base,groupIds:Object.keys(EXAM_GROUPS),periodIds:periods.slice(0,n).map(p=>p.id),teacherIds:['t1','t2']};await assertSucceeds(create(db,'wide-'+n,wide));await assertSucceeds(updateReservation(db,'wide-'+n,0,{...wide,date:next},user));}
   await reset();const maximal={...base,groupIds:Object.keys(EXAM_GROUPS),periodIds:periods.map(p=>p.id)};await assertSucceeds(create(db,'max',maximal));await assertSucceeds(updateReservation(db,'max',0,{...maximal,title:'Updated'},user));await assertSucceeds(updateReservation(db,'max',1,{...maximal,date:next,studentEmails:['one@student.uni-pr.edu']},user));await assertSucceeds(cancel('max'));
  }finally{await env.cleanup();}

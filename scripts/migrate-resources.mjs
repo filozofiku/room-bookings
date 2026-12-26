@@ -40,7 +40,7 @@ try {
       if (date.fetActive && keys.some(key=>parsed.weekly[Number(date.weekday)].busyKeys.includes(key))) throw Error(`FET conflict: ${reservation.id}`);
       if (!keys.length) continue;
       const original=oldDays.docs.find(day=>day.id===d.date)?.data();
-      days.set(d.date,changeOccupancy(days.get(d.date)||(sharedStorage(original)?sharedDay():{bookings:{}}),reservation.id,null,d));
+      days.set(d.date,changeOccupancy(days.get(d.date)||(sharedStorage(original)?{...sharedDay(),examRoomStorage:original.examRoomStorage}:{bookings:{}}),reservation.id,null,d));
     }
     console.log(JSON.stringify({apply,rooms:Object.keys(parsed.catalog.rooms).length,groups:Object.keys(parsed.catalog.groups).length,teachers:Object.keys(parsed.catalog.teachers).length,reservations:reservations.size,days:days.size,generatedAt:parsed.generatedAt}));
     if (apply) {

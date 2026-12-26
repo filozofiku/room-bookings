@@ -121,7 +121,7 @@ export function reconcileReservations(reservations, calendar, weekly, existingDa
     } : before;
     if (changed) updates.push({id,before,after,removed});
     if(slotKeys(after).length){
-      const empty=sharedStorage(existingDays.get(after.date))?sharedDay():{bookings:{}};
+      const empty=sharedStorage(existingDays.get(after.date))?{...sharedDay(),examRoomStorage:existingDays.get(after.date).examRoomStorage}:{bookings:{}};
       try{days.set(after.date,changeOccupancy(days.get(after.date)||empty,id,null,after));}catch(error){throw Error(`Reservations overlap: ${id}: ${error.message}`);}
     }
   }
