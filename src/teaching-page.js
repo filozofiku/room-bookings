@@ -56,7 +56,7 @@ async function loadActivities(force=false){
 }
 async function loadSessions(force=false){
  const date=$('session-date').value,department=$('teaching-department').value;if(!date||!department)return;const dates=weekDates(date),key=department+'__'+dates[0];$('teaching-week').textContent=dateLabel(dates[0])+' – '+dateLabel(dates[6]);if(!force&&sessionsKey===key){renderSessions();return;}
- const current=generation,snapshot=await getDocs(query(collection(db,'reservations'),where('departmentId','==',department),where('date','>=',dates[0]),where('date','<=',dates[6]),orderBy('date','asc')));if(current!==generation)return;sessions=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(b=>b.semesterId===term.semesterId);sessionsKey=key;renderSessions();
+ const current=generation,snapshot=await getDocs(query(collection(db,'reservations'),where('eventType','==','Mësim'),where('departmentId','==',department),where('date','>=',dates[0]),where('date','<=',dates[6]),orderBy('date','asc')));if(current!==generation)return;sessions=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(b=>b.semesterId===term.semesterId);sessionsKey=key;renderSessions();
 }
 async function loadDepartment(force=false){resetSession();cohortOptions();await Promise.all([loadActivities(force),loadSessions(force)]);}
 async function loadAccounts(){

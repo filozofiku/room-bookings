@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,updateDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,collection,query,where,orderBy,updateDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {createTeachingActivity,setElectivePair,setTeachingAccess,saveTeachingSession,cancelTeachingSession} from '../src/teaching-service.js';
 import {recordActivity} from '../src/activity-events.js';
 import {changeOccupancy} from '../src/booking-occupancy.js';import {validPeriodRanges} from '../src/booking-resources.js';
@@ -24,6 +24,9 @@ test('department teaching sessions and semester elective pairs are enforced atom
  await assertSucceeds(createTeachingActivity(clients.admin,activity('Psychology',['t1'],'eg_16'),users.admin));
  await assertRejectsPolicy(clients.chair,a.id,b.id,users.chair);
  const one=await assertSucceeds(saveTeachingSession(clients.chair,session(a.id),users.chair));
+ await assertSucceeds(getDocs(query(collection(clients.chair,'teachingActivities'),where('departmentId','==','histori'),where('semesterId','==',term))));
+ await assertSucceeds(getDocs(query(collection(clients.chair,'reservations'),where('eventType','==','Mësim'),where('departmentId','==','histori'),where('date','>=',date),where('date','<=',next),orderBy('date','asc'))));
+ await assertFails(getDocs(query(collection(clients.chair,'reservations'),where('eventType','==','Mësim'),where('departmentId','==','psikologji'))));
  await assert.rejects(saveTeachingSession(clients.chair,session(b.id,{roomId:'r2'}),users.chair),/Grupi/);
  await assertSucceeds(setElectivePair(clients.admin,a.id,b.id,true,users.admin));await assertSucceeds(setElectivePair(clients.admin,b.id,c.id,true,users.admin));
  await assert.rejects(saveTeachingSession(clients.chair,session(c.id,{roomId:'r3'}),users.chair),/Grupi/);
