@@ -42,7 +42,7 @@ export async function applyReservationEdit(tx,db,id,before,data,user,students){
   tx.set(doc(db,'reservations',id),booking);tx.set(doc(db,'publicBookings',id),published);
   notifyTeacherModification(tx,db,id,before,booking,user);
   recordActivity(tx,db,'edited',id,booking,user,{before});
-  const sameSlots=before.date===booking.date&&before.roomId===booking.roomId&&JSON.stringify(before.periodIds)===JSON.stringify(booking.periodIds)&&JSON.stringify([...(before.groupIds||[])].sort())===JSON.stringify([...(booking.groupIds||[])].sort())&&JSON.stringify([...(before.teacherIds||[])].sort())===JSON.stringify([...(booking.teacherIds||[])].sort())&&(before.eventType==='Provim')===(booking.eventType==='Provim');
+  const sameSlots=before.date===booking.date&&before.roomId===booking.roomId&&JSON.stringify(before.periodIds)===JSON.stringify(booking.periodIds)&&JSON.stringify([...(before.groupIds||[])].sort())===JSON.stringify([...(booking.groupIds||[])].sort())&&JSON.stringify([...(before.teacherIds||[])].sort())===JSON.stringify([...(booking.teacherIds||[])].sort())&&(before.eventType==='Provim')===(booking.eventType==='Provim')&&(before.eventType!=='Provim'||oldState.examRoomStorage!=='sessions-v2'||before.mode===booking.mode);
   const newKeys=slotKeys(booking);
   if(!sameSlots&&before.date!==data.date&&slotKeys(before).length)tx.set(oldRef,released);
   if(!sameSlots&&(newKeys.length||(before.date===data.date&&slotKeys(before).length)))tx.set(newRef,changeOccupancy(destination,id,null,booking));

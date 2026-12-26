@@ -354,7 +354,8 @@ service cloud.firestore {
     }
     function sameSlots(a,b) {
       return a.date == b.date && a.roomId == b.roomId && a.periodIds == b.periodIds &&
-        a.get('groupIds',[]).toSet() == b.groupIds.toSet() && a.get('teacherIds',[]).toSet() == b.teacherIds.toSet() && (a.get('eventType','') == 'Provim') == (b.get('eventType','') == 'Provim');
+        a.get('groupIds',[]).toSet() == b.groupIds.toSet() && a.get('teacherIds',[]).toSet() == b.teacherIds.toSet() && (a.get('eventType','') == 'Provim') == (b.get('eventType','') == 'Provim') &&
+        (a.get('eventType','') != 'Provim' || a.mode == b.mode || getAfter(/databases/$(database)/documents/eventDays/$(a.date)).data.get('examRoomStorage','') != 'sessions-v2');
     }
     function studentChangeRecorded(id, suffix) {
       let path=/databases/$(database)/documents/reservations/$(id);

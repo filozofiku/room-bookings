@@ -58,6 +58,11 @@ test('shared exam rooms enforce owners, exact claims, daily cohorts, approvals a
   await assert.rejects(create(db,'duplicate-group',{...submission,periodIds:['p04']}),/tashmë një provim/);
   await assert.rejects(create(db,'live-online',{...overlapping,mode:'online',groupIds:['eg_03']}),/Mësimdhënësi/);
   await assertSucceeds(cancel('submission'));assert.match((await state()).examBusy[examSessionKey(base)],/t1__p01/);
+  const laterSubmission={...submission,groupIds:['eg_03']};await assertSucceeds(create(db,'switch-mode',laterSubmission));
+  await assertSucceeds(updateReservation(db,'switch-mode',0,{...laterSubmission,mode:'online'},user));
+  assert.equal((await state()).bookings.t1__p03,'switch-mode');
+  await assertSucceeds(updateReservation(db,'switch-mode',1,laterSubmission,user));assert.equal((await state()).bookings.t1__p03,undefined);
+
   await reset();await seed('eventDays/'+date,{...sharedDay(),examRoomStorage:'sessions-v1',changedReservationId:''});
   await assertSucceeds(create(db,'v1-assignment',submission));assert.equal((await state()).bookings.t1__p03,'v1-assignment');
   for(const n of [1,8,15]){await reset();const wide={...base,groupIds:Object.keys(EXAM_GROUPS),periodIds:periods.slice(0,n).map(p=>p.id),teacherIds:['t1','t2']};await assertSucceeds(create(db,'wide-'+n,wide));await assertSucceeds(updateReservation(db,'wide-'+n,0,{...wide,date:next},user));}
