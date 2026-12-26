@@ -200,7 +200,7 @@
         <button type="button" data-personal-kind="rooms" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M6 21V3h12v18M10 12h1"/></svg></span><strong>Sallat</strong><span>Ndiqni aktivitetet në sallat që zgjidhni.</span></button>
         <button type="button" data-personal-kind="teachers" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="3"/><path d="M6 21v-4a6 6 0 0 1 12 0v4M3 12h3m12 0h3"/></svg></span><strong>Mësimdhënësit</strong><span>Ndiqni aktivitetet e mësimdhënësve tuaj.</span></button>
         <button type="button" data-personal-kind="activity" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-12 5 2 2 4-4"/></svg></span><strong>Rezervimet</strong><span>Zgjidhni rezervime të veçanta për këtë javë.</span></button>
-        <button type="button" id="openExamEmailSubscriptions" aria-controls="studentEmailSubscriptions"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v18h14V3h-4M9 2h6v4H9zM8 12l2 2 5-5M8 18h8"/></svg></span><strong>Provimet</strong><span>Abonohuni për njoftime për provimet e grupit tuaj.</span></button>
+        <button type="button" id="personalExamChoice" data-personal-kind="exams" aria-pressed="false"><span class="personal-choice-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5v18h14V3h-4M9 2h6v4H9zM8 12l2 2 5-5M8 18h8"/></svg></span><strong>Provimet</strong><span>Abonohuni për njoftime për provimet e grupit tuaj.</span></button>
       </div>
       <button type="button" class="personal-individual" data-personal-kind="course" aria-pressed="false">Ose zgjidhni një aktivitet mësimor të veçantë →</button>
       <p class="personal-step personal-second-step">2 · Shtoni përzgjedhjet dhe shihni aktivitetet tuaja</p>
@@ -232,12 +232,6 @@
       <p id="studentEmailDraftHint"></p>
       <button type="button" class="tool-btn" id="studentEmailLogin" disabled>Hyni me emailin studentor</button>
       <button type="button" class="tool-btn" id="studentEmailLogout" hidden>Dilni nga llogaria studentore</button>
-      <section id="studentExamEmailOptions" class="exam-email-options" aria-labelledby="studentExamEmailHeading">
-        <h3 id="studentExamEmailHeading">Grupet e provimeve</h3>
-        <p>Abonimi përfshin të gjitha provimet e grupit: fizikisht, online dhe dorëzim të detyrës. Zgjidhni grupin, shtojeni dhe klikoni “Ruani abonimin”.</p>
-        <label for="studentExamGroup">Zgjidhni grupin e provimeve</label>
-        <div class="exam-email-picker"><select id="studentExamGroup"><option value="">Zgjidhni grupin…</option></select><button type="button" class="tool-btn" id="studentExamAdd">Shtoni grupin</button></div>
-      </section>
       <fieldset id="studentEmailChoices" aria-label="Përzgjedhjet për njoftime"></fieldset>
       <button type="button" class="tool-btn" id="studentEmailSave" hidden>Ruani abonimin</button>
       <button type="button" class="tool-btn" id="studentEmailStop" hidden>Ndaloni të gjitha njoftimet</button>
@@ -604,7 +598,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     return combinedAgenda([item],data,{dates:datesInView(),days:publicState.days,rows:publicState.rows,ready:true})
       .find(event=>event.date>today||event.date===today&&data.times[event.e]>clock)||null;
   }
-  const selectionName=item=>item.kind==='activities'?label(item.title):item.kind==='teachers'?item.name:label(item.name);
+  const selectionName=item=>item.kind==='exams'?t('Provimet · {group}',{group:item.name}):item.kind==='activities'?label(item.title):item.kind==='teachers'?item.name:label(item.name);
   const isSelected=item=>savedSchedules.some(saved=>sameSelection(saved,item,data));
   function addSelection(item){
     if(state.page!=='personal'||!studentAccess.authorized()||isSelected(item))return;
@@ -995,6 +989,7 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
     const url=new URL(location.origin+location.pathname);url.searchParams.set('date',value.date);url.searchParams.set('activity',snapshot?value.key:activityKey(value));url.hash=state.page==='personal'?'#orari/im':'#orari/'+target.kind+'/'+encodeURIComponent(target.name);return url.href;
   }
   function openResource(kind,name){
+    if(kind==='exams'){if(state.page!=='personal')switchPage('personal');experience.selectKind('exams',name);return;}
     if(!['rooms','teachers','subgroups','reservations'].includes(kind))return;
     if(state.page==='personal'){experience.selectKind(kind==='reservations'?'activity':kind,name);return;}
     if(state.page!=='personal')switchPage('schedules',false);setCategory(kind);setEntityByName(name);setHash();$('selectedTitle').setAttribute('tabindex','-1');$('selectedTitle').focus({preventScroll:true});$('selectedTitle').scrollIntoView({block:'nearest'});
@@ -1029,7 +1024,6 @@ import {bookingText, localDate, overlaps, dayIndex, weekDates, reservationEvents
   }});
   const personalCalendar=createPersonalCalendar({root:$('personalCalendarConnection'),context:()=>({saved:savedSchedules,data}),t});
   const studentSubscriptions=createStudentSubscriptions({root:$('studentEmailSubscriptions'),context:()=>({saved:savedSchedules}),t,label:selectionName});
-  $('openExamEmailSubscriptions').onclick=()=>studentSubscriptions.openExams();
   const experience=createStudentExperience({context:()=>({data,saved:savedSchedules,publicState,dates:datesInView(),personal:state.page==='personal'}),addSelection,isSelected,t,label,dateLabel:displayDate,timeLabel:hours,language:getLanguage,openResource,openActivity,openHistorical,activityHref});
   $('showPersonalAgenda').onclick=()=>{switchPage('personal');setCategory('mine');$('selectedTitle').scrollIntoView({block:'nearest'});};
   $("refreshFiles").addEventListener("click",()=>window.location.reload());

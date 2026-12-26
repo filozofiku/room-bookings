@@ -54,15 +54,20 @@ Rules/browser tests use the same `TEST_MODULES_DIR` setup as the existing suites
 
 ## Exam cohorts
 
-In **Orari im → Provimet**, choose
-one or more of the 36 whole-year exam cohorts, such as **Psikologji-1BA**, add
-each group, and save the subscription. No saved teaching timetable is required.
-The card opens the existing email subscription panel; exam and regular choices
-share one account subscription and can be managed together. Removing the final
+In **Orari im → Provimet**, search the list of 36 whole-year exam cohorts, such as **Psikologji-1BA**,
+and use the same **Shtoni në orarin tim** checkmark as the other cards. Exam
+groups appear in **Përzgjedhjet tuaja**, the combined personal week, and the
+existing email subscription choices. Select them in **Njoftime me email** and
+save to enable notifications. Local selections and email opt-in stay separate,
+as for teaching groups, teachers, rooms and individual reservations. Removing the final
 choice and saving stops the subscription; the stop-all button remains available.
 
 Exam choices use `{kind:'exams',name,groupId}` with stable `EXAM_GROUPS` IDs.
-They are email choices only and do not change local calendar selections. The
+These same objects are valid saved personal selections. Calendar subscriptions
+encode them as the additional `exam` selection type; existing URL types retain
+their original byte values. Only confirmed exams for those cohort IDs match.
+Calendar booking reads include the exam-session end date without extending
+regular teaching or adding polling. The
 worker matches confirmed exam creations, edits and cancellations against both
 old and new cohort IDs, including multi-cohort exams and all delivery modes.
 Normal classes and other exam cohorts do not match. Start timestamps, private

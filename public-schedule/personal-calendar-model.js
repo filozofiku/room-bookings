@@ -1,4 +1,5 @@
-const TYPES=['teacher','group','room','class','booking'];
+import {EXAM_GROUPS,isExam} from './exams.js';
+const TYPES=['teacher','group','room','class','booking','exam'];
 const PREFIX={teacher:'t_',group:'g_',room:'r_'};
 const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 export const MAX_CALENDAR_SELECTIONS=150;
@@ -6,7 +7,7 @@ export function calendarProfile(value){
  if(value?.version!==1||!Array.isArray(value.selections)||value.selections.length>MAX_CALENDAR_SELECTIONS)throw Error('Invalid personal calendar.');
  const unique=new Map();
  for(const item of value.selections){
-  if(!item||!TYPES.includes(item.kind)||typeof item.id!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(item.id)||PREFIX[item.kind]&&!new RegExp('^'+PREFIX[item.kind]+'[a-f0-9]{12}$').test(item.id)||item.kind==='class'&&!item.id.startsWith('class-'))throw Error('Invalid calendar selection.');
+  if(!item||!TYPES.includes(item.kind)||typeof item.id!=='string'||!/^[A-Za-z0-9_-]{1,150}$/.test(item.id)||PREFIX[item.kind]&&!new RegExp('^'+PREFIX[item.kind]+'[a-f0-9]{12}$').test(item.id)||item.kind==='class'&&!item.id.startsWith('class-')||item.kind==='exam'&&!Object.hasOwn(EXAM_GROUPS,item.id))throw Error('Invalid calendar selection.');
   unique.set(item.kind+':'+item.id,{kind:item.kind,id:item.id});
  }
  return {version:1,selections:[...unique.values()].sort((a,b)=>(a.kind+':'+a.id).localeCompare(b.kind+':'+b.id))};
@@ -40,7 +41,7 @@ export function decodeCalendarProfile(token){
  const profile=calendarProfile({version:1,selections});if(encodeCalendarProfile(profile)!==token)throw Error('Invalid personal calendar encoding.');return profile;
 }
 export function matchesCalendarProfile(profile,item,{regular=false}={}){
- return profile.selections.some(selected=>selected.kind==='class'?(regular?item.id===selected.id:item.classMove?.classId===selected.id):selected.kind==='booking'?(!regular&&item.id===selected.id):
+ return profile.selections.some(selected=>selected.kind==='exam'?(!regular&&isExam(item)&&(item.groupIds||[]).includes(selected.id)):selected.kind==='class'?(regular?item.id===selected.id:item.classMove?.classId===selected.id):selected.kind==='booking'?(!regular&&item.id===selected.id):
   selected.kind==='room'?(item.roomId===selected.id||!regular&&item.classMove?.original?.roomId===selected.id):
   selected.kind==='teacher'?(item.teacherIds||[]).includes(selected.id):(item.groupIds||[]).includes(selected.id));
 }

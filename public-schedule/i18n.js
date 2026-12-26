@@ -1,5 +1,6 @@
 // Public-site translations only. No booking data or email templates are changed.
 export const EN={
+"Grupi i provimeve":"Exam group",
 "Provimet":"Exams",
 "Abonohuni për njoftime për provimet e grupit tuaj.":"Subscribe to notifications about your group’s exams.",
 "Njoftime për provimet":"Exam notifications",

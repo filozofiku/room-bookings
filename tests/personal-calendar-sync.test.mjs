@@ -81,3 +81,15 @@ test('Google UTC EXDATE normalization does not trigger perpetual writes',()=>{
  const event=personalEvents(profile,source())[1]||personalEvents(profile,source())[0];const body=googleEvent({...event,weekly:true,until:'2026-12-31',exclusions:['2026-12-21','2026-12-28']}),existing={...body,start:{dateTime:'2026-12-21T08:00:00Z'},end:{dateTime:'2026-12-21T08:15:00Z'},recurrence:[body.recurrence[0],'EXDATE:20261221T080000Z,20261228T080000Z']};
  body.start.dateTime='2026-12-21T09:00:00';body.end.dateTime='2026-12-21T09:15:00';assert(sameCalendarEvent(existing,body));
 });
+
+test('saved exam cohorts produce portable calendar selections and include only matching exams beyond teaching dates',()=>{
+ const item={kind:'exams',name:'Psikologji-1BA',groupId:'eg_16'},data=source();
+ const selection=profileForSavedSchedules([item],{resources:data.catalog,classes:data.classes});assert.deepEqual(selection.selections,[{kind:'exam',id:'eg_16'}]);
+ assert.deepEqual(decodeCalendarProfile(encodeCalendarProfile(selection)),selection);
+ assert.throws(()=>calendarProfile({version:1,selections:[{kind:'exam',id:'eg_99'}]}));
+ const exam={...data.bookings[0],id:'exam',date:'2027-02-11',eventType:'Provim',groupIds:['eg_16','eg_17']};
+ data.bookings.push(exam,{...exam,id:'unrelated',groupIds:['eg_18']},{...exam,id:'regular',eventType:'Panel'});
+ const events=personalEvents(selection,data);assert.deepEqual(events.map(e=>e.id),['exam']);assert.equal(events[0].date,'2027-02-11');
+ data.bookings.push({...exam,id:'later-exam',date:'2027-02-12'});assert.equal(personalEvents(selection,data).length,2,'new exams enter an existing cohort subscription');
+ data.bookings=data.bookings.filter(e=>e.id!=='exam');assert.deepEqual(personalEvents(selection,data).map(e=>e.id),['later-exam'],'cancellations leave the subscribed calendar');
+});

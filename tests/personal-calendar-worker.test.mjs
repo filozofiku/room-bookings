@@ -85,3 +85,12 @@ test('background checks reuse unchanged snapshots after cache eviction, and revi
  const deletes=f.requests.filter(r=>r.method==='DELETE').length;f.failSource(true);assert.throws(()=>f.api.syncFacultyCalendar(),/version is unavailable/);assert.equal(f.events.size,3);assert.equal(f.requests.filter(r=>r.method==='DELETE').length,deletes);
  assert([...f.scriptProperties.values()].every(v=>!v.includes('alice-personal-')&&!v.includes('personalCalendarProfile')),'shared snapshots never persist private calendar state');
 });
+
+test('built calendar services accept saved exam cohorts and include exams after the teaching semester',()=>{
+ const f=fixture(),profile=encodeCalendarProfile({version:1,selections:[{kind:'exam',id:'eg_16'}]});
+ f.bookings.set('exam',{title:'Statistics exam',date:'2027-02-11',eventType:'Provim',mode:'submission',roomId:'',groupIds:['eg_16'],teacherIds:[],periodIds:['p1']});
+ f.bookings.set('other',{title:'Other exam',date:'2027-02-12',eventType:'Provim',mode:'online',roomId:'',groupIds:['eg_17'],teacherIds:[],periodIds:['p1']});
+ const result=f.api.connectFacultySchedule(profile);assert.equal(result.count,1);assert.equal([...f.events.values()][0].summary,'Statistics exam');
+ const state=f.api.facultyPersonalCalendarStatus(profile);assert.deepEqual(Array.from(state.requested),['Psikologji-1BA']);
+ const queries=f.sourceRequests.filter(r=>r.url.endsWith(':runQuery'));assert(queries.length);assert(queries.every(r=>JSON.parse(r.payload).structuredQuery.where.compositeFilter.filters[1].fieldFilter.value.stringValue==='2027-02-15'));
+});

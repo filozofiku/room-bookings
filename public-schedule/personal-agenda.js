@@ -1,3 +1,4 @@
+import {isExam} from './exams.js';
 import {dayIndex,reservationEvents} from './booking-model.js';
 import {markClassCancellation} from './regular-classes.js';
 import {resolveSelectedClass} from './activity-selections.js';
@@ -30,6 +31,10 @@ export function deduplicateActivities(events){
 export function combinedAgenda(saved,data,{dates,days={},rows=[],ready=false}={}){
  const events=[];
  for(const item of saved){
+  if(item.kind==='exams'){
+   if(ready)events.push(...reservationEvents(rows.filter(row=>isExam(row)&&row.groupIds?.includes(item.groupId)),null,dates,data.days,data.times,'reservations').map(event=>({...event,savedSources:[item]})));
+   continue;
+  }
   if(item.kind==='activities'){
    if(item.booking){if(ready)events.push(...reservationEvents(rows.filter(row=>row.id===item.id),null,dates,data.days,data.times,'reservations').map(e=>({...e,savedSources:[item]})));continue;}
    const lesson=resolveSelectedClass(item,data);if(!lesson)continue;

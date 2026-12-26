@@ -1,5 +1,4 @@
-import {EXAM_GROUPS} from './exams.js';
-import {subscriptionKey,subscriptionSelections,examSubscription,validExamSubscription} from './student-subscription-model.js';
+import {subscriptionKey,subscriptionSelections} from './student-subscription-model.js';
 
 import {connectStudentAccount} from './student-account.js';
 import {isScheduleAccount,isUniversityEmail} from './access-policy.js';
@@ -23,7 +22,7 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
   $('studentEmailDraftHint').textContent=t(phase==='active'?(dirty?'Keni ndryshime të paruajtura. Njoftimet vazhdojnë vetëm për përzgjedhjet e ruajtura.':'Përzgjedhjet e ruajtura marrin njoftime me email.'):'Përzgjedhja e kutive nuk krijon abonim. Abonimi aktivizohet vetëm me llogari universitare dhe me “Ruani abonimin”.');
  }
  function render(){
-  const items=new Map([...context().saved,...subscriptionSelections(current).map(e=>e.item),...[...chosen].map(key=>JSON.parse(key)).filter(validExamSubscription)].map(item=>[JSON.stringify([item.kind,item.name]),item]));
+  const items=new Map([...context().saved,...subscriptionSelections(current).map(e=>e.item)].map(item=>[JSON.stringify([item.kind,item.name]),item]));
   $('studentEmailIdentity').textContent=account?.email?t('Llogaria: {email}',{email:account.email}):'';
   $('studentEmailLogin').textContent=t(account?'Ndryshoni llogarinë':'Hyni me llogarinë universitare');
   $('studentEmailLogin').hidden=Boolean(user);
@@ -44,11 +43,10 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
    }
    row.append(input,title);$('studentEmailChoices').append(row);
   }
-  for(const id of ['studentEmailLogin','studentEmailSave','studentEmailStop','studentEmailLogout','studentExamAdd'])$(id).disabled=busy||!loaded;
+  for(const id of ['studentEmailLogin','studentEmailSave','studentEmailStop','studentEmailLogout'])$(id).disabled=busy||!loaded;
   $('studentEmailLogin').disabled=busy||!api;
   $('studentEmailLogout').disabled=busy||!api;
   $('studentEmailSave').disabled=busy||!loaded||!user;
-  $('studentExamAdd').disabled=busy;
   renderStatus();
  }
  async function task(work){busy=true;render();try{await work();}catch{if(account&&!eligible(account))rejectAccount(account);else message='Njoftimet nuk u ruajtën. Provoni përsëri.';}finally{busy=false;render();}}
@@ -84,14 +82,6 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
   catch{phase='unknown';message='Njoftimet nuk u ngarkuan. Mbyllni dhe rihapni këtë pjesë për të provuar përsëri.';}
   finally{connecting=false;render();}
  });
- const examGroup=$('studentExamGroup');
- for(const [id,name] of Object.entries(EXAM_GROUPS)){
-  const option=document.createElement('option');option.value=id;option.textContent=name;examGroup.append(option);
- }
- $('studentExamAdd').onclick=()=>{
-  if(busy||!Object.hasOwn(EXAM_GROUPS,examGroup.value))return;
-  chosen.add(subscriptionKey(examSubscription(examGroup.value)));render();
- };
  $('studentEmailLogin').onclick=()=>task(async()=>{const result=await api.login();await accountChanged(result?.user||result||api.currentUser());});
  $('studentEmailLogout').onclick=()=>task(async()=>{await api.logout();});
  $('studentEmailSave').onclick=()=>task(async()=>{
@@ -111,6 +101,6 @@ export function createStudentSubscriptions({root,context,t,label,connect=connect
   current=await api.read(subscriber.uid);if(!current?.active)throw Error('subscription-not-confirmed');chosen.clear();for(const entry of subscriptionSelections(current))chosen.add(entry.key);phase='active';message='Abonimi është aktiv. Do të merrni email për ndryshimet e përzgjedhura.';
  });
  $('studentEmailStop').onclick=()=>task(async()=>{await api.stop(user.uid);current={...current,active:false,selections:{}};chosen.clear();phase='inactive';message='Abonimi u ndal. Nuk do të merrni më email për këto përzgjedhje.';});
- return {render,openExams(){root.open=true;examGroup.focus({preventScroll:true});$('studentExamEmailOptions').scrollIntoView({block:'nearest',behavior:'smooth'});}};
+ return {render};
 }
 

@@ -8,7 +8,7 @@ const changesLabels={room:'Salla u ndryshua',cancelled:'Mësimi u anulua',moved:
 export function createStudentExperience({context,t,label,dateLabel,timeLabel,language,openResource,openActivity,openHistorical,activityHref,addSelection,isSelected}){
  const $=id=>document.getElementById(id),observer=createScheduleObserver();
  let index=[],indexedData,indexedLanguage,lastInput,changeResult,changeScope='',changeLimit=20,announced=false,personalKind='';
- const kinds={subgroups:'Zgjidhni grupet e studentëve',rooms:'Zgjidhni sallat',teachers:'Zgjidhni mësimdhënësit',activity:'Zgjidhni rezervimet',course:'Zgjidhni aktivitetet mësimore'};
+ const kinds={subgroups:'Zgjidhni grupet e studentëve',rooms:'Zgjidhni sallat',teachers:'Zgjidhni mësimdhënësit',activity:'Zgjidhni rezervimet',course:'Zgjidhni aktivitetet mësimore',exams:'Zgjidhni grupet e provimeve'};
  function selectKind(kind,query=''){
   if(!Object.hasOwn(kinds,kind))return;
   personalKind=kind;$('scheduleSearch').value=query;renderSearch();$('scheduleSearch').focus({preventScroll:true});$('scheduleSearchPanel').scrollIntoView({block:'nearest'});
@@ -30,7 +30,7 @@ export function createStudentExperience({context,t,label,dateLabel,timeLabel,lan
   if(!show)return;
   for(const row of result.rows){
    const li=document.createElement('li'),button=document.createElement('button'),name=document.createElement('strong'),description=document.createElement('span');
-   button.type='button';name.textContent=row.title;description.textContent=t({subgroups:'Grup studentësh',teachers:'Mësimdhënës',rooms:'Sallë',course:'Lëndë',activity:'Aktivitet i rezervuar'}[row.kind]);
+   button.type='button';name.textContent=row.title;description.textContent=t({subgroups:'Grup studentësh',teachers:'Mësimdhënës',rooms:'Sallë',course:'Lëndë',activity:'Aktivitet i rezervuar',exams:'Grupi i provimeve'}[row.kind]);
    if(row.event){const e=row.event;description.textContent+=' · '+[e.date?dateLabel(e.date):t(data.days[e.d]),timeLabel(e),label(e.r),e.p,label(e.g)].filter(Boolean).join(' · ');}
    button.append(name,description);button.onclick=()=>{
     if(personal&&!row.event){addSelection(row.target);return;}

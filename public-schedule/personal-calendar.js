@@ -6,6 +6,7 @@ const endpoint=value=>typeof value==='string'&&/^https:\/\/script\.google\.com\/
 export function profileForSavedSchedules(saved,{resources,classes,data}){
  const selections=[];
  for(const item of saved){
+  if(item.kind==='exams'){selections.push({kind:'exam',id:item.groupId});continue;}
   if(item.kind==='activities'){
    if(item.booking){selections.push({kind:'booking',id:item.id});continue;}
    const current=data?resolveSelectedClass(item,data):null,selection=current?activitySelection(current,data.times,data):item;

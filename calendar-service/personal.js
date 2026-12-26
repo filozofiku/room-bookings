@@ -1,3 +1,4 @@
+import {EXAM_SESSION} from '../public-schedule/exams.js';
 import {calendarProfile,matchesCalendarProfile} from '../public-schedule/personal-calendar-model.js';
 import {classCancellation} from '../public-schedule/regular-classes.js';
 import {scheduleRevision,versionedSource} from './source-cache.js';
@@ -34,7 +35,8 @@ export function readPersonalSources({fresh=false}={}){
   const periods=fetchJSON(DOCUMENTS+'/periods?pageSize=100');if(periods.nextPageToken)throw Error('Too many timetable periods.');
   return {catalog:decode({mapValue:{fields:catalog.fields}}),periods:(periods.documents||[]).map(doc=>({id:doc.name.split('/').at(-1),...decode({mapValue:{fields:doc.fields}})}))};
  },{fresh});
- const sourceKey=revision+':'+classes.semesterStart+':'+classes.semesterEnd+':'+[...new Set(classes.classes.map(c=>c.d))].sort().join(',');
+ const bookingEnd=classes.semesterEnd>EXAM_SESSION.endDate?classes.semesterEnd:EXAM_SESSION.endDate;
+ const sourceKey=revision+':'+classes.semesterStart+':'+classes.semesterEnd+':'+bookingEnd+':'+[...new Set(classes.classes.map(c=>c.d))].sort().join(',');
  const dynamic=versionedSource('schedule',sourceKey,()=>{
   const query=(collection,limit,extra={},readTime)=>{
    const rows=fetchJSON(DOCUMENTS+':runQuery',{method:'post',contentType:'application/json',payload:JSON.stringify({structuredQuery:{from:[{collectionId:collection}],limit,...extra},...(readTime?{readTime}:{})})});
@@ -42,7 +44,7 @@ export function readPersonalSources({fresh=false}={}){
    const docs=rows.filter(row=>row.document);if(docs.length>=limit)throw Error('The calendar is too large to synchronize safely.');
    return {readTime:rows.find(row=>row.readTime)?.readTime,docs:docs.map(({document:doc})=>({id:doc.name.split('/').at(-1),...decode({mapValue:{fields:doc.fields}}),updatedAt:doc.updateTime}))};
   };
-  const bookings=query('publicBookings',2001,{where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'date'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:classes.semesterStart}}},{fieldFilter:{field:{fieldPath:'date'},op:'LESS_THAN_OR_EQUAL',value:{stringValue:classes.semesterEnd}}}]}}});
+  const bookings=query('publicBookings',2001,{where:{compositeFilter:{op:'AND',filters:[{fieldFilter:{field:{fieldPath:'date'},op:'GREATER_THAN_OR_EQUAL',value:{stringValue:classes.semesterStart}}},{fieldFilter:{field:{fieldPath:'date'},op:'LESS_THAN_OR_EQUAL',value:{stringValue:bookingEnd}}}]}}});
   if(!bookings.readTime)throw Error('Public calendar consistency could not be verified.');
   // Calendar dates permit public document gets, not collection listing. Read
   // explicit teaching dates at the booking query's same Firestore snapshot.

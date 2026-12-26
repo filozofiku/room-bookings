@@ -1,3 +1,4 @@
+import {readSavedSchedules,saveSchedules,isSavedActivity} from '../public-schedule/schedule-preferences.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {combinedAgenda,activityKey,deduplicateActivities} from '../public-schedule/personal-agenda.js';
@@ -85,4 +86,17 @@ test('one search finds courses, groups, teachers, rooms and current-week booking
 
 test('a co-taught roomless lesson is combined through shared teachers or groups',()=>{
  const rows=deduplicateActivities([{...event,r:'',p:'Teacher One',g:'Group A'},{...event,r:'',p:'Teacher Two',g:'Group A'},{...event,r:'',p:'Teacher One · Teacher Two',g:''}]);assert.equal(rows.length,1);assert.equal(rows[0].p,'Teacher One · Teacher Two');
+});
+
+test('exam cohorts use the shared result list, saved selections, personal week and Today matching',()=>{
+ const item={kind:'exams',name:'Psikologji-1BA',groupId:'eg_16'};
+ const result=searchSchedules(buildScheduleSearch(data),'Psikologji-1BA',{kind:'exams'});
+ assert.equal(result.total,1);assert.deepEqual(result.rows[0].target,item);
+ assert.equal(searchSchedules(buildScheduleSearch(data),'Psikologji-1BA').total,0,'exam groups stay separate from teaching timetable searches');
+ const saved=storage();assert(saveSchedules([item],saved));assert.deepEqual(readSavedSchedules(saved),[item]);
+ const exam={...booking,eventType:'Provim',mode:'physical',groupIds:['eg_16','eg_17'],groups:['Psikologji-1BA','Psikologji-2BA']};
+ const rows=combinedAgenda([item],data,{dates,days,rows:[exam,{...exam,id:'other',groupIds:['eg_18']},{...exam,id:'teaching',eventType:'Panel'}],ready:true});
+ assert.equal(rows.length,1);assert.equal(rows[0].id,exam.id);assert(isSavedActivity(rows[0],[item],data));assert.deepEqual(rows[0].savedSources,[item]);
+ assert(!isSavedActivity({...rows[0],a:'Panel'},[item],data));
+ assert.deepEqual(readSavedSchedules({getItem:()=>JSON.stringify([{...item,groupId:'eg_99'}])}),[]);
 });

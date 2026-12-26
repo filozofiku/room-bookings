@@ -34,6 +34,48 @@ var FacultyCalendarSync = (() => {
     sync: () => sync
   });
 
+  // public-schedule/exams.js
+  var EXAM_SESSION = Object.freeze({ id: "january-2027", title: "Afati Janar 2027", startDate: "2027-01-15", endDate: "2027-02-15" });
+  var EXAM_GROUPS = Object.freeze(Object.fromEntries([
+    "Antropologji dhe Trash\xEBgimi Kulturore-1BA",
+    "Antropologji dhe Trash\xEBgimi Kulturore-2BA",
+    "Antropologji dhe Trash\xEBgimi Kulturore-3BA",
+    "Trash\xEBgimi Kulturore-1MA",
+    "Filozofi-1BA",
+    "Filozofi-2BA",
+    "Filozofi-3BA",
+    "Filozofi Politike-1MA",
+    "Filozofi Politike-2MA",
+    "Histori-1BA",
+    "Histori-2BA",
+    "Histori-3BA",
+    "Koha e Re-1MA",
+    "Koha e Re-2MA",
+    "Arkivistik\xEB-1MA",
+    "Psikologji-1BA",
+    "Psikologji-2BA",
+    "Psikologji-3BA",
+    "Psikologji Klinike dhe Komuniteti-1MA",
+    "Psikologji Klinike dhe Komuniteti-2MA",
+    "Psikologji Shkollore dhe K\xEBshillim-1MA",
+    "Psikologji Shkollore dhe K\xEBshillim-2MA",
+    "Pun\xEB Sociale-1BA",
+    "Pun\xEB Sociale-2BA",
+    "Pun\xEB Sociale-3BA",
+    "Shkenca Politike-1BA",
+    "Shkenca Politike-2BA",
+    "Administrim Publik-3BA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare-3BA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare dhe Diplomaci-1MA",
+    "Marr\xEBdh\xEBnie Nd\xEBrkomb\xEBtare dhe Diplomaci-2MA",
+    "Sociologji-1BA",
+    "Sociologji-2BA",
+    "Sociologji-3BA",
+    "Sociologji-1MA",
+    "Sociologji-2MA"
+  ].map((name, index) => [`eg_${String(index + 1).padStart(2, "0")}`, name])));
+  var isExam = (value) => (typeof value === "string" ? value : value?.eventType) === "Provim";
+
   // src/calendar-export.js
   function calendarInstant(date, time) {
     const target = Date.parse(`${date}T${time}:00Z`);
@@ -47,7 +89,7 @@ var FacultyCalendarSync = (() => {
   }
 
   // public-schedule/personal-calendar-model.js
-  var TYPES = ["teacher", "group", "room", "class", "booking"];
+  var TYPES = ["teacher", "group", "room", "class", "booking", "exam"];
   var PREFIX = { teacher: "t_", group: "g_", room: "r_" };
   var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
   var MAX_CALENDAR_SELECTIONS = 150;
@@ -55,7 +97,7 @@ var FacultyCalendarSync = (() => {
     if (value?.version !== 1 || !Array.isArray(value.selections) || value.selections.length > MAX_CALENDAR_SELECTIONS) throw Error("Invalid personal calendar.");
     const unique = /* @__PURE__ */ new Map();
     for (const item of value.selections) {
-      if (!item || !TYPES.includes(item.kind) || typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(item.id) || PREFIX[item.kind] && !new RegExp("^" + PREFIX[item.kind] + "[a-f0-9]{12}$").test(item.id) || item.kind === "class" && !item.id.startsWith("class-")) throw Error("Invalid calendar selection.");
+      if (!item || !TYPES.includes(item.kind) || typeof item.id !== "string" || !/^[A-Za-z0-9_-]{1,150}$/.test(item.id) || PREFIX[item.kind] && !new RegExp("^" + PREFIX[item.kind] + "[a-f0-9]{12}$").test(item.id) || item.kind === "class" && !item.id.startsWith("class-") || item.kind === "exam" && !Object.hasOwn(EXAM_GROUPS, item.id)) throw Error("Invalid calendar selection.");
       unique.set(item.kind + ":" + item.id, { kind: item.kind, id: item.id });
     }
     return { version: 1, selections: [...unique.values()].sort((a, b) => (a.kind + ":" + a.id).localeCompare(b.kind + ":" + b.id)) };
@@ -115,7 +157,7 @@ var FacultyCalendarSync = (() => {
     return profile;
   }
   function matchesCalendarProfile(profile, item, { regular = false } = {}) {
-    return profile.selections.some((selected) => selected.kind === "class" ? regular ? item.id === selected.id : item.classMove?.classId === selected.id : selected.kind === "booking" ? !regular && item.id === selected.id : selected.kind === "room" ? item.roomId === selected.id || !regular && item.classMove?.original?.roomId === selected.id : selected.kind === "teacher" ? (item.teacherIds || []).includes(selected.id) : (item.groupIds || []).includes(selected.id));
+    return profile.selections.some((selected) => selected.kind === "exam" ? !regular && isExam(item) && (item.groupIds || []).includes(selected.id) : selected.kind === "class" ? regular ? item.id === selected.id : item.classMove?.classId === selected.id : selected.kind === "booking" ? !regular && item.id === selected.id : selected.kind === "room" ? item.roomId === selected.id || !regular && item.classMove?.original?.roomId === selected.id : selected.kind === "teacher" ? (item.teacherIds || []).includes(selected.id) : (item.groupIds || []).includes(selected.id));
   }
 
   // public-schedule/regular-classes.js
@@ -306,7 +348,8 @@ var FacultyCalendarSync = (() => {
       if (periods.nextPageToken) throw Error("Too many timetable periods.");
       return { catalog: decode({ mapValue: { fields: catalog.fields } }), periods: (periods.documents || []).map((doc) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }) })) };
     }, { fresh });
-    const sourceKey = revision + ":" + classes.semesterStart + ":" + classes.semesterEnd + ":" + [...new Set(classes.classes.map((c) => c.d))].sort().join(",");
+    const bookingEnd = classes.semesterEnd > EXAM_SESSION.endDate ? classes.semesterEnd : EXAM_SESSION.endDate;
+    const sourceKey = revision + ":" + classes.semesterStart + ":" + classes.semesterEnd + ":" + bookingEnd + ":" + [...new Set(classes.classes.map((c) => c.d))].sort().join(",");
     const dynamic = versionedSource("schedule", sourceKey, () => {
       const query = (collection, limit, extra = {}, readTime) => {
         const rows2 = fetchJSON(DOCUMENTS + ":runQuery", { method: "post", contentType: "application/json", payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], limit, ...extra }, ...readTime ? { readTime } : {} }) });
@@ -315,7 +358,7 @@ var FacultyCalendarSync = (() => {
         if (docs.length >= limit) throw Error("The calendar is too large to synchronize safely.");
         return { readTime: rows2.find((row) => row.readTime)?.readTime, docs: docs.map(({ document: doc }) => ({ id: doc.name.split("/").at(-1), ...decode({ mapValue: { fields: doc.fields } }), updatedAt: doc.updateTime })) };
       };
-      const bookings = query("publicBookings", 2001, { where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "date" }, op: "GREATER_THAN_OR_EQUAL", value: { stringValue: classes.semesterStart } } }, { fieldFilter: { field: { fieldPath: "date" }, op: "LESS_THAN_OR_EQUAL", value: { stringValue: classes.semesterEnd } } }] } } });
+      const bookings = query("publicBookings", 2001, { where: { compositeFilter: { op: "AND", filters: [{ fieldFilter: { field: { fieldPath: "date" }, op: "GREATER_THAN_OR_EQUAL", value: { stringValue: classes.semesterStart } } }, { fieldFilter: { field: { fieldPath: "date" }, op: "LESS_THAN_OR_EQUAL", value: { stringValue: bookingEnd } } }] } } });
       if (!bookings.readTime) throw Error("Public calendar consistency could not be verified.");
       const weekdays = new Set(classes.classes.map((c) => c.d)), dates = [];
       for (const day = /* @__PURE__ */ new Date(classes.semesterStart + "T12:00:00Z"); day.toISOString().slice(0, 10) <= classes.semesterEnd; day.setUTCDate(day.getUTCDate() + 1)) {
@@ -1022,7 +1065,7 @@ var FacultyCalendarSync = (() => {
     const result = { ...personalStatus({ props: props(), api }), automatic: !!props().getProperty(PERSONAL_PROFILE) && ScriptApp.getProjectTriggers().some((t) => t.getHandlerFunction() === HANDLER) };
     if (token) {
       const profile = decodeCalendarProfile(token), source = profile.selections.length ? readPersonalSources() : null;
-      result.requested = profile.selections.map((item) => item.kind === "class" ? source.classes.find((c) => c.id === item.id)?.title || item.id : item.kind === "booking" ? source.bookings.find((b) => b.id === item.id)?.title || item.id : (item.kind === "teacher" ? source.resources?.teachers || source.catalog.teachers : item.kind === "room" ? source.resources?.rooms || source.catalog.rooms : source.resources?.groupNames || source.catalog.groupNames)?.[item.id] || item.id);
+      result.requested = profile.selections.map((item) => item.kind === "exam" ? EXAM_GROUPS[item.id] : item.kind === "class" ? source.classes.find((c) => c.id === item.id)?.title || item.id : item.kind === "booking" ? source.bookings.find((b) => b.id === item.id)?.title || item.id : (item.kind === "teacher" ? source.resources?.teachers || source.catalog.teachers : item.kind === "room" ? source.resources?.rooms || source.catalog.rooms : source.resources?.groupNames || source.catalog.groupNames)?.[item.id] || item.id);
     }
     return result;
   }

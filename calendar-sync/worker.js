@@ -1,3 +1,4 @@
+import {EXAM_GROUPS} from '../public-schedule/exams.js';
 import {eventFor,createEventReader} from '../calendar-service/worker.js';
 import {selection,selectionKey,synchronize} from './core.js';
 import {connectionPage} from './page.js';
@@ -85,7 +86,7 @@ export function remove(value){return locked(()=>{
 export function stop(){return locked(()=>{removeTrigger();for(const item of items())props().deleteProperty(PREFIX+selectionKey(item));props().deleteProperty(PERSONAL_PROFILE);return {...status(),action:'stopped'};});}
 export function personalCalendarStatus(token=null){
  const result={...personalStatus({props:props(),api}),automatic:!!props().getProperty(PERSONAL_PROFILE)&&ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()===HANDLER)};
- if(token){const profile=decodeCalendarProfile(token),source=profile.selections.length?readPersonalSources():null;result.requested=profile.selections.map(item=>item.kind==='class'?source.classes.find(c=>c.id===item.id)?.title||item.id:item.kind==='booking'?source.bookings.find(b=>b.id===item.id)?.title||item.id:(item.kind==='teacher'?source.resources?.teachers||source.catalog.teachers:item.kind==='room'?source.resources?.rooms||source.catalog.rooms:source.resources?.groupNames||source.catalog.groupNames)?.[item.id]||item.id);}
+ if(token){const profile=decodeCalendarProfile(token),source=profile.selections.length?readPersonalSources():null;result.requested=profile.selections.map(item=>item.kind==='exam'?EXAM_GROUPS[item.id]:item.kind==='class'?source.classes.find(c=>c.id===item.id)?.title||item.id:item.kind==='booking'?source.bookings.find(b=>b.id===item.id)?.title||item.id:(item.kind==='teacher'?source.resources?.teachers||source.catalog.teachers:item.kind==='room'?source.resources?.rooms||source.catalog.rooms:source.resources?.groupNames||source.catalog.groupNames)?.[item.id]||item.id);}
  return result;
 }
 export function connectPersonalCalendar(token){return locked(()=>{
