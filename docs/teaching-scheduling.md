@@ -8,7 +8,9 @@ Staff add each activity under **Aktivitetet**, with its course name, whole-year 
 
 The session list shows the selected weekday. The weekly preview shows all five weekdays for that department, including overlapping activities in separate lanes. Select a planned session to edit it, or remove it from the plan. The department’s weekly plan is cached while changing weekdays; it reloads only after a change, department switch or explicit refresh.
 
-Elevated users manage **Lëndët zgjedhore** in the horizontal tab bar. An exact pair of elective activities for the same cohort may share student time throughout this plan. Room and teacher conflicts remain blocked. Permission for A/B and B/C does not permit A/C. A pair cannot be revoked while its planned sessions overlap; move or remove those sessions first. Elective-pair permissions from the archived current semester do not carry into the new semester; department account access remains in place.
+Elevated users manage **Lëndët zgjedhore** in the horizontal tab bar. Only cohorts with at least two elective activities appear in this panel, and an activity cannot be paired with itself. Compulsory activities are excluded. An exact pair of elective activities for the same cohort may share student time throughout this plan. Room and teacher conflicts remain blocked. Permission for A/B and B/C does not permit A/C. A pair cannot be revoked while its planned sessions overlap; move or remove those sessions first. Elective-pair permissions from the archived current semester do not carry into the new semester; department account access remains in place.
+
+The planning selections exclude Filozofi Politike-2MA, Koha e Re-2MA, Psikologji Klinike dhe Komuniteti-2MA, Psikologji Shkollore dhe Këshillim-2MA, Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA and Sociologji-2MA. First-year master’s groups and exam cohort selections remain available. Existing records are preserved; excluded groups cannot be selected for new planning entries.
 
 ## Configuration
 

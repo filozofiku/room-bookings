@@ -13,3 +13,9 @@ export function durationPeriods(periods){
 export const planningRoomAllowed=(config,roomId,weekday)=>config.roomIds?.includes(roomId)&&!(weekday==='1'&&config.mondayBlockedRoomIds?.includes(roomId));
 export function planPeriodIds(config,start,academicHours){const ids=config.durationPeriods?.[start+'__'+academicHours];if(!ACADEMIC_HOURS.includes(Number(academicHours))||!ids)throw Error('Zgjidhni një fillim dhe kohëzgjatje të vlefshme.');return ids;}
 export const changePlanningUsage=(usage,id,before,after)=>changeTeachingUsage(usage,id,before?{...before,date:before.weekday}:null,after?{...after,date:after.weekday}:null);
+
+// These second-year master's cohorts are outside the next-semester plan.
+export const EXCLUDED_PLANNING_COHORT_IDS=Object.freeze(['eg_09','eg_14','eg_20','eg_22','eg_31','eg_36']);
+export const planningCohortAllowed=id=>!EXCLUDED_PLANNING_COHORT_IDS.includes(id);
+export const planningCohorts=(cohorts={})=>Object.fromEntries(Object.entries(cohorts).filter(([id])=>planningCohortAllowed(id)));
+export const electivePlanningActivities=(activities,cohortId)=>activities.filter(a=>a.courseType==='elective'&&a.cohortId===cohortId&&planningCohortAllowed(a.cohortId));

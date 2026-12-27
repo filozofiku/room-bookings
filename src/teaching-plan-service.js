@@ -4,7 +4,7 @@ import {changeOccupancy} from './booking-occupancy.js';
 import {PLANNING_WEEKDAYS,planningRoomAllowed,planPeriodIds,changePlanningUsage} from './teaching-plan-model.js';
 const dayRef=(db,term,weekday)=>doc(db,'teachingPlanDays',term+'__'+weekday);
 const usageRef=(db,activity)=>doc(db,'teachingUsage',activity.semesterId+'__'+activity.id);
-const authorize=(profile,term,activity)=>{if(!term?.enabled||term.mode!=='planning'||activity.semesterId!==term.semesterId||activity.legacyClassId!==''||!canScheduleDepartment(profile,activity.departmentId))throw Error('Nuk keni autorizim për këtë planifikim.');};
+const authorize=(profile,term,activity)=>{if(!term?.enabled||term.mode!=='planning'||activity.semesterId!==term.semesterId||!term.cohorts?.[activity.cohortId]||activity.legacyClassId!==''||!canScheduleDepartment(profile,activity.departmentId))throw Error('Nuk keni autorizim për këtë planifikim.');};
 function audit(tx,db,id,before,after,user){const record=after||before,action=after?(before?'edited':'created'):'cancelled',suffix=after?String(after.revision):'cancelled__'+before.revision;tx.set(doc(db,'teachingPlanEvents',id+'__'+suffix),{action,sessionId:id,semesterId:record.semesterId,departmentId:record.departmentId,before:before||null,after:after||null,actorUid:user.uid,createdAt:serverTimestamp()});}
 export async function saveTeachingPlanSession(db,input,user,editing=null){
  const ref=editing?doc(db,'teachingPlans',editing.id):doc(collection(db,'teachingPlans'));

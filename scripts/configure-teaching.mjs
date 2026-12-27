@@ -1,14 +1,14 @@
 // Prepare an empty, weekday-based next-semester workspace. Preview by default.
 import admin from 'firebase-admin';import {readFileSync,writeFileSync} from 'node:fs';import {isDeepStrictEqual} from 'node:util';
 import {teachingCohorts,DEPARTMENTS} from '../src/teaching-model.js';
-import {durationPeriods} from '../src/teaching-plan-model.js';
+import {durationPeriods,planningCohorts} from '../src/teaching-plan-model.js';
 const key=JSON.parse(readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS,'utf8'));if(key.project_id!=='filozofiku')throw Error('Unexpected project');admin.initializeApp({credential:admin.credential.cert(key)});const db=admin.firestore(),apply=process.argv.includes('--apply');
 const roomNumber=name=>String(name).trim().match(/(?:^|\s)(\d+)$/u)?.[1];
 function configuration(control,catalog,periods,previous){
  const excluded=Object.entries(catalog.rooms).filter(([,name])=>roomNumber(name)==='102').map(([id])=>id),monday=Object.entries(catalog.rooms).filter(([,name])=>roomNumber(name)==='02').map(([id])=>id);
  if(excluded.length!==1||monday.length!==1)throw Error('Cannot uniquely identify Salla 102 and Salla 02.');
  const semesterId=previous?.mode==='planning'?previous.semesterId:'next-semester-'+String(Number(control.endDate.slice(0,4))+1);
- return {enabled:true,mode:'planning',semesterId,label:'Semestri i ardhshëm',departments:DEPARTMENTS,cohorts:teachingCohorts(catalog),roomIds:Object.keys(catalog.rooms).filter(id=>!excluded.includes(id)).sort(),excludedRoomIds:excluded,mondayBlockedRoomIds:monday,durationPeriods:durationPeriods(periods)};
+ return {enabled:true,mode:'planning',semesterId,label:'Semestri i ardhshëm',departments:DEPARTMENTS,cohorts:planningCohorts(teachingCohorts(catalog)),roomIds:Object.keys(catalog.rooms).filter(id=>!excluded.includes(id)).sort(),excludedRoomIds:excluded,mondayBlockedRoomIds:monday,durationPeriods:durationPeriods(periods)};
 }
 try{
  const result=await db.runTransaction(async tx=>{

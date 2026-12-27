@@ -3,6 +3,7 @@ export const EN={
 "Planifikimi i mësimit":"Teaching scheduling",
 "Planifikimi i mësimit | Fakulteti Filozofik":"Teaching scheduling | Faculty of Philosophy",
 "Lëndët zgjedhore":"Elective courses",
+"Vetëm aktivitetet me statusin “Zgjedhore” mund të përzgjidhen. Shfaqen grupet me së paku dy aktivitete zgjedhore.":"Only activities marked as elective can be selected. Groups with at least two elective activities are shown.",
 "Planifikoni një seancë mësimore":"Plan a teaching session",
 "Ruani në planifikim":"Save to plan",
 "Semestri i ardhshëm":"Next semester",

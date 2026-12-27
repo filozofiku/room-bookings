@@ -7,7 +7,7 @@ import {DEPARTMENTS,canScheduleDepartment} from './teaching-model.js';
 import {createTeachingActivity,setElectivePair,setTeachingAccess} from './teaching-service.js';
 import {eventLanes} from '../public-schedule/booking-model.js';
 import {errorText} from './booking-ui.js';
-import {PLANNING_WEEKDAYS,planningRoomAllowed,minutes} from './teaching-plan-model.js';
+import {PLANNING_WEEKDAYS,planningRoomAllowed,minutes,planningCohorts,electivePlanningActivities} from './teaching-plan-model.js';
 import {saveTeachingPlanSession,cancelTeachingPlanSession} from './teaching-plan-service.js';
 let lastFeedback=null;
 const displayError=error=>error?.code?errorText(error):error?.message||errorText(error);
@@ -21,7 +21,7 @@ function options(id,rows,placeholder='Zgjidhni…'){
  const select=$(id),previous=select.value;select.replaceChildren();const initial=document.createElement('option');initial.value='';initial.textContent=tt(placeholder);select.append(initial);
  for(const [value,text] of rows){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}if(rows.some(([id])=>id===previous))select.value=previous;
 }
-function setBusy(value){busy=value;for(const button of document.querySelectorAll('#teaching-app button'))button.disabled=value;for(const select of document.querySelectorAll('#teaching-app select'))select.disabled=value;$('session-activity').disabled=value||Boolean(editing);}
+function setBusy(value){busy=value;for(const button of document.querySelectorAll('#teaching-app button'))button.disabled=value;for(const select of document.querySelectorAll('#teaching-app select'))select.disabled=value;$('session-activity').disabled=value||Boolean(editing);syncPairControls();}
 async function task(work){if(busy)return;setBusy(true);message('');try{await work();}catch(error){message(displayError(error),true);}finally{setBusy(false);}}
 async function confirm(text){$('teaching-confirm-text').textContent=tt(text);const dialog=$('teaching-confirm');dialog.showModal();return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true}));}
 function switchPanel(next){
@@ -32,17 +32,21 @@ function switchPanel(next){
  if(panel==='access'&&!accounts.length)void task(loadAccounts);
 }
 function cohortOptions(){
- const rows=Object.entries(term?.cohorts||{}).filter(([,c])=>c.departmentId===$('teaching-department').value).map(([id,c])=>[id,c.name]).sort((a,b)=>a[1].localeCompare(b[1],'sq'));
- options('activity-cohort',rows);options('pair-cohort',rows);if(rows.length){$('activity-cohort').value=rows[0][0];$('pair-cohort').value=rows[0][0];}
+ const rows=Object.entries(planningCohorts(term?.cohorts)).filter(([,c])=>c.departmentId===$('teaching-department').value).map(([id,c])=>[id,c.name]).sort((a,b)=>a[1].localeCompare(b[1],'sq'));
+ options('activity-cohort',rows);if(rows.length)$('activity-cohort').value=rows[0][0];
 }
 function renderActivities(){
  const rows=activities.map(a=>[a.id,activityLabel(a)]);options('session-activity',rows);if(rows.length&&!$('session-activity').value)$('session-activity').value=rows[0][0];activityChanged();renderPairs();
  const list=$('teaching-activities');list.replaceChildren();for(const activity of activities){const item=document.createElement('article');item.className='teaching-activity';const heading=document.createElement('h4');heading.textContent=activity.title;const detail=document.createElement('p');detail.textContent=[activity.cohortName,labelType(activity),...activity.teacherIds.map(id=>catalog.teachers[id]||id)].join(' · ');item.append(heading,detail);list.append(item);}if(!activities.length)list.textContent=tt('Nuk ka aktivitete për këtë departament.');
 }
 function activityChanged(){const activity=activities.find(a=>a.id===$('session-activity').value);$('session-activity-info').textContent=activity?[activity.cohortName,...activity.teacherIds.map(id=>catalog.teachers[id]||id),labelType(activity)].join(' · '):'';}
+function pairActivities(){return electivePlanningActivities(activities,$('pair-cohort').value);}
+function syncPairControls(){const eligible=pairActivities(),first=$('pair-first').value,second=$('pair-second').value;$('pair-first').disabled=busy||eligible.length<2;$('pair-second').disabled=busy||!first;$('teaching-pair-form').querySelector('button[type="submit"]').disabled=busy||!first||!second||first===second;}
+function renderPairChoices(){const eligible=pairActivities();options('pair-first',eligible.map(a=>[a.id,activityLabel(a)]));options('pair-second',eligible.filter(a=>a.id!==$('pair-first').value).map(a=>[a.id,activityLabel(a)]));syncPairControls();}
 function renderPairs(){
- const rows=activities.filter(a=>a.cohortId===$('pair-cohort').value&&a.courseType==='elective').map(a=>[a.id,activityLabel(a)]);options('pair-first',rows);options('pair-second',rows);
- const list=$('teaching-pairs');list.replaceChildren();let count=0;for(const first of activities.filter(a=>a.cohortId===$('pair-cohort').value))for(const peerId of first.allowedPeerIds){const second=activities.find(a=>a.id===peerId);if(!second||first.id>=second.id)continue;count++;const item=document.createElement('article');item.className='teaching-pair';const text=document.createElement('p');text.textContent=first.title+' ↔ '+second.title+' · '+first.cohortName;const button=document.createElement('button');button.className='secondary';button.textContent=tt('Hiqni autorizimin');button.onclick=()=>task(async()=>{if(!await confirm('Të hiqet autorizimi për mbivendosjen e këtij çifti gjatë semestrit?'))return;await setElectivePair(db,first.id,second.id,false,user);await loadActivities(true);message('Autorizimi u hoq.');});item.append(text,button);list.append(item);}if(!count)list.textContent=tt('Nuk ka çifte të autorizuara për këtë grup.');
+ const cohorts=Object.entries(planningCohorts(term?.cohorts)).filter(([,c])=>c.departmentId===$('teaching-department').value).filter(([id])=>electivePlanningActivities(activities,id).length>=2).map(([id,c])=>[id,c.name]).sort((a,b)=>a[1].localeCompare(b[1],'sq'));
+ options('pair-cohort',cohorts);if(cohorts.length&&!$('pair-cohort').value)$('pair-cohort').value=cohorts[0][0];renderPairChoices();
+ const eligible=pairActivities(),list=$('teaching-pairs');list.replaceChildren();let count=0;for(const first of eligible)for(const peerId of first.allowedPeerIds){const second=eligible.find(a=>a.id===peerId);if(!second||first.id>=second.id)continue;count++;const item=document.createElement('article');item.className='teaching-pair';const text=document.createElement('p');text.textContent=first.title+' ↔ '+second.title+' · '+first.cohortName;const button=document.createElement('button');button.className='secondary';button.textContent=tt('Hiqni autorizimin');button.onclick=()=>task(async()=>{if(!await confirm('Të hiqet autorizimi për mbivendosjen e këtij çifti gjatë semestrit?'))return;await setElectivePair(db,first.id,second.id,false,user);await loadActivities(true);message('Autorizimi u hoq.');});item.append(text,button);list.append(item);}if(!count)list.textContent=tt('Nuk ka çifte të autorizuara për këtë grup.');
 }
 function resetSession(){editing=null;$('session-activity').disabled=busy;$('session-heading').textContent=tt('Planifikoni një seancë mësimore');$('session-save').textContent=tt('Ruani në planifikim');$('session-reset').hidden=true;$('session-editing').hidden=true;}
 function roomChanged(){
@@ -78,7 +82,7 @@ function renderPreview(){
 }
 async function loadActivities(force=false){
  const department=$('teaching-department').value,key=term.semesterId+'__'+department;if(!department){activities=[];renderActivities();return;}if(!force&&activitiesKey===key){renderActivities();return;}
- const current=generation;const snapshot=await getDocs(query(collection(db,'teachingActivities'),where('departmentId','==',department),where('semesterId','==',term.semesterId)));if(current!==generation)return;activities=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.title.localeCompare(b.title,'sq'));activitiesKey=key;renderActivities();
+ const current=generation;const snapshot=await getDocs(query(collection(db,'teachingActivities'),where('departmentId','==',department),where('semesterId','==',term.semesterId)));if(current!==generation)return;activities=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(a=>Object.hasOwn(planningCohorts(term.cohorts),a.cohortId)).sort((a,b)=>a.title.localeCompare(b.title,'sq'));activitiesKey=key;renderActivities();
 }
 async function loadSessions(force=false){
  const department=$('teaching-department').value,key=term.semesterId+'__'+department;if(!department)return;if(!force&&sessionsKey===key){renderSessions();return;}
@@ -91,7 +95,7 @@ async function loadAccounts(){
 function accessChanged(){const account=accounts.find(a=>a.id===$('access-user').value);$('access-current').textContent=account?('Aktualisht: '+(account.departmentRole?account.departmentRole+' · '+(account.teachingDepartmentIds||[]).map(id=>DEPARTMENTS[id]).join(', '):'Pa autorizim departamenti')):'';if(account?.teachingDepartmentIds?.length)$('access-department').value=account.teachingDepartmentIds[0];if(account?.departmentRole)$('access-role').value=account.departmentRole;}
 $('teaching-sign-in').onclick=()=>signInWithPopup(auth,provider).catch(error=>message(displayError(error),true));$('logout').onclick=()=>signOut(auth);
 for(const button of document.querySelectorAll('[data-teaching-tab]'))button.onclick=()=>switchPanel(button.dataset.teachingTab);
-$('teaching-department').onchange=()=>task(()=>loadDepartment());$('session-activity').onchange=activityChanged;$('pair-cohort').onchange=renderPairs;$('session-weekday').onchange=()=>{roomChanged();renderSessions();};$('session-duration').onchange=durationChanged;$('session-from').onchange=timeChanged;$('session-reset').onclick=resetSession;$('go-create-activity').onclick=event=>{event.preventDefault();switchPanel('activities');};$('teaching-refresh').onclick=()=>task(()=>loadDepartment(true));
+$('teaching-department').onchange=()=>task(()=>loadDepartment());$('session-activity').onchange=activityChanged;$('pair-cohort').onchange=renderPairs;$('pair-first').onchange=renderPairChoices;$('pair-second').onchange=syncPairControls;$('session-weekday').onchange=()=>{roomChanged();renderSessions();};$('session-duration').onchange=durationChanged;$('session-from').onchange=timeChanged;$('session-reset').onclick=resetSession;$('go-create-activity').onclick=event=>{event.preventDefault();switchPanel('activities');};$('teaching-refresh').onclick=()=>task(()=>loadDepartment(true));
 $('teaching-teacher-search').oninput=()=>{const query=$('teaching-teacher-search').value.toLocaleLowerCase();for(const row of $('teaching-teachers').children)row.hidden=!row.textContent.toLocaleLowerCase().includes(query);};
 $('teaching-activity-form').onsubmit=event=>{event.preventDefault();void task(async()=>{const activity=await createTeachingActivity(db,{title:$('activity-title').value,cohortId:$('activity-cohort').value,lessonType:$('activity-lesson-type').value,courseType:$('activity-course-type').value,teacherIds:[...$('teaching-teachers').querySelectorAll('input:checked')].map(input=>input.value)},user);await loadActivities(true);$('session-activity').value=activity.id;activityChanged();$('activity-title').value='';switchPanel('sessions');message('Aktiviteti u shtua. Zgjidhni ditën dhe orën për ta planifikuar.');});};
 $('teaching-session-form').onsubmit=event=>{event.preventDefault();void task(async()=>{if(!await confirm('Të ruhet kjo seancë në planifikimin për semestrin e ardhshëm?'))return;await saveTeachingPlanSession(db,{teachingActivityId:$('session-activity').value,weekday:$('session-weekday').value,roomId:$('session-room').value,startPeriodId:$('session-from').value,academicHours:Number($('session-duration').value)},user,editing);resetSession();await loadSessions(true);message('Seanca u ruajt në planifikim.');});};
