@@ -755,7 +755,7 @@ await page.evaluate(async()=>{
  window.testStore.set('users/manager',{active:true,role:'admin',canCancelAll:true});
  await window.testAuth({uid:'manager',email:'jon.konjufca@uni-pr.edu'});
 });
-assert.equal(await page.locator('.rail-links a[data-staff-only]:visible').count(),7);
+assert.equal(await page.locator('.rail-links a[data-staff-only]:visible').count(),6);
 await page.selectOption('#languagePicker','en');
 assert.equal(await page.locator('#reports-link').isVisible(),true);
 assert.equal(await page.locator('#reports-link').textContent(),'Statistics and reports');

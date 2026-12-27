@@ -1,16 +1,18 @@
-# Department teaching scheduling
+# Next-semester teaching plan
 
-Open **Planifikimi i mësimit** in the staff menu. An elevated user can open **Autorizimet**, choose an existing approved staff account, assign its department and select chairperson or secretary. Only elevated users can manage all departments or edit elective-pair permissions. Existing account approval and elevated privileges cannot be changed in this panel.
+Open **Planifikimi i mësimit**. This workspace plans the next semester by weekday. It starts empty: imported activities from the current semester are excluded. Existing dated reservations remain in the live timetable; planning entries do not reserve current dates, publish calendar events or send booking notifications.
 
-Department staff first define an activity under **Aktivitetet**, choosing a whole-year cohort such as **Histori-2BA**, teachers, lecture/exercise and compulsory/elective status. Atomic FET student subgroups remain internal resource identities. Staff then reserve individual dates under **Seancat mësimore**, either in one room or online with a link. These sessions publish through the existing timetable, calendar and notification pipeline. They can be edited or cancelled from the same screen. Weekly recurrence is not included yet.
+An elevated user assigns approved staff accounts under **Autorizimet**, choosing a department and chairperson or secretary role. Assigned staff manage only that department. Elevated users manage every department and the elective-pair permissions. Account approval and elevated privileges cannot be changed in this panel.
 
-An elevated user opens **Lëndët zgjedhore**, selects a cohort and chooses an exact pair of elective activities. That pair may share student time throughout the configured semester; room and teacher conflicts remain blocked. Permission for A/B and B/C does not permit A/C. Existing imported electives are available alongside newly defined activities. A permission cannot be removed while the pair has overlapping dated or imported sessions; move or cancel the affected sessions first.
+Staff add each activity under **Aktivitetet**, with its course name, whole-year cohort such as **Histori-2BA**, teachers, lecture/exercise and compulsory/elective status. Under **Seancat mësimore**, choose a weekday, room, start time and duration: 1, 2, 3 or 4 academic hours, exactly 45, 90, 135 or 180 minutes. The end time is calculated automatically. Start times that cannot accommodate the duration are excluded. All teaching is in person. Room 102 is excluded from planning, and Room 02 is unavailable on Mondays. These restrictions apply to elevated users too.
 
-Special rooms 102 and 127 and accounts that require approval need an elevated user for this teaching workflow. The ordinary booking approval workflow is unchanged.
+The session list shows the selected weekday. The weekly preview shows all five weekdays for that department, including overlapping activities in separate lanes. Select a planned session to edit it, or remove it from the plan. The department’s weekly plan is cached while changing weekdays; it reloads only after a change, department switch or explicit refresh.
 
-## Configuration and imports
+Elevated users manage **Lëndët zgjedhore** in the horizontal tab bar. An exact pair of elective activities for the same cohort may share student time throughout this plan. Room and teacher conflicts remain blocked. Permission for A/B and B/C does not permit A/C. A pair cannot be revoked while its planned sessions overlap; move or remove those sessions first. Elective-pair permissions from the archived current semester do not carry into the new semester; department account access remains in place.
 
-Use the existing Firebase project credentials in `GOOGLE_APPLICATION_CREDENTIALS`:
+## Configuration
+
+With `GOOGLE_APPLICATION_CREDENTIALS` pointing to the existing Firebase project credentials:
 
 ```
 node scripts/configure-teaching-indexes.mjs --apply
@@ -18,8 +20,6 @@ node scripts/configure-teaching.mjs
 node scripts/configure-teaching.mjs --apply
 ```
 
-Index creation requires Firestore index administration permission; `GOOGLE_OAUTH_ACCESS_TOKEN` can supply an appropriately scoped owner token. The configuration command previews by default, inherits the semester dates from `settings/control`, checks full weekly student-occupancy coverage, and applies one atomic transaction with a private backup in `/tmp`. It creates whole-year cohort mappings, imported elective identities and weekday group indexes. It does not change existing reservations or assign anyone a department role.
+Index creation requires Firestore index administration permission; `GOOGLE_OAUTH_ACCESS_TOKEN` can supply an owner token. The configuration script previews by default. It derives whole-year cohorts and room restrictions from the resource catalog, builds valid duration ranges from actual period times, and switches to an empty `next-semester-<year>` workspace when moving from dated teaching to planning. It does not import any activities, delete current-semester data or modify existing reservations. The previous configuration is backed up privately in `/tmp` before applying. Re-running configuration preserves the active planning workspace and its staff-created activities.
 
-After importing a new official timetable or changing semester dates, rerun the configuration command. New teaching reservations stay disabled while the configured timetable version differs from the official version. The CSV importer preserves exact teaching assignments and authorized pairs; it refuses genuine teaching conflicts rather than silently removing their rooms, teachers or groups. The old one-time resource migration refuses to run once teaching sessions exist.
-
-Activities are scoped to one semester and their definitions are immutable. Pair changes and account assignments have immutable audit records. Dated teaching usage and resource locks update atomically with private/public reservations, revisions and notification records. Department lists and session lists are fetched only for the selected department and week, without background polling; account-directory reads occur only when an elevated user opens the access panel.
+Planning records are stored separately in `teachingPlans`, with shared weekday locks in `teachingPlanDays`. Resource claims, activity usage and immutable `teachingPlanEvents` audit entries update atomically. Existing dated teaching remains supported by the ordinary cancellation/import code, while the planning interface uses only the next-semester workspace. A future conversion into published dated/recurring semester activities requires a separate publishing step; it is not performed automatically.

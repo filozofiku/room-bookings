@@ -156,7 +156,7 @@ service cloud.firestore {
       let a=teachingDefinition(d.teachingActivityId);
       let term=teachingConfig();
       return d.keys().hasOnly(['title','date','roomId','periodIds','teacherIds','groupIds','eventType','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','mode','isPublic','description','location','onlineUrl','ownerUid','creatorName','createdAt','revision','updatedAt','studentEmails']) &&
-        term.enabled && term.regularClassesVersion == controls().get('regularClassesVersion','') && departmentScheduler(a.departmentId) &&
+        term.get('mode','dated') != 'planning' && term.enabled && term.regularClassesVersion == controls().get('regularClassesVersion','') && departmentScheduler(a.departmentId) &&
         d.semesterId == term.semesterId && d.semesterId == a.semesterId && d.date >= term.startDate && d.date <= term.endDate &&
         d.title == a.title && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds &&
         d.cohortId == a.cohortId && d.cohortName == a.cohortName && d.departmentId == a.departmentId &&
@@ -493,6 +493,92 @@ service cloud.firestore {
       let p = getAfter(/databases/$(database)/documents/publicBookings/$(id)).data;
       return !p.keys().hasAny(['ownerUid','studentEmails']) && d.diff(p).affectedKeys() == (d.keys().hasAny(['studentEmails']) ? ['ownerUid','studentEmails'].toSet() : ['ownerUid'].toSet());
     }
+    function planDayPath(semester,weekday) { return /databases/$(database)/documents/teachingPlanDays/$(semester + '__' + weekday); }
+    function planCurrent(d) { return d != null && teachingConfig().get('mode','dated') == 'planning' && teachingConfig().enabled && d.semesterId == teachingConfig().semesterId; }
+    function validPlan(d) {
+      let a=teachingDefinition(d.teachingActivityId);
+      let term=teachingConfig();
+      return d.keys().hasOnly(['title','weekday','roomId','academicHours','periodIds','teacherIds','groupIds','eventType','mode','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','ownerUid','creatorName','createdAt','revision','updatedAt']) &&
+        planCurrent(d) && departmentScheduler(a.departmentId) && a.legacyClassId == '' && a.semesterId == d.semesterId &&
+        d.title == a.title && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds && d.cohortId == a.cohortId && d.cohortName == a.cohortName &&
+        d.departmentId == a.departmentId && d.lessonType == a.lessonType && d.courseType == a.courseType &&
+        d.eventType == 'Mësim' && d.mode == 'physical' && d.weekday in ['1','2','3','4','5'] && d.academicHours in [1,2,3,4] &&
+        d.periodIds is list && d.periodIds.size() > 0 && d.periodIds == term.durationPeriods[d.periodIds[0] + '__' + string(d.academicHours)] &&
+        d.roomId in term.roomIds && (d.weekday != '1' || !(d.roomId in term.mondayBlockedRoomIds)) && d.updatedAt == request.time;
+    }
+    function planStateWritten(id,d,changed) {
+      let path=planDayPath(d.semesterId,d.weekday);
+      return getAfter(path).data.changedReservationId == id && (!changed || !exists(path) || getAfter(path).data != get(path).data);
+    }
+    function planUsageWritten(id,d,changed) {
+      let path=/databases/$(database)/documents/teachingUsage/$(d.semesterId + '__' + d.teachingActivityId);
+      return getAfter(path).data.changedReservationId == id && (!changed || getAfter(path).data != get(path).data);
+    }
+    function planAuditWritten(id,before,after) {
+      let suffix=after == null ? 'cancelled__' + string(before.revision) : string(after.revision);
+      let path=/databases/$(database)/documents/teachingPlanEvents/$(id + '__' + suffix);
+      return !exists(path) && getAfter(path).data.createdAt == request.time;
+    }
+    function planGroupChanges(id,beforeBooking,afterBooking,weekday,before,after) {
+      let oldId=beforeBooking != null && beforeBooking.weekday == weekday ? beforeBooking.teachingActivityId : '';
+      let newId=afterBooking != null && afterBooking.weekday == weekday ? afterBooking.teachingActivityId : '';
+      let changed=[oldId,newId].removeAll(['']);
+      return after.get('teachingGroups',{}) is map && after.get('teachingBusy',{}) is map &&
+        after.get('teachingGroups',{}).diff(before.get('teachingGroups',{})).affectedKeys().hasOnly(changed) &&
+        after.get('teachingBusy',{}).diff(before.get('teachingBusy',{})).affectedKeys().hasOnly(changed) &&
+        (oldId == '' || teachingGroupClaim(oldId,id,oldId == newId ? afterBooking : beforeBooking,oldId == newId,before,after)) &&
+        (newId == '' || oldId == newId || teachingGroupClaim(newId,id,afterBooking,true,before,after)) &&
+        !after.bookings.keys().hasAny(allTeachingKeys(after));
+    }
+    match /teachingPlans/{id} {
+      allow read: if approved() && departmentScheduler(resource.data.departmentId);
+      allow create: if approved() && validPlan(request.resource.data) && request.resource.data.ownerUid == request.auth.uid && request.resource.data.creatorName == bookingName() &&
+        request.resource.data.createdAt == request.time && request.resource.data.revision == 0 && planStateWritten(id,request.resource.data,true) && planUsageWritten(id,request.resource.data,true) && planAuditWritten(id,null,request.resource.data);
+      allow update: if approved() && validPlan(request.resource.data) && request.resource.data.teachingActivityId == resource.data.teachingActivityId &&
+        request.resource.data.ownerUid == resource.data.ownerUid && request.resource.data.creatorName == resource.data.creatorName && request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.revision == resource.data.revision + 1 && planStateWritten(id,request.resource.data,request.resource.data.weekday != resource.data.weekday || request.resource.data.roomId != resource.data.roomId || request.resource.data.periodIds != resource.data.periodIds) && (request.resource.data.weekday == resource.data.weekday || planStateWritten(id,resource.data,true)) && planUsageWritten(id,request.resource.data,request.resource.data.weekday != resource.data.weekday || request.resource.data.periodIds != resource.data.periodIds) && planAuditWritten(id,resource.data,request.resource.data);
+      allow delete: if approved() && planCurrent(resource.data) && departmentScheduler(resource.data.departmentId) && planStateWritten(id,resource.data,true) && planUsageWritten(id,resource.data,true) && planAuditWritten(id,resource.data,null);
+    }
+    match /teachingPlanDays/{key} {
+      allow read: if approved();
+      function validPlanDay() {
+        let next=request.resource.data;
+        let id=next.changedReservationId;
+        let path=/databases/$(database)/documents/teachingPlans/$(id);
+        let a=exists(path) ? get(path).data : null;
+        let b=existsAfter(path) ? getAfter(path).data : null;
+        let weekday=key.split('__')[1];
+        let before=resource == null ? {'bookings':{}} : resource.data;
+        let oldKeys=a != null && a.weekday == weekday ? keys(a) : [];
+        let newKeys=b != null && b.weekday == weekday ? keys(b) : [];
+        let diff=next.bookings.diff(before.bookings);
+        return weekday in ['1','2','3','4','5'] && ((a != null && a.weekday == weekday) || (b != null && b.weekday == weekday)) && next.keys().hasOnly(['bookings','changedReservationId','teachingGroups','teachingBusy']) && key == (b != null ? b : a).semesterId + '__' + weekday && planCurrent(b != null ? b : a) &&
+          (a == null || b == null || b.revision == a.revision+1) &&
+          oldKeys.toSet().difference(diff.removedKeys()).union(diff.addedKeys()) == newKeys.toSet() && diff.changedKeys().size() == 0 && diff.removedKeys().hasOnly(oldKeys) &&
+          next.bookings.values().removeAll([id]).size() == before.bookings.values().removeAll([id]).size() &&
+          planGroupChanges(id,a,b,weekday,before,next);
+      }
+      allow create,update: if approved() && validPlanDay();
+      allow delete: if false;
+    }
+    match /teachingPlanEvents/{id} {
+      allow read: if approved() && departmentScheduler(resource.data.departmentId);
+      function validPlanEvent() {
+        let d=request.resource.data;
+        let path=/databases/$(database)/documents/teachingPlans/$(d.sessionId);
+        let before=exists(path) ? get(path).data : null;
+        let after=existsAfter(path) ? getAfter(path).data : null;
+        let booking=after != null ? after : before;
+        return d.keys().hasOnly(['action','sessionId','semesterId','departmentId','before','after','actorUid','createdAt']) &&
+          planCurrent(booking) && departmentScheduler(booking.departmentId) && d.departmentId == booking.departmentId && d.semesterId == booking.semesterId &&
+          d.actorUid == request.auth.uid && d.createdAt == request.time && d.before == before && d.after == after &&
+          (after == null ? d.action == 'cancelled' && id == d.sessionId + '__cancelled__' + string(before.revision) :
+            id == d.sessionId + '__' + string(after.revision) && (before == null ? d.action == 'created' : d.action == 'edited' && after.revision == before.revision+1));
+      }
+      allow create: if approved() && validPlanEvent();
+      allow update,delete: if false;
+    }
+
     match /teachingConfig/{id} { allow get: if approved() && id == 'current'; allow list,write: if false; }
     match /weeklyTeachingGroups/{id} { allow read: if approved(); allow write: if false; }
     match /teachingActivities/{id} {
@@ -552,18 +638,17 @@ service cloud.firestore {
       function validUsage() {
         let after=request.resource.data;
         let id=after.changedReservationId;
-        let path=/databases/$(database)/documents/reservations/$(id);
+        let planning=key.split('__')[0] == teachingConfig().semesterId && teachingConfig().get('mode','dated') == 'planning';
+        let path=planning ? /databases/$(database)/documents/teachingPlans/$(id) : /databases/$(database)/documents/reservations/$(id);
         let before=exists(path) ? get(path).data : null;
         let next=existsAfter(path) ? getAfter(path).data : null;
-        let booking=next != null ? next : before;
         let old=resource == null ? {'slots':{},'weeklySlots':[]} : resource.data;
-        let oldKeys=before == null ? [] : periodSlots([before.date],before.periodIds);
-        let newKeys=next == null ? [] : periodSlots([next.date],next.periodIds);
+        let oldKeys=before == null ? [] : periodSlots([planning ? before.weekday : before.date],before.periodIds);
+        let newKeys=next == null ? [] : periodSlots([planning ? next.weekday : next.date],next.periodIds);
         let diff=after.slots.diff(old.slots);
-        let changed=diff.addedKeys().union(diff.removedKeys()).union(diff.changedKeys());
-        return teaching(booking) && key == booking.semesterId + '__' + booking.teachingActivityId &&
+        return teaching(next != null ? next : before) && key == (next != null ? next : before).semesterId + '__' + (next != null ? next : before).teachingActivityId &&
           after.keys().hasOnly(['slots','weeklySlots','changedReservationId']) && after.weeklySlots == old.weeklySlots && after.slots is map &&
-          changed.hasOnly(oldKeys.concat(newKeys)) && after.slots.keys().hasAll(newKeys) && !after.slots.keys().hasAny(oldKeys.removeAll(newKeys)) &&
+          diff.affectedKeys().hasOnly(oldKeys.concat(newKeys)) && after.slots.keys().hasAll(newKeys) && !after.slots.keys().hasAny(oldKeys.removeAll(newKeys)) &&
           old.slots.values().removeAll([id]).size() == after.slots.values().removeAll([id]).size() &&
           (before == null ? !exists(path) : true) &&
           (next == null ? !existsAfter(path) : true) &&
