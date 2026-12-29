@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 const require=createRequire(process.env.TEST_MODULES_DIR?`${process.env.TEST_MODULES_DIR}/package.json`:import.meta.url);
 const {chromium}=require('playwright');
 const fixture=readFileSync('tests/booking-app.browser.mjs','utf8');
+const subgroupFixture=JSON.parse(readFileSync('tests/fixtures/planning-subgroups.json','utf8'));
 let {authModule,firestoreModule}=new Function(fixture.slice(fixture.indexOf('const authModule='),fixture.indexOf('const browser='))+';return {authModule,firestoreModule}')();
 firestoreModule=firestoreModule.replace("export const doc=", "let nextId=0;export const doc=").replace("db+'/new'","db+'/new'+(++nextId)");
 const seed=`
-import {durationPeriods} from '/src/teaching-plan-model.js';
+import {durationPeriods,planningCohorts} from '/src/teaching-plan-model.js';
+import {teachingCohorts} from '/src/teaching-model.js';
 store.clear();const term='next-semester-2027';
 store.set('users/teacher',{active:true,role:'teacher',departmentRole:'chair',teachingDepartmentIds:['histori']});
 store.set('users/admin',{active:true,role:'teacher',canCancelAll:true});
@@ -16,6 +18,7 @@ store.set('settings/control',{bookingOpen:false,regularClassesVersion:'current-s
 store.set('teachingConfig/current',{enabled:true,mode:'planning',label:'Semestri i ardhshëm',semesterId:term,roomIds:['r02','r03','r127'],mondayBlockedRoomIds:['r02'],durationPeriods:durationPeriods(periods),cohorts:{eg_11:{name:'Histori-2BA',departmentId:'histori',groupIds:['g1','g2']}}});
 const config=store.get('teachingConfig/current');for(const [id,name,departmentId] of [['eg_08','Filozofi Politike-1MA','filozofi'],['eg_09','Filozofi Politike-2MA','filozofi'],['eg_14','Koha e Re-2MA','histori'],['eg_20','Psikologji Klinike dhe Komuniteti-2MA','psikologji'],['eg_22','Psikologji Shkollore dhe Këshillim-2MA','psikologji'],['eg_31','Marrëdhënie Ndërkombëtare dhe Diplomaci-2MA','shkenca_politike'],['eg_36','Sociologji-2MA','sociologji']])config.cohorts[id]={name,departmentId,groupIds:['g1']};
 store.set('resourceCatalog/current',{rooms:{r02:'Salla 02',r03:'Salla 03',r102:'Salla 102',r127:'Salla 127'},teachers:{t1:'Teacher 1',t2:'Teacher 2',t3:'Teacher 3'},groups:{g1:'Histori-2BA-Zgjedhore 1',g2:'Histori-2BA-Zgjedhore 2'}});
+const subgroupCatalog=${JSON.stringify(subgroupFixture)};Object.assign(store.get('resourceCatalog/current').groups,subgroupCatalog.groups);store.get('resourceCatalog/current').groupNames=subgroupCatalog.groupNames;Object.assign(config.cohorts,planningCohorts(teachingCohorts(subgroupCatalog),subgroupCatalog));
 store.set('teachingActivities/old',{title:'Current semester imported class',departmentId:'histori',semesterId:'2026-fall',legacyClassId:'class-1'});
 for(const p of periods)store.set('periods/'+p.id,p);
 `;
@@ -76,8 +79,12 @@ try{
  await page.locator('.teaching-session[data-session-id="'+first.id+'"] button').last().click();await page.locator('#teaching-confirm button[value=confirm]').click();await page.waitForFunction(id=>!window.testStore.has('teachingPlans/'+id),first.id);
  assert.equal(await page.locator('.planning-event').count(),1);
  assert.equal(await page.evaluate(()=>[...window.testStore.keys()].filter(k=>/^(reservations|publicBookings|eventDays|teacherNotifications|scheduleChangeEvents)\//.test(k)).length),0);
+ // Verify all six whole-year/group-1/group-2 triplets and persist the exact second-subgroup membership.
+ const requested=[['eg_28','shkenca_politike','Administrim Publik-3BA'],['eg_16','psikologji','Psikologji-1BA'],['eg_17','psikologji','Psikologji-2BA'],['eg_32','sociologji','Sociologji-1BA'],['eg_26','shkenca_politike','Shkenca Politike-1BA'],['eg_27','shkenca_politike','Shkenca Politike-2BA']];
+ for(const [id,department,name]of requested){await page.locator('#teaching-department').selectOption(department);await page.waitForFunction(()=>!document.querySelector('#teaching-department').disabled);await page.locator('[data-teaching-tab=activities]').click();for(const [value,label]of [[id,name],[id+'_g1',name+'-Grupi 1'],[id+'_g2',name+'-Grupi 2']])assert.equal(await page.locator('#activity-cohort option[value=\"'+value+'\"]').textContent(),label);await page.locator('#activity-cohort').selectOption(id);assert.match(await page.locator('#activity-cohort-info').textContent(),/të gjithë studentët/);await page.locator('#activity-cohort').selectOption(id+'_g1');assert.match(await page.locator('#activity-cohort-info').textContent(),/vetëm nëngrupin/);await page.locator('#activity-cohort').selectOption(id+'_g2');await page.locator('#activity-title').fill('Plan '+name+' Grupi 2');await page.locator('#activity-course-type').selectOption('obligatory');for(const input of await page.locator('#teaching-teachers input:checked').all())await input.uncheck();await page.locator('#teaching-teachers input[value=t3]').check();await page.locator('#teaching-activity-form button[type=submit]').click();await page.waitForFunction(()=>!document.querySelector('#session-save').disabled&&document.querySelector('[data-teaching-panel=sessions]').hidden===false);const selected=await page.locator('#session-activity').inputValue();const stored=await page.evaluate(id=>window.testStore.get('teachingActivities/'+id),selected);assert.equal(stored.cohortName,name+'-Grupi 2');assert.equal(stored.cohortId,id+'_g2');const expected=await page.evaluate(id=>window.testStore.get('teachingConfig/current').cohorts[id+'_g2'].groupIds,id);assert.deepEqual(stored.groupIds,expected);assert.equal(stored.groupIds.length,1);}
+ await page.locator('#teaching-department').selectOption('histori');await page.waitForFunction(()=>!document.querySelector('#teaching-department').disabled);await page.locator('[data-teaching-tab=sessions]').click();
  await page.locator('#session-weekday').selectOption('2');await page.screenshot({path:'/tmp/fet-planning-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await page.screenshot({path:'/tmp/fet-planning-mobile.png',fullPage:true});
  await page.locator('#languagePicker').selectOption('en');assert.equal(await page.locator('#session-duration option[value="4"]').textContent(),'4 academic hours — 180 minutes');assert.equal(await page.locator('[data-teaching-tab="sessions"]').textContent(),'Teaching sessions');
- assert.deepEqual(errors,[]);console.log('PASS empty next-semester workspace, teacher-added activities, weekday and duration controls, room restrictions, exact pairs, weekly preview, editing, removal, English and mobile; no live reservations or notifications');
+ assert.deepEqual(errors,[]);console.log('PASS whole-year and subgroup selections for all six requested years; empty next-semester workspace, teacher-added activities, weekday and duration controls, room restrictions, exact pairs, weekly preview, editing, removal, English and mobile; no live reservations or notifications');
 }finally{await browser.close();}

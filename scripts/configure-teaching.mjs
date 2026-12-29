@@ -8,7 +8,7 @@ function configuration(control,catalog,periods,previous){
  const excluded=Object.entries(catalog.rooms).filter(([,name])=>roomNumber(name)==='102').map(([id])=>id),monday=Object.entries(catalog.rooms).filter(([,name])=>roomNumber(name)==='02').map(([id])=>id);
  if(excluded.length!==1||monday.length!==1)throw Error('Cannot uniquely identify Salla 102 and Salla 02.');
  const semesterId=previous?.mode==='planning'?previous.semesterId:'next-semester-'+String(Number(control.endDate.slice(0,4))+1);
- return {enabled:true,mode:'planning',semesterId,label:'Semestri i ardhshëm',departments:DEPARTMENTS,cohorts:planningCohorts(teachingCohorts(catalog)),roomIds:Object.keys(catalog.rooms).filter(id=>!excluded.includes(id)).sort(),excludedRoomIds:excluded,mondayBlockedRoomIds:monday,durationPeriods:durationPeriods(periods)};
+ return {enabled:true,mode:'planning',semesterId,label:'Semestri i ardhshëm',departments:DEPARTMENTS,cohorts:planningCohorts(teachingCohorts(catalog),catalog),roomIds:Object.keys(catalog.rooms).filter(id=>!excluded.includes(id)).sort(),excludedRoomIds:excluded,mondayBlockedRoomIds:monday,durationPeriods:durationPeriods(periods)};
 }
 try{
  const result=await db.runTransaction(async tx=>{
