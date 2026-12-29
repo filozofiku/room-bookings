@@ -155,10 +155,10 @@ service cloud.firestore {
     function validTeaching(d) {
       let a=teachingDefinition(d.teachingActivityId);
       let term=teachingConfig();
-      return d.keys().hasOnly(['title','date','roomId','periodIds','teacherIds','groupIds','eventType','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','mode','isPublic','description','location','onlineUrl','ownerUid','creatorName','createdAt','revision','updatedAt','studentEmails']) &&
+      return d.keys().hasOnly(['title','titleEn','date','roomId','periodIds','teacherIds','groupIds','eventType','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','mode','isPublic','description','location','onlineUrl','ownerUid','creatorName','createdAt','revision','updatedAt','studentEmails']) &&
         term.get('mode','dated') != 'planning' && term.enabled && term.regularClassesVersion == controls().get('regularClassesVersion','') && departmentScheduler(a.departmentId) &&
         d.semesterId == term.semesterId && d.semesterId == a.semesterId && d.date >= term.startDate && d.date <= term.endDate &&
-        d.title == a.title && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds &&
+        d.title == a.title && d.get('titleEn','') == a.get('titleEn','') && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds &&
         d.cohortId == a.cohortId && d.cohortName == a.cohortName && d.departmentId == a.departmentId &&
         d.lessonType == a.lessonType && d.courseType == a.courseType &&
         d.periodIds is list && d.periodIds.size() > 0 && d.periodIds.size() <= 16 &&
@@ -498,9 +498,9 @@ service cloud.firestore {
     function validPlan(d) {
       let a=teachingDefinition(d.teachingActivityId);
       let term=teachingConfig();
-      return d.keys().hasOnly(['title','weekday','roomId','academicHours','periodIds','teacherIds','groupIds','eventType','mode','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','ownerUid','creatorName','createdAt','revision','updatedAt']) &&
+      return d.keys().hasOnly(['title','titleEn','weekday','roomId','academicHours','periodIds','teacherIds','groupIds','eventType','mode','teachingActivityId','cohortId','cohortName','departmentId','semesterId','lessonType','courseType','ownerUid','creatorName','createdAt','revision','updatedAt']) &&
         planCurrent(d) && d.cohortId in term.cohorts && departmentScheduler(a.departmentId) && a.legacyClassId == '' && a.semesterId == d.semesterId &&
-        d.title == a.title && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds && d.cohortId == a.cohortId && d.cohortName == a.cohortName &&
+        d.title == a.title && d.get('titleEn','') == a.get('titleEn','') && d.groupIds == a.groupIds && d.teacherIds == a.teacherIds && d.cohortId == a.cohortId && d.cohortName == a.cohortName &&
         d.departmentId == a.departmentId && d.lessonType == a.lessonType && d.courseType == a.courseType &&
         d.eventType == 'Mësim' && d.mode == 'physical' && d.weekday in ['1','2','3','4','5'] && d.academicHours in [1,2,3,4] &&
         d.periodIds is list && d.periodIds.size() > 0 && d.periodIds == term.durationPeriods[d.periodIds[0] + '__' + string(d.academicHours)] &&
@@ -586,8 +586,9 @@ service cloud.firestore {
       function validActivity() {
         let d=request.resource.data;
         let cohort=teachingConfig().cohorts[d.cohortId];
-        return d.keys().hasOnly(['title','cohortId','cohortName','departmentId','semesterId','teacherIds','groupIds','lessonType','courseType','legacyClassId','allowedPeerIds','allowedWeeklyPeerIds','createdBy','createdAt']) &&
+        return d.keys().hasOnly(['title','titleEn','cohortId','cohortName','departmentId','semesterId','teacherIds','groupIds','lessonType','courseType','legacyClassId','allowedPeerIds','allowedWeeklyPeerIds','createdBy','createdAt']) &&
           id.matches('^[A-Za-z0-9_-]{1,150}$') && d.title is string && d.title.trim().size() > 0 && d.title.size() <= 120 &&
+          d.titleEn is string && d.titleEn.trim().size() > 0 && d.titleEn.size() <= 120 &&
           d.semesterId == teachingConfig().semesterId && departmentScheduler(cohort.departmentId) &&
           d.cohortName == cohort.name && d.departmentId == cohort.departmentId && d.groupIds == cohort.groupIds &&
           d.teacherIds is list && d.teacherIds.size() > 0 && d.teacherIds.toSet().size() == d.teacherIds.size() && catalog().teachers.keys().hasAll(d.teacherIds) &&

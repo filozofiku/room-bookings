@@ -10,7 +10,7 @@ test('department teaching sessions and semester elective pairs are enforced atom
  const clients=Object.fromEntries(Object.entries(users).map(([id,user])=>[id,env.authenticatedContext(id,{name:user.displayName}).firestore()]));
  const seed=(path,data)=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),path),data));
  const term='2026-fall',date='2026-11-16',next='2026-11-17',periods=Array.from({length:16},(_,i)=>({id:'p'+String(i+1).padStart(2,'0')}));
- const activity=(title,teacherIds=['t1'],cohortId='eg_11')=>({title,teacherIds,cohortId,lessonType:'lecture',courseType:'elective'});
+ const activity=(title,teacherIds=['t1'],cohortId='eg_11')=>({title,titleEn:'English '+title,teacherIds,cohortId,lessonType:'lecture',courseType:'elective'});
  const session=(id,overrides={})=>({teachingActivityId:id,date,roomId:'r1',periodIds:['p01','p02'],mode:'physical',onlineUrl:'',...overrides});
  try{
  await env.clearFirestore();await seed('settings/control',{bookingOpen:true,slotStorage:'resources-v2',startDate:'2026-09-15',endDate:'2026-12-31',regularClassesVersion:'v1',auditLoggingRequired:true,scheduleRevisionRequired:true,periodOrder:Object.fromEntries(periods.map((p,i)=>[p.id,i])),validPeriodRanges:validPeriodRanges(periods)});

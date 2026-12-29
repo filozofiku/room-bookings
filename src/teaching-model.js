@@ -45,3 +45,8 @@ export function validateElectivePair(first,second){
  if(first.courseType!=='elective'||second.courseType!=='elective')throw Error('Vetëm lëndët zgjedhore mund të autorizohen për mbivendosje.');
  if(first.semesterId!==second.semesterId||first.cohortId!==second.cohortId)throw Error('Aktivitetet duhet t’i përkasin të njëjtit grup dhe semestër.');
 }
+
+export function teachingActivityNames(input={}){
+ const names=[input.title,input.titleEn];if(names.some(value=>typeof value!=='string'||!value.trim()||value.trim().length>120))throw Error('Shkruani emrin e lëndës shqip dhe anglisht (deri në 120 karaktere secili).');
+ return {title:input.title.trim(),titleEn:input.titleEn.trim()};
+}

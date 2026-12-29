@@ -26,3 +26,6 @@ test('imported elective exceptions retain teacher and room locks and respect can
  const keys=teachingFetKeys(a,['g1__p1','t2__p1','r2__p1'],weekly,{},definition);assert(!keys.includes('g1__p1'));assert(keys.includes('t2__p1'));assert(keys.includes('r2__p1'));
  assert(teachingFetKeys(a,[],weekly,{}, {...definition,allowedWeeklyPeerIds:[]}).includes('g1__p1'));assert(!teachingFetKeys(a,[],weekly,{cancelledClasses:{'class-B':{}}},{...definition,allowedWeeklyPeerIds:[]}).includes('g1__p1'));
 });
+
+import {teachingActivityNames} from '../src/teaching-model.js';
+test('activity names require nonblank Albanian and English names and preserve trimmed values',()=>{assert.deepEqual(teachingActivityNames({title:'  Emri shqip  ',titleEn:'  English name  '}),{title:'Emri shqip',titleEn:'English name'});for(const field of ['title','titleEn'])for(const value of [undefined,'','   ',42,'x'.repeat(121)])assert.throws(()=>teachingActivityNames({title:'Emri shqip',titleEn:'English name',[field]:value}),/shqip dhe anglisht/);assert.equal(teachingActivityNames({title:'a'.repeat(120),titleEn:'b'.repeat(120)}).titleEn.length,120);});

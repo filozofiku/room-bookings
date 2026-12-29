@@ -1,18 +1,19 @@
 import {collection,doc,runTransaction,serverTimestamp} from 'firebase/firestore';
 import {changeOccupancy,occupancyConflict,exclusiveKeys} from './booking-occupancy.js';
-import {isTeaching,canScheduleDepartment,DEPARTMENTS,validateElectivePair,usageOverlaps,changeTeachingUsage,teachingFetKeys} from './teaching-model.js';
+import {isTeaching,canScheduleDepartment,DEPARTMENTS,validateElectivePair,usageOverlaps,changeTeachingUsage,teachingFetKeys,teachingActivityNames} from './teaching-model.js';
 import {recordActivity} from './activity-events.js';
 import {notifyTeachers,notifyTeacherModification} from './teacher-notifications.js';
 import {SPECIAL_ROOMS} from './booking-resources.js';
 const usageRef=(db,activity)=>doc(db,'teachingUsage',activity.semesterId+'__'+activity.id);
 const assertStaff=(profile,department)=>{if(!canScheduleDepartment(profile,department))throw Error('Nuk keni autorizim për këtë departament.');};
 export async function createTeachingActivity(db,input,user){
+ const names=teachingActivityNames(input);
  const ref=doc(collection(db,'teachingActivities'));
  return runTransaction(db,async tx=>{
   const [profile,config,catalog]=await Promise.all([tx.get(doc(db,'users',user.uid)),tx.get(doc(db,'teachingConfig','current')),tx.get(doc(db,'resourceCatalog','current'))]);
   const term=config.data(),cohort=term?.cohorts?.[input.cohortId];if(!cohort)throw Error('Zgjidhni grupin e studentëve.');assertStaff(profile.data(),cohort.departmentId);
-  if(!input.title?.trim()||input.title.trim().length>120||!['lecture','exercises'].includes(input.lessonType)||!['obligatory','elective'].includes(input.courseType)||!input.teacherIds?.length||input.teacherIds.some(id=>!catalog.data()?.teachers[id]))throw Error('Plotësoni saktë aktivitetin, llojin dhe mësimdhënësit.');
-  const activity={title:input.title.trim(),cohortId:input.cohortId,cohortName:cohort.name,departmentId:cohort.departmentId,semesterId:term.semesterId,teacherIds:[...new Set(input.teacherIds)].sort(),groupIds:cohort.groupIds,lessonType:input.lessonType,courseType:input.courseType,legacyClassId:'',allowedPeerIds:[],allowedWeeklyPeerIds:[],createdBy:user.uid,createdAt:serverTimestamp()};
+  if(!['lecture','exercises'].includes(input.lessonType)||!['obligatory','elective'].includes(input.courseType)||!input.teacherIds?.length||input.teacherIds.some(id=>!catalog.data()?.teachers[id]))throw Error('Plotësoni saktë aktivitetin, llojin dhe mësimdhënësit.');
+  const activity={...names,cohortId:input.cohortId,cohortName:cohort.name,departmentId:cohort.departmentId,semesterId:term.semesterId,teacherIds:[...new Set(input.teacherIds)].sort(),groupIds:cohort.groupIds,lessonType:input.lessonType,courseType:input.courseType,legacyClassId:'',allowedPeerIds:[],allowedWeeklyPeerIds:[],createdBy:user.uid,createdAt:serverTimestamp()};
   tx.set(ref,activity);tx.set(usageRef(db,{...activity,id:ref.id}),{slots:{},weeklySlots:[]});return {id:ref.id,...activity};
  });
 }
@@ -56,7 +57,7 @@ export async function saveTeachingSession(db,input,user,editing=null){
   const [weekly,weeklyGroups]=day.fetActive?await Promise.all([tx.get(doc(db,'weeklyResources',String(day.weekday))),tx.get(doc(db,'weeklyTeachingGroups',String(day.weekday)))]):[null,null];
   const oldState=before?(before.date===input.date?newDay.data():oldDay.data()):null;
   const destination=before?.date===input.date?changeOccupancy(oldState||{},ref.id,before,null):newDay.data()||{};
-  const data={title:activity.title,date:input.date,roomId:input.mode==='online'?'':input.roomId,periodIds:input.periodIds,teacherIds:activity.teacherIds,groupIds:activity.groupIds,eventType:'Mësim',teachingActivityId:activity.id,cohortId:activity.cohortId,cohortName:activity.cohortName,departmentId:activity.departmentId,semesterId:activity.semesterId,lessonType:activity.lessonType,courseType:activity.courseType,mode:input.mode||'physical',isPublic:false,description:'',location:'',onlineUrl:input.mode==='online'?input.onlineUrl||'':'',ownerUid:before?.ownerUid||user.uid,creatorName:before?.creatorName||profile.bookingName||user.displayName||'Mësimdhënës',createdAt:before?.createdAt||serverTimestamp()};
+  const data={title:activity.title,...(activity.titleEn?{titleEn:activity.titleEn}:{}),date:input.date,roomId:input.mode==='online'?'':input.roomId,periodIds:input.periodIds,teacherIds:activity.teacherIds,groupIds:activity.groupIds,eventType:'Mësim',teachingActivityId:activity.id,cohortId:activity.cohortId,cohortName:activity.cohortName,departmentId:activity.departmentId,semesterId:activity.semesterId,lessonType:activity.lessonType,courseType:activity.courseType,mode:input.mode||'physical',isPublic:false,description:'',location:'',onlineUrl:input.mode==='online'?input.onlineUrl||'':'',ownerUid:before?.ownerUid||user.uid,creatorName:before?.creatorName||profile.bookingName||user.displayName||'Mësimdhënës',createdAt:before?.createdAt||serverTimestamp()};
   const busy=day.fetActive?teachingFetKeys(data,weekly.data()?.busyKeys||[],weeklyGroups.data(),day,activity):[];
   const conflict=occupancyConflict(data,destination,busy,day.releasedKeys||[],activity);if(conflict)throw Error(conflict);
   const booking=before?{...data,revision:(before.revision||0)+1,updatedAt:serverTimestamp()}:data;
